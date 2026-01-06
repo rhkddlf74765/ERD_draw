@@ -6,13 +6,13 @@ public enum RelationMappingType {
     MANY_TO_MANY(true), // 연결 테이블 필요
     N_ARY(true);
 
-    private final boolean needJuctionTable;
+    private final boolean needJunctionTable;
 
     RelationMappingType(boolean needJuctionTable) {
-        this.needJuctionTable = needJuctionTable;
+        this.needJunctionTable = needJuctionTable;
     }
 
     public boolean isNeedsJuctionTable(){
-        return needJuctionTable;
+        return needJunctionTable;
     }
 }
