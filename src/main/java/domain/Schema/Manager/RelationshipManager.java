@@ -6,30 +6,108 @@ import domain.Schema.Domain.Relationship.Participation;
 import domain.Schema.Domain.Relationship.RelationshipParticipant;
 import domain.Schema.Domain.Relationship.RelationshipType;
 
+import java.util.*;
+
 public class RelationshipManager {
 
+    private final List<RelationshipType> relationships = new ArrayList<>();
+    private final Map<String, List<RelationshipType>> entityRelationshipMap = new HashMap<>();
+    private final Set<String> relationshipNames = new HashSet<>();
 
-    /**
-     * 사용자의 입력(A refer B)을 바탕으로 관계를 생성하고 주도권을 배정합니다.
-     */
-    public RelationshipType createRelationship(EntityType from, EntityType to,
-                                               Cardinality cardFrom, Cardinality cardTo,
-                                               Participation partFrom, Participation partTo) {
+    public RelationshipType createRelationship(String name,
+                                               List<RelationshipParticipant> dominators,
+                                               RelationshipParticipant dominant) {
 
-        RelationshipType relation = new RelationshipType("New Relation");
+        if (isNameExists(name)) {
+            throw new IllegalArgumentException("Relationship name already exists : "+name);
+        }
 
-        // 1. 참여자 객체 생성
-        RelationshipParticipant participantA = new RelationshipParticipant(cardFrom, from, partFrom);
-        RelationshipParticipant participantB = new RelationshipParticipant(cardTo, to, partTo);
+        RelationshipType relation = new RelationshipType(name);
 
-        // 2. 주도권 결정 로직 (Manager의 핵심 역할)
-        // 규칙: 사용자 입력 순서(A -> B)를 존중하여 A를 Dominator로 설정
-        relation.addDominator(participantA);
-        relation.setDominant(participantB);
+        // 1. 관계 객체에 데이터 주입 (타입 계산은 내부에서 1회만 발생)
+        relation.setParticipants(dominators, dominant);
 
-        // 3. 만약 특정 비즈니스 규칙(Total/Partial 등)에 의해 flip이 필요하다면 여기서 수행
-        applyDominanceRules(relation);
+        relationships.add(relation);
+        relationshipNames.add(name);
+
+        // 2. 매니저의 인덱스 업데이트 (중복 순회 없이 처리)
+        for (RelationshipParticipant p : dominators) {
+            addToIndex(p.getEntity().getId(), relation);
+        }
+        if (dominant != null) {
+            addToIndex(dominant.getEntity().getId(), relation);
+        }
 
         return relation;
+    }
+
+    private void addToIndex(String entityId, RelationshipType relation) {
+        entityRelationshipMap.computeIfAbsent(entityId, k -> new ArrayList<>()).add(relation);
+    }
+
+    private void removeFromIndex(String entityId, RelationshipType relation) {
+        List<RelationshipType> rels = entityRelationshipMap.get(entityId);
+        if (rels != null) {
+            rels.remove(relation);
+            if (rels.isEmpty()) entityRelationshipMap.remove(entityId);
+        }
+    }
+
+    public void updateRelationship(String relationId, String newName,List<RelationshipParticipant> newDominators,
+                                   RelationshipParticipant newDominant){
+
+        RelationshipType rel = getRelationshipById(relationId);
+
+        if (!rel.getName().equals(newName)){
+            if (isNameExists(newName)) {
+                throw new IllegalArgumentException("Relationship name already exists : "+newName);
+            }
+            relationshipNames.remove(rel.getName());
+            rel.setName(newName);
+            relationshipNames.add(newName);
+        }
+
+        Set<String> oldIds = rel.getAllParticipantsId();
+        Set<String> newIds = new HashSet<>();
+        newDominators.forEach(d -> newIds.add(d.getEntity().getId()));
+        if (newDominant != null) newIds.add(newDominant.getEntity().getId());
+
+        Set<String> removedIds = new HashSet<>(oldIds);
+        removedIds.removeAll(newIds);
+        removedIds.forEach(id -> removeFromIndex(id, rel));
+
+        Set<String> addedIds = new HashSet<>(newIds);
+        addedIds.removeAll(oldIds);
+        addedIds.forEach(id -> addToIndex(id, rel));
+
+        rel.setParticipants(newDominators, newDominant);
+    }
+
+    public RelationshipType getRelationshipById(String relationId) {
+        return relationships.stream()
+                .filter(r -> r.getId().equals(relationId))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException("No Relationship with id : "+relationId));
+    }
+
+    public List<RelationshipType> getRelationshipsByEntity(String entityId){
+        return entityRelationshipMap.getOrDefault(entityId, Collections.emptyList());
+    }
+
+    public void cleanupRelationshipsForEntity(String entityId){
+        List<RelationshipType> targets = new ArrayList<>(getRelationshipsByEntity(entityId));
+
+        for (RelationshipType rel : targets) {
+            // 모든 관련 엔티티의 인덱스에서 이 관계 제거
+            rel.getAllParticipantsId().forEach(id -> removeFromIndex(id, rel));
+            // 이름 셋에서 제거
+            relationshipNames.remove(rel.getName());
+            // 전체 리스트에서 제거
+            relationships.remove(rel);
+        }
+    }
+
+    private boolean isNameExists(String name){
+        return relationshipNames.contains(name);
     }
 }

@@ -4,7 +4,9 @@ import domain.Schema.Domain.Attribute;
 import domain.Schema.Domain.SchemaElement;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class RelationshipType extends SchemaElement {
 
@@ -83,6 +85,15 @@ public class RelationshipType extends SchemaElement {
         this.attributes = attributes;
     }
 
+    public void setParticipants(List<RelationshipParticipant> dominators,
+                                RelationshipParticipant dominant) {
+        this.dominators = new ArrayList<>(dominators); // 방어적 복사
+        this.dominant = dominant;
+
+        // 모든 데이터 세팅이 끝난 후 단 한 번만 호출
+        this.updateMappingType();
+    }
+
     public void addDominator(RelationshipParticipant participant){
         dominators.add(participant);
         updateMappingType();
@@ -113,6 +124,12 @@ public class RelationshipType extends SchemaElement {
 
     public RelationMappingType getMappingType() {return mappingType;}
 
+    public Set<String> getAllParticipantsId(){
+        Set<String> ids = new HashSet<>();
+        dominators.forEach(d -> ids.add(d.getEntity().getId()));
+        if (dominant != null) ids.add(dominant.getEntity().getId());
+        return ids;
+    }
 
     @Override
     public String toString() {
