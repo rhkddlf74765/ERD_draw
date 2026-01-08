@@ -15,15 +15,10 @@ public class EntityType extends SchemaElement {
 
     private Set<RelationshipType> relationships = new HashSet<>();
 
-
     public EntityType(String name) {
         super(name);
     }
 
-    /*
-        Attribute를 추가한다.
-        Attribute가 PK일 경우, EntityType이 관리하는 pk cache에 추가한다.
-     */
     public void addAttribute(Attribute attr){
         if (attr.hasConstraint(ConstraintType.PRIMARY_KEY)){
             if (primaryKeyCache.contains(attr)){
@@ -50,6 +45,15 @@ public class EntityType extends SchemaElement {
         }
 
         attributes.remove(attr);
+    }
+
+    public void addPkInCache(Attribute attr){
+        if (primaryKeyCache.contains(attr)) throw new IllegalArgumentException("Primary key already exists");
+        primaryKeyCache.add(attr);
+    }
+
+    public void deletePkInCache(Attribute attr){
+        primaryKeyCache.remove(attr);
     }
 
     public Attribute getAttribute(String attrId){
@@ -81,6 +85,9 @@ public class EntityType extends SchemaElement {
         return attributes;
     }
 
+    public List<Attribute> getPrimaryKeyCache() {return primaryKeyCache;}
+
+    public boolean hasPrimaryKey() {return !primaryKeyCache.isEmpty();}
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

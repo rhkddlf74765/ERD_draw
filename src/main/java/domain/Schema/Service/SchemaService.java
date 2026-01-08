@@ -1,4 +1,4 @@
-package service;
+package domain.Schema.Service;
 
 import domain.Schema.Domain.*;
 import domain.Schema.Domain.Constraints.Constraint;
@@ -60,13 +60,7 @@ public class SchemaService {
     // ===========================
 
     public RelationshipType createRelationship(String name) {
-        if (repo.getRelationshipByName(name) != null) {
-            throw new IllegalArgumentException("Relationship already exists: " + name);
-        }
-        SchemaElement element = SchemaElementFactory.createSchemaElement("RELATIONSHIP",name);
-        RelationshipType rel = (RelationshipType) element;
-        repo.addRelationship(rel);
-        return rel;
+
     }
 
     public RelationshipParticipant createRelationshipParticipant(String entityId, Cardinality cardi, Participation parti) {
@@ -136,14 +130,14 @@ public class SchemaService {
         entity.addAttribute(attr);
     }
 
-    public void deleteAttributeFromEntity(String entityId, String attrName) {
+    public void deleteAttributeFromEntity(String entityId, String attrId) {
 
         EntityType entity = repo.getEntityById(entityId);
         if (entity == null) {
             throw new IllegalArgumentException("Entity not found: " + entityId);
         }
 
-        entity.deleteAttribute(attrName);
+        entity.deleteAttribute(attrId);
     }
 
 
@@ -151,28 +145,8 @@ public class SchemaService {
     // CONSTRAINT MANAGEMENT
     // ===========================
 
-    public Constraint createReferConstraint(String entityId, String attrName, String referedEntityId, String referedAttributeId) {
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) {
-            throw new IllegalArgumentException("Entity not found: " + entityId);
-        }
-        Attribute attr = entity.getAttribute(attrName);
-        if (attr == null) {
-            throw new IllegalArgumentException("Attribute not found: " + attrName);
-        }
+    public Constraint createConstraint(String name){
 
-        EntityType referedEntity = repo.getEntityById(referedEntityId);
-        if (referedEntity == null) {
-            throw new IllegalArgumentException("Refered entity not found: " + referedEntityId);
-        }
-        Attribute referedAttribute = referedEntity.getAttribute(referedAttributeId);
-        if (referedAttribute == null) {
-            throw new IllegalArgumentException("Refered attribute not found: " + referedAttributeId);
-        }
-
-        Constraint con = new Constraint(ConstraintType.FOREIGN_KEY, referedEntityId, referedAttributeId);
-        attr.addConstraint(con);
-        return con;
     }
 
     public void addConstraint(String entityId, String attrName, Constraint constraint) {
@@ -198,7 +172,7 @@ public class SchemaService {
         Attribute attr = entity.getAttribute(attrName);
         if (attr == null) throw new IllegalArgumentException("Attribute not found");
 
-        attr.deleteConstraint(constraint);
+        attr.deleteConstraint(constraint.getType());
     }
 
 

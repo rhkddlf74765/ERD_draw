@@ -6,7 +6,9 @@ public abstract class Constraint {
     protected Constraint(ConstraintType type) {
         this.type = type;
     }
+
     public ConstraintType getType() {
         return type;
     }
+    public void setType(ConstraintType type) {this.type = type;}
 }

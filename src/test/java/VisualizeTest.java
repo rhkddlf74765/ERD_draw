@@ -8,7 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
-import service.SchemaService;
+import domain.Schema.Service.SchemaService;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;

@@ -23,14 +23,18 @@ public class Attribute {
 
     public void addConstraint(Constraint constraint) {
         if (constraints == null) return;
-        if (hasConstraint(ConstraintType.PRIMARY_KEY)){
-            throw new IllegalArgumentException("Primary key constraint already exists");
-        }
+        if (hasConstraint(constraint.getType())) throw new IllegalArgumentException("Constraint duplicated");
         constraints.add(constraint);
     }
 
-    public void deleteConstraint(Constraint constraint) {
-        constraints.remove(constraint);
+    public void deleteConstraint(ConstraintType type) {
+        for (Constraint constraint : constraints) {
+            if (constraint.getType() == type) {
+                constraints.remove(constraint);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("Constraint not found");
     }
 
     public Constraint getConstraint(ConstraintType constraintType) {

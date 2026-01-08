@@ -1,10 +1,9 @@
 package domain.Schema.Manager;
 
 import domain.Schema.Domain.EntityType;
-import domain.Schema.Domain.Relationship.Cardinality;
-import domain.Schema.Domain.Relationship.Participation;
-import domain.Schema.Domain.Relationship.RelationshipParticipant;
-import domain.Schema.Domain.Relationship.RelationshipType;
+import domain.Schema.Domain.Relationship.*;
+import domain.Schema.Domain.SchemaElement;
+import domain.Schema.Factory.SchemaElementFactory;
 
 import java.util.*;
 
@@ -22,7 +21,8 @@ public class RelationshipManager {
             throw new IllegalArgumentException("Relationship name already exists : "+name);
         }
 
-        RelationshipType relation = new RelationshipType(name);
+        SchemaElement rel = SchemaElementFactory.createSchemaElement("RELAIONSHIP", name);
+        RelationshipType relation = (RelationshipType) rel;
 
         // 1. 관계 객체에 데이터 주입 (타입 계산은 내부에서 1회만 발생)
         relation.setParticipants(dominators, dominant);
@@ -98,12 +98,16 @@ public class RelationshipManager {
         List<RelationshipType> targets = new ArrayList<>(getRelationshipsByEntity(entityId));
 
         for (RelationshipType rel : targets) {
+            RelationMappingType type = rel.getMappingType();
             // 모든 관련 엔티티의 인덱스에서 이 관계 제거
             rel.getAllParticipantsId().forEach(id -> removeFromIndex(id, rel));
-            // 이름 셋에서 제거
-            relationshipNames.remove(rel.getName());
-            // 전체 리스트에서 제거
-            relationships.remove(rel);
+
+            if (type != RelationMappingType.N_ARY){
+                // 이름 셋에서 제거
+                relationshipNames.remove(rel.getName());
+                // 전체 리스트에서 제거
+                relationships.remove(rel);
+            }
         }
     }
 

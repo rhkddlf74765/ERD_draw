@@ -7,7 +7,7 @@ import domain.Schema.Repository.SchemaElementRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import service.SchemaService;
+import domain.Schema.Service.SchemaService;
 
 import java.util.ArrayList;
 
