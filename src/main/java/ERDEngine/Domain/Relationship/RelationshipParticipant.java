@@ -1,6 +1,8 @@
 package ERDEngine.Domain.Relationship;
 
 import ERDEngine.Domain.EntityType;
+import common.type.Cardinality;
+import common.type.Participation;
 
 public class RelationshipParticipant {
 

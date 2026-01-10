@@ -1,4 +1,4 @@
-import ERDEngine.Domain.AttributeType;
+import common.type.AttributeType;
 import ERDEngine.Domain.EntityType;
 import ERDEngine.Domain.Relationship.RelationshipType;
 import ERDEngine.Domain.SchemaElement;

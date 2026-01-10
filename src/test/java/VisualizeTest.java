@@ -1,7 +1,7 @@
 import ERDEngine.Domain.Attribute;
-import ERDEngine.Domain.AttributeType;
+import common.type.AttributeType;
 import ERDEngine.Domain.EntityType;
-import ERDEngine.Domain.Relationship.Cardinality;
+import common.type.Cardinality;
 import ERDEngine.Domain.Relationship.RelationshipParticipant;
 import ERDEngine.Domain.Relationship.RelationshipType;
 import ERDEngine.Repository.SchemaElementRepository;

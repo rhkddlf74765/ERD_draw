@@ -1,5 +1,7 @@
 package application;
 
+import application.feature.Feature;
+
 import java.util.HashMap;
 
 public class CommandFactory {

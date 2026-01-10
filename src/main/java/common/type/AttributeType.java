@@ -1,4 +1,4 @@
-package ERDEngine.Domain;
+package common.type;
 
 import java.util.Arrays;
 import java.util.Map;

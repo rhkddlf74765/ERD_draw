@@ -1,5 +1,7 @@
 package ERDEngine.Domain.Constraints;
 
+import common.type.ConstraintType;
+
 public class ForeignKeyConstraint extends Constraint {
     private String referenceEntityId;
     private String referenceAttributeId;

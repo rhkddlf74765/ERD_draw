@@ -2,6 +2,7 @@ package ERDEngine.Domain.Relationship;
 
 import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.SchemaElement;
+import common.type.Cardinality;
 
 import java.util.ArrayList;
 import java.util.HashSet;

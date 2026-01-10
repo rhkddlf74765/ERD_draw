@@ -1,7 +1,8 @@
 package ERDEngine.Domain;
 
 import ERDEngine.Domain.Constraints.Constraint;
-import ERDEngine.Domain.Constraints.ConstraintType;
+import common.type.AttributeType;
+import common.type.ConstraintType;
 
 import java.util.List;
 import java.util.UUID;

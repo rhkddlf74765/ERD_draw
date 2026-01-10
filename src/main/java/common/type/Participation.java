@@ -1,4 +1,4 @@
-package ERDEngine.Domain.Relationship;
+package common.type;
 
 public enum Participation{
     TOTAL, PARTIAL;

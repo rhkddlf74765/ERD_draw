@@ -1,5 +1,7 @@
 package ERDEngine.Domain.Constraints;
 
+import common.type.ConstraintType;
+
 public class DefaultConstraint extends Constraint {
     private String value;
 

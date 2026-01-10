@@ -1,5 +1,7 @@
 package ERDEngine.Domain.Constraints;
 
+import common.type.ConstraintType;
+
 public abstract class Constraint {
     private ConstraintType type;
 

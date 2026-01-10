@@ -1,6 +1,6 @@
 package ERDEngine.Domain;
 
-import ERDEngine.Domain.Constraints.ConstraintType;
+import common.type.ConstraintType;
 import ERDEngine.Domain.Relationship.RelationshipType;
 
 import java.util.ArrayList;

@@ -2,6 +2,7 @@ package ERDEngine.Factory;
 
 import ERDEngine.Domain.Constraints.*;
 import ERDEngine.Schema.Domain.Constraints.*;
+import common.type.ConstraintType;
 
 public class ConstraintFactory {
     public static Constraint createConstraint(ConstraintType type, String... params) {
