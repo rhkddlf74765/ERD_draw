@@ -1,6 +1,8 @@
-import domain.Schema.Domain.*;
-import domain.Schema.Domain.Constraints.Constraint;
-import domain.Schema.Domain.Constraints.ConstraintType;
+import ERDEngine.Domain.Attribute;
+import ERDEngine.Domain.AttributeType;
+import ERDEngine.Domain.EntityType;
+import ERDEngine.Domain.Constraints.Constraint;
+import ERDEngine.Domain.Constraints.ConstraintType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

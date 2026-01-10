@@ -1,7 +1,7 @@
-import domain.Schema.Domain.EntityType;
-import domain.Schema.Domain.Relationship.RelationshipParticipant;
-import domain.Schema.Domain.Relationship.RelationshipType;
-import domain.Schema.Repository.SchemaElementRepository;
+import ERDEngine.Domain.EntityType;
+import ERDEngine.Domain.Relationship.RelationshipParticipant;
+import ERDEngine.Domain.Relationship.RelationshipType;
+import ERDEngine.Repository.SchemaElementRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

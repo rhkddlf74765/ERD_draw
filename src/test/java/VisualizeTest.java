@@ -1,14 +1,16 @@
-import domain.Schema.Domain.*;
-import domain.Schema.Domain.Relationship.Cardinality;
-import domain.Schema.Domain.Relationship.RelationshipParticipant;
-import domain.Schema.Domain.Relationship.RelationshipType;
-import domain.Schema.Repository.SchemaElementRepository;
+import ERDEngine.Domain.Attribute;
+import ERDEngine.Domain.AttributeType;
+import ERDEngine.Domain.EntityType;
+import ERDEngine.Domain.Relationship.Cardinality;
+import ERDEngine.Domain.Relationship.RelationshipParticipant;
+import ERDEngine.Domain.Relationship.RelationshipType;
+import ERDEngine.Repository.SchemaElementRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
-import domain.Schema.Service.SchemaService;
+import ERDEngine.Service.SchemaService;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;

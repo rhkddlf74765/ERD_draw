@@ -1,8 +1,8 @@
-import domain.Schema.Domain.AttributeType;
-import domain.Schema.Domain.EntityType;
-import domain.Schema.Domain.Relationship.RelationshipType;
-import domain.Schema.Domain.SchemaElement;
-import domain.Schema.Factory.SchemaElementFactory;
+import ERDEngine.Domain.AttributeType;
+import ERDEngine.Domain.EntityType;
+import ERDEngine.Domain.Relationship.RelationshipType;
+import ERDEngine.Domain.SchemaElement;
+import ERDEngine.Factory.SchemaElementFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
