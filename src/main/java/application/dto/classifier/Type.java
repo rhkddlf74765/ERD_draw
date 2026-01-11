@@ -4,5 +4,6 @@ public enum Type {
     ENTITY,
     RELATIONSHIP,
     ATTRIBUTE,
-    CONSTRAINT
+    CONSTRAINT,
+    PARTICIPANT
 }

@@ -102,20 +102,20 @@ public class SchemaElementRepository {
     // ----------------------------------------
     // participant 기능
     // ----------------------------------------
-    public void addParticipant(RelationshipType relationshipType, RelationshipParticipant participant){
-        EntityType entity = participant.getEntity();
-
-        relationshipType.addParticipant(participant);
-        entity.addRelationship(relationshipType);
-
-    }
-
-    public void deleteParticipant(RelationshipType relationshipType, RelationshipParticipant participant){
-        EntityType entity = participant.getEntity();
-
-        relationshipType.deleteParticipant(participant);
-        entity.deleteRelationship(relationshipType);
-    }
+//    public void addParticipant(RelationshipType relationshipType, RelationshipParticipant participant){
+//        EntityType entity = participant.getEntity();
+//
+//        relationshipType.addParticipant(participant);
+//        entity.addRelationship(relationshipType);
+//
+//    }
+//
+//    public void deleteParticipant(RelationshipType relationshipType, RelationshipParticipant participant){
+//        EntityType entity = participant.getEntity();
+//
+//        relationshipType.deleteParticipant(participant);
+//        entity.deleteRelationship(relationshipType);
+//    }
 
 
     // ----------------------------------------

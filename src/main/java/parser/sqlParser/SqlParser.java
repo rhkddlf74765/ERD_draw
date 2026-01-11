@@ -1,12 +1,13 @@
 package parser.sqlParser;
 
+import application.dto.CommandDTO;
 import parser.Parser;
 
 public class SqlParser implements Parser {
 
 
     @Override
-    public void parse() {
-
+    public CommandDTO parse() {
+        return null;
     }
 }

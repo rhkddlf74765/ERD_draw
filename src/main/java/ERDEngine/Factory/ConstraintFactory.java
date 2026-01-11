@@ -1,7 +1,7 @@
 package ERDEngine.Factory;
 
 import ERDEngine.Domain.Constraints.*;
-import ERDEngine.Schema.Domain.Constraints.*;
+import ERDEngine.Domain.Constraints.*;
 import common.type.ConstraintType;
 
 public class ConstraintFactory {

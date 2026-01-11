@@ -5,36 +5,49 @@ import application.dto.classifier.Type;
 import application.dto.constraintDTO.ConstraintDTO;
 import common.type.AttributeType;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AttributeDTO implements CommandDTO {
 
+    private final String id;
     private final Action action;
     private final String entityName;
-    private final String attributeName;
+    private final String name;
     private final AttributeType attributeType;
     private final List<ConstraintDTO> constraints;
 
-    public AttributeDTO(
-            String entityName,
-            String attributeName,
-            AttributeType attributeType,
-            List<ConstraintDTO> constraints,
-            Action action
-    ) {
-        this.entityName = entityName;
-        this.attributeName = attributeName;
-        this.attributeType = attributeType;
-        this.constraints = List.copyOf(constraints);
-        this.action = action;
+    public AttributeDTO(Builder builder) {
+        this.id = builder.id;
+        this.action = builder.action;
+        this.entityName = builder.entityName;
+        this.name = builder.name;
+        this.attributeType = builder.type;
+        this.constraints = builder.constraints;
     }
+    public static class Builder extends CommandDTOBuilder<Builder> {
+        private String entityName;
+        private String name;
+        private AttributeType type;
+        private List<ConstraintDTO> constraints = new ArrayList<>();
 
+        public Builder entityName(String entityName) {this.entityName = entityName;return this;}
+        public Builder name(String name) { this.name = name; return this; }
+        public Builder type(AttributeType type) { this.type = type; return this; }
+        public Builder addConstraint(ConstraintDTO c) {
+            this.constraints.add(c);
+            return this;
+        }
+
+        @Override protected Builder self() { return this; }
+        @Override public AttributeDTO build() { return new AttributeDTO(this); }
+    }
     public String getEntityName() {
         return entityName;
     }
 
-    public String getAttributeName() {
-        return attributeName;
+    public String getName() {
+        return name;
     }
 
     public AttributeType getAttributeType() {
@@ -53,5 +66,10 @@ public class AttributeDTO implements CommandDTO {
     @Override
     public Type getType() {
         return Type.ATTRIBUTE;
+    }
+
+    @Override
+    public String getId() {
+        return id;
     }
 }

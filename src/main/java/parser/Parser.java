@@ -1,5 +1,9 @@
 package parser;
 
+import application.dto.CommandDTO;
+
+import java.text.ParseException;
+
 public interface Parser {
-    public void parse();
+    public CommandDTO parse() throws ParseException;
 }

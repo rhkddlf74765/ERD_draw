@@ -6,4 +6,5 @@ import application.dto.classifier.Type;
 public interface CommandDTO {
     Action getAction();
     Type getType();
+    String getId();
 }

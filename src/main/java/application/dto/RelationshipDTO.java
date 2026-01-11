@@ -4,18 +4,47 @@ import application.dto.classifier.Action;
 import application.dto.classifier.Type;
 import application.dto.ParticipantDTO;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class RelationshipDTO implements CommandDTO{
 
+    private final String id;
+    private final String name;
     private final List<ParticipantDTO> dominator;
     private final ParticipantDTO dominant;
     private final Action action;
 
-    public RelationshipDTO(List<ParticipantDTO> dominator, ParticipantDTO dominant, Action action) {
-        this.dominator = dominator;
-        this.dominant = dominant;
-        this.action = action;
+    public RelationshipDTO(Builder builder) {
+        this.id = builder.id;
+        this.name = builder.name;
+        this.dominator = builder.dominator;
+        this.dominant = builder.dominant;
+        this.action = builder.action;
+    }
+
+    public static class Builder extends CommandDTOBuilder<Builder>{
+
+        private String id;
+        private String name;
+        private List<ParticipantDTO> dominator = new ArrayList<>();
+        private ParticipantDTO dominant;
+        private Action action;
+
+        public Builder id(String id) {this.id=id;return this;}
+        public Builder name(String name) {this.name=name;return this;}
+        public Builder addDominator(ParticipantDTO dominator) {this.dominator.add(dominator); return this;}
+        public Builder dominant(ParticipantDTO dominant) {this.dominant = dominant; return this;}
+
+        @Override
+        protected Builder self() {
+            return this;
+        }
+
+        @Override
+        public RelationshipDTO build() {
+            return new RelationshipDTO(this);
+        }
     }
 
     public List<ParticipantDTO> getDominator() {
@@ -34,5 +63,10 @@ public class RelationshipDTO implements CommandDTO{
     @Override
     public Type getType() {
         return Type.RELATIONSHIP;
+    }
+
+    @Override
+    public String getId() {
+        return id;
     }
 }
