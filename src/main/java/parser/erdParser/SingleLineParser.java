@@ -167,10 +167,10 @@ public class SingleLineParser implements Parser {
         return builder.build();
     }
 
-    private Token consume(TokenType type) {
+    private Token consume(TokenType type) throws ParseException {
         Token token = lexer.next();
         if (token.getType() != type) {
-            throw new IllegalArgumentException("Invalid token type");
+            throw new ParseException("Invalid token type"+type, 0);
         }
         return token;
     }

@@ -1,8 +1,7 @@
 package application.dto;
 
 import application.dto.classifier.Action;
-import application.dto.classifier.Type;
-import application.dto.ParticipantDTO;
+import application.dto.classifier.EntryType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,14 +10,14 @@ public class RelationshipDTO implements CommandDTO{
 
     private final String id;
     private final String name;
-    private final List<ParticipantDTO> dominator;
+    private final List<ParticipantDTO> dominators;
     private final ParticipantDTO dominant;
     private final Action action;
 
     public RelationshipDTO(Builder builder) {
         this.id = builder.id;
         this.name = builder.name;
-        this.dominator = builder.dominator;
+        this.dominators = builder.dominators;
         this.dominant = builder.dominant;
         this.action = builder.action;
     }
@@ -27,13 +26,13 @@ public class RelationshipDTO implements CommandDTO{
 
         private String id;
         private String name;
-        private List<ParticipantDTO> dominator = new ArrayList<>();
+        private List<ParticipantDTO> dominators = new ArrayList<>();
         private ParticipantDTO dominant;
         private Action action;
 
         public Builder id(String id) {this.id=id;return this;}
         public Builder name(String name) {this.name=name;return this;}
-        public Builder addDominator(ParticipantDTO dominator) {this.dominator.add(dominator); return this;}
+        public Builder addDominator(ParticipantDTO dominator) {this.dominators.add(dominator); return this;}
         public Builder dominant(ParticipantDTO dominant) {this.dominant = dominant; return this;}
 
         @Override
@@ -47,12 +46,16 @@ public class RelationshipDTO implements CommandDTO{
         }
     }
 
-    public List<ParticipantDTO> getDominator() {
-        return dominator;
+    public List<ParticipantDTO> getDominators() {
+        return dominators;
     }
 
     public ParticipantDTO getDominant() {
         return dominant;
+    }
+
+    public String getName(){
+        return name;
     }
 
     @Override
@@ -61,8 +64,8 @@ public class RelationshipDTO implements CommandDTO{
     }
 
     @Override
-    public Type getType() {
-        return Type.RELATIONSHIP;
+    public EntryType getEntryType() {
+        return EntryType.RELATIONSHIP;
     }
 
     @Override

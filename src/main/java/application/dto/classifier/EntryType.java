@@ -1,6 +1,6 @@
 package application.dto.classifier;
 
-public enum Type {
+public enum EntryType {
     ENTITY,
     RELATIONSHIP,
     ATTRIBUTE,

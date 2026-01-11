@@ -1,10 +1,10 @@
 package application.dto;
 
 import application.dto.classifier.Action;
-import application.dto.classifier.Type;
+import application.dto.classifier.EntryType;
 
 public interface CommandDTO {
     Action getAction();
-    Type getType();
+    EntryType getEntryType();
     String getId();
 }

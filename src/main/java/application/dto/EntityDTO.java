@@ -1,7 +1,7 @@
 package application.dto;
 
 import application.dto.classifier.Action;
-import application.dto.classifier.Type;
+import application.dto.classifier.EntryType;
 
 public class EntityDTO implements CommandDTO{
 
@@ -35,8 +35,8 @@ public class EntityDTO implements CommandDTO{
     }
 
     @Override
-    public Type getType() {
-        return Type.ENTITY;
+    public EntryType getEntryType() {
+        return EntryType.ENTITY;
     }
 
     @Override

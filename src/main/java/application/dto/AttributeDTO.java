@@ -1,7 +1,7 @@
 package application.dto;
 
 import application.dto.classifier.Action;
-import application.dto.classifier.Type;
+import application.dto.classifier.EntryType;
 import application.dto.constraintDTO.ConstraintDTO;
 import common.type.AttributeType;
 
@@ -58,14 +58,18 @@ public class AttributeDTO implements CommandDTO {
         return constraints;
     }
 
+    public AttributeType getType(){
+        return attributeType;
+    }
+
     @Override
     public Action getAction() {
         return action;
     }
 
     @Override
-    public Type getType() {
-        return Type.ATTRIBUTE;
+    public EntryType getEntryType() {
+        return EntryType.ATTRIBUTE;
     }
 
     @Override

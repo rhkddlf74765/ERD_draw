@@ -6,7 +6,7 @@ public enum TokenType {
     // Constraint
     PK, UNIQUE, NOT, NULL, DEFAULT,
     // Attr Type
-    INT, STRING, BOOLEAN, DATE, TIMESTAMP,
+    INT, Varchar, BOOLEAN, DATE, TIMESTAMP,
     // Cardinality
     One, Many,
     // Participation

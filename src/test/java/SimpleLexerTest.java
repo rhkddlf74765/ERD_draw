@@ -26,19 +26,19 @@ public class SimpleLexerTest {
             "email STRING PK UNIQUE NOT NULL",
 
             // 6. 숫자가 포함된 DEFAULT 값
-            "point INT DEFAULT 0",
+            "point INT DEFAULT 1000",
 
             // 7. Binary Relationship (1:N, 필수 참여)
-            "Relation Enroll [Student 1 TOTAL] -> [Course N PARTIAL]",
+            "Relation Enroll [Student One TOTAL] -> [Course Many PARTIAL]",
 
             // 8. Binary Relationship (1:1 관계)
-            "Relation Manage [Professor 1 PARTIAL] -> [Department 1 TOTAL]",
+            "Relation Manage [Professor One PARTIAL] -> [Department One TOTAL]",
 
             // 9. N-ARY Relationship (3개의 엔티티가 더하기로 연결)
-            "Relation Order [Customer 1 TOTAL] + [Product N PARTIAL] -> [Store N TOTAL]",
+            "Relation Order [Customer One TOTAL] + [Product Many PARTIAL] -> [Store Many TOTAL]",
 
             // 10. 복합 문법 혼합 (속성과 관계 키워드가 섞인 상황 시뮬레이션)
-            "Relation Supply [Vendor 1 TOTAL] + [Part N TOTAL] -> [Project N PARTIAL]"
+            "Relation Supply [Vendor One TOTAL] + [Part Many TOTAL] -> [Project Many PARTIAL]"
     );
 
 

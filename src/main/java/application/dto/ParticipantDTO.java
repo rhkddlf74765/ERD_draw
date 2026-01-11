@@ -1,7 +1,7 @@
 package application.dto;
 
 import application.dto.classifier.Action;
-import application.dto.classifier.Type;
+import application.dto.classifier.EntryType;
 import common.type.Cardinality;
 import common.type.Participation;
 
@@ -48,8 +48,8 @@ public class ParticipantDTO implements CommandDTO{
     }
 
     @Override
-    public Type getType() {
-        return Type.PARTICIPANT;
+    public EntryType getEntryType() {
+        return EntryType.PARTICIPANT;
     }
 
     @Override
@@ -65,4 +65,6 @@ public class ParticipantDTO implements CommandDTO{
     public Participation getParticipation() {
         return participation;
     }
+
+    public String getEntityName() {return entityName;}
 }

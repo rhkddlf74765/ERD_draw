@@ -24,7 +24,7 @@ public class SimpleLexer implements Lexer {
             Map.entry("DEFAULT", TokenType.DEFAULT),
             // Attr Type
             Map.entry("INT", TokenType.INT),
-            Map.entry("STRING", TokenType.STRING),
+            Map.entry("VARCHAR", TokenType.Varchar),
             Map.entry("BOOLEAN", TokenType.BOOLEAN),
             Map.entry("DATE", TokenType.DATE),
             Map.entry("TIMESTAMP", TokenType.TIMESTAMP),
@@ -84,8 +84,10 @@ public class SimpleLexer implements Lexer {
             if (Character.isDigit(c)) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(c);
+                i++;
+
                 while (i < length && Character.isDigit(input.charAt(i))) {
-                    sb.append(c);
+                    sb.append(input.charAt(i));
                     i++;
                 }
                 String value = sb.toString();
@@ -97,9 +99,11 @@ public class SimpleLexer implements Lexer {
             if (Character.isLetter(c) || c == '_') {
                 StringBuilder sb = new StringBuilder();
                 sb.append(c);
+                i++;
+
                 while (i < length &&
                         (Character.isLetterOrDigit(input.charAt(i)) || input.charAt(i) == '_')) {
-                    sb.append(c);
+                    sb.append(input.charAt(i));
                     i++;
                 }
                 String word = sb.toString();
