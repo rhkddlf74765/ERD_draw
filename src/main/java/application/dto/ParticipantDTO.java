@@ -7,28 +7,30 @@ import common.type.Participation;
 
 public class ParticipantDTO implements CommandDTO{
 
-    private final String id;
+    private final int lineNum;
     private final Action action;
-    private final String entityName;
+    private final int entityLineNum;
     private final Cardinality cardi;
     private final Participation participation;
 
     public ParticipantDTO(Builder builder) {
-        this.entityName = builder.entityName;
-        this.id = builder.id;
+        this.entityLineNum = builder.entityLineNum;
+        this.lineNum = builder.lineNum;
         this.action = builder.action;
         this.cardi = builder.cardi;
         this.participation = builder.participation;
     }
 
     public static class Builder extends CommandDTOBuilder<Builder>{
-        private String entityName;
+        private int entityLineNum;
+        private Action action;
         private Cardinality cardi;
         private Participation participation;
 
-        public Builder entityName(String entityName) {this.entityName = entityName;return this;}
+        public Builder entityLineNum(int entityLineNum) {this.entityLineNum = entityLineNum;return this;}
         public Builder cardi(Cardinality cardi) {this.cardi = cardi; return this;}
         public Builder participation(Participation participation) {this.participation = participation;return this;}
+        public Builder action(Action action) {this.action = action; return this;}
 
         @Override
         protected Builder self() {
@@ -43,6 +45,20 @@ public class ParticipantDTO implements CommandDTO{
     }
 
     @Override
+    public String toString(){
+        String cardin = null;
+        String parti = null;
+        if (cardi.equals(Cardinality.ONE)) cardin = "one";
+        if (cardi.equals(Cardinality.MANY)) cardin = "many";
+        if (participation.equals(Participation.TOTAL)) parti = "total";
+        if (participation.equals(Participation.PARTIAL)) parti = "partial";
+        StringBuilder sb = new StringBuilder();
+        sb.append("[ParticipantDTO] participant EntityLine = ").append(entityLineNum).append("\nline = ").append(lineNum).append("\naction = ").append(action).append("\n")
+                .append("cardi = ").append(cardin).append("\n").append("participation = ").append(parti).append("\n");
+        return sb.toString();
+    }
+
+    @Override
     public Action getAction() {
         return action;
     }
@@ -53,10 +69,9 @@ public class ParticipantDTO implements CommandDTO{
     }
 
     @Override
-    public String getId() {
-        return id;
+    public int getLineNum() {
+        return lineNum;
     }
-
 
     public Cardinality getCardi() {
         return cardi;
@@ -66,5 +81,5 @@ public class ParticipantDTO implements CommandDTO{
         return participation;
     }
 
-    public String getEntityName() {return entityName;}
+    public int getEntityLineNum() {return entityLineNum;}
 }

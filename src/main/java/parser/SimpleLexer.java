@@ -23,17 +23,24 @@ public class SimpleLexer implements Lexer {
             Map.entry("NULL", TokenType.NULL),
             Map.entry("DEFAULT", TokenType.DEFAULT),
             // Attr Type
+            // INT, VARCHAR, BIGINT, FLOAT, DOUBLE, DATE, TIME, DATETIME, TIMEZONE, TIMESTAMP, BOOLEAN
             Map.entry("INT", TokenType.INT),
-            Map.entry("VARCHAR", TokenType.Varchar),
-            Map.entry("BOOLEAN", TokenType.BOOLEAN),
+            Map.entry("VARCHAR", TokenType.VARCHAR),
+            Map.entry("BIGINT", TokenType.BIGINT),
+            Map.entry("FLOAT", TokenType.FLOAT),
+            Map.entry("DOUBLE", TokenType.DOUBLE),
             Map.entry("DATE", TokenType.DATE),
+            Map.entry("TIME", TokenType.TIME),
+            Map.entry("DATETIME", TokenType.DATETIME),
+            Map.entry("TIMEZONE", TokenType.TIMEZONE),
             Map.entry("TIMESTAMP", TokenType.TIMESTAMP),
+            Map.entry("BOOLEAN", TokenType.BOOLEAN),
             // Cardinality
-            Map.entry("One", TokenType.One),
-            Map.entry("Many", TokenType.Many),
+            Map.entry("One", TokenType.ONE),
+            Map.entry("Many", TokenType.MANY),
             //Participation
-            Map.entry("TOTAL", TokenType.TOTAL),
-            Map.entry("PARTIAL", TokenType.PARTIAL)
+            Map.entry("Total", TokenType.TOTAL),
+            Map.entry("Partial", TokenType.PARTIAL)
     );
 
     public SimpleLexer(String input) throws ParseException {
@@ -83,8 +90,6 @@ public class SimpleLexer implements Lexer {
             // 5️⃣ NUMBER
             if (Character.isDigit(c)) {
                 StringBuilder sb = new StringBuilder();
-                sb.append(c);
-                i++;
 
                 while (i < length && Character.isDigit(input.charAt(i))) {
                     sb.append(input.charAt(i));
@@ -98,8 +103,6 @@ public class SimpleLexer implements Lexer {
             // 6️⃣ IDENTIFIER / KEYWORD
             if (Character.isLetter(c) || c == '_') {
                 StringBuilder sb = new StringBuilder();
-                sb.append(c);
-                i++;
 
                 while (i < length &&
                         (Character.isLetterOrDigit(input.charAt(i)) || input.charAt(i) == '_')) {

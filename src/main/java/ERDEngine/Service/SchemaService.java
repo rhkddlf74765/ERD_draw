@@ -2,195 +2,120 @@ package ERDEngine.Service;
 
 import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.EntityType;
-import ERDEngine.Domain.SchemaElement;
 import ERDEngine.Domain.Constraints.Constraint;
-import common.type.ConstraintType;
+import ERDEngine.Factory.ConstraintFactory;
+import ERDEngine.Manager.EntityManager;
+import ERDEngine.Manager.RelationshipManager;
+import ERDEngine.Repository.SchemaElementRepository;
+import common.type.AttributeType;
 import common.type.Cardinality;
-import common.type.Participation;
+import common.type.ConstraintType;
 import ERDEngine.Domain.Relationship.RelationshipParticipant;
 import ERDEngine.Domain.Relationship.RelationshipType;
-import ERDEngine.Factory.SchemaElementFactory;
-import ERDEngine.Repository.SchemaElementRepository;
+import common.type.Participation;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class SchemaService {
 
+    private final EntityManager em;
+    private final RelationshipManager rm;
     private final SchemaElementRepository repo;
 
-    public SchemaService(SchemaElementRepository repo) {
+
+    public SchemaService(EntityManager em, RelationshipManager rm, SchemaElementRepository repo) {
+        this.em = em;
+        this.rm = rm;
         this.repo = repo;
     }
 
-    public EntityType createEntity(String name) {
-        if (repo.getEntityByName(name) != null) {
-            throw new IllegalArgumentException("Entity already exists: " + name);
-        }
+    /*
+        create Entity Object and return its id
+     */
+    public String createEntity(String name) {
 
-        SchemaElement element = SchemaElementFactory.createSchemaElement("ENTITY",name);
-        EntityType entity = (EntityType) element;
-        repo.addEntity(entity);
-
-        return entity;
+        EntityType entity = new EntityType(name);
+        repo.save(entity);
+        return em.addEntity(entity);
     }
-
+    /*
+        delete Entity object and remove all invalid relationship with it
+     */
     public void deleteEntity(String entityId) {
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) {
-            throw new IllegalArgumentException("Entity not found: " + entityId);
-        }
 
-        // 엔티티를 참조 중인 관계가 있는지 검사
-        Set<RelationshipType> rels = repo.getRelationshipsForEntity(entityId);
-        if (!rels.isEmpty()) {
-            throw new IllegalStateException("Cannot delete entity. It is used in relationships.");
-        }
-
-        repo.removeEntity(entityId);
-    }
-
-    public EntityType getEntity(String id) {
-        return repo.getEntityById(id);
+        em.deleteEntity(entityId);
+        rm.cleanupRelationshipsForEntity(entityId);
+        repo.delete(entityId);
     }
 
     // ===========================
     // RELATIONSHIP MANAGEMENT
     // ===========================
 
-//    public RelationshipType createRelationship(String name) {
-//
-//    }
+    public String createRelationship(String name, List<RelationshipParticipant> dominators,
+                                               RelationshipParticipant dominant ) {
 
-    public RelationshipParticipant createRelationshipParticipant(String entityId, Cardinality cardi, Participation parti) {
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) {
-            throw new IllegalArgumentException("Entity not found: " + entityId);
-        }
-        RelationshipParticipant relPart = new RelationshipParticipant(cardi, entity, parti);
-        return relPart;
+        RelationshipType relationship = new RelationshipType(name);
+        relationship.setParticipants(dominators, dominant);
+        repo.save(relationship);
+        return rm.addRelationship(relationship);
+
     }
 
-//    public void deleteRelationship(String relationshipId) {
-//        RelationshipType rel = repo.getRelationshipById(relationshipId);
-//        if (rel == null) {
-//            throw new IllegalArgumentException("Relationship not found: " + relationshipId);
-//        }
-//
-//        // delete connected relation info in entity
-//        Set<RelationshipParticipant> participants = rel.getParticipants();
-//        if (!participants.isEmpty()) {
-//            for (RelationshipParticipant participant : participants) {
-//                EntityType entity = participant.getEntity();
-//                entity.deleteRelationship(rel);
-//            }
-//        }
-//
-//        // delete the relationship in repo
-//        repo.removeRelationship(relationshipId);
-//    }
-
-    public RelationshipType getRelationship(String id) {
-        return repo.getRelationshipById(id);
+    public void deleteRelationship(String relId) {
+        rm.deleteRelationship(relId);
+        repo.delete(relId);
     }
 
     // ===========================
     // ATTRIBUTE MANAGEMENT
     // ===========================
 
-    public void addAttributeToEntity(String entityId, Attribute attr) {
+    public String createAttribute(String entityId, String name, AttributeType type, List<Constraint> constraints){
+        Attribute attr = new Attribute(name, type, constraints);
+        EntityType entity = em.getEntity(entityId);
 
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) {
-            throw new IllegalArgumentException("Entity not found: " + entityId);
-        }
+        if (entity == null) throw new IllegalArgumentException("Entity not found");
 
         entity.addAttribute(attr);
+        repo.save(attr);
+        return attr.getId();
     }
 
     public void deleteAttributeFromEntity(String entityId, String attrId) {
 
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) {
-            throw new IllegalArgumentException("Entity not found: " + entityId);
-        }
+        EntityType entity = em.getEntity(entityId);
+
+        if (entity == null) throw new IllegalArgumentException("Entity not found");
 
         entity.deleteAttribute(attrId);
+        repo.delete(attrId);
     }
-
 
     // ===========================
     // CONSTRAINT MANAGEMENT
     // ===========================
 
-//    public Constraint createConstraint(String name){
-//
-//    }
-
-    public void addConstraint(String entityId, String attrName, Constraint constraint) {
-
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) {
-            throw new IllegalArgumentException("Entity not found: " + entityId);
-        }
-
-        Attribute attr = entity.getAttribute(attrName);
-        if (attr == null) {
-            throw new IllegalArgumentException("Attribute not found: " + attrName);
-        }
-
-        attr.addConstraint(constraint);
+    public Constraint createConstraint(ConstraintType type, List<String> param) {
+        return ConstraintFactory.createConstraint(type, param);
     }
 
-    public void removeConstraint(String entityId, String attrName, Constraint constraint) {
+    public void deleteConstraint(String entityId, String attrId, ConstraintType type) {
 
-        EntityType entity = repo.getEntityById(entityId);
-        if (entity == null) throw new IllegalArgumentException("Entity not found");
-
-        Attribute attr = entity.getAttribute(attrName);
-        if (attr == null) throw new IllegalArgumentException("Attribute not found");
-
-        attr.deleteConstraint(constraint.getType());
+        EntityType entity = em.getEntity(entityId);
+        Attribute attr = entity.getAttribute(attrId);
+        attr.deleteConstraint(type);
     }
 
-
-    // for test using MERMAID.js
-//    public String exportToMermaid() {
-//        StringBuilder sb = new StringBuilder();
-//        sb.append("erDiagram\n");
-//
-//        // 1. 엔티티와 속성 출력 (ID 대신 Name 사용)
-//        for (EntityType entity : repo.getAllEntities()) {
-//            // 엔티티 이름에 공백이 있을 수 있으므로 공백을 제거하거나 언더바(_)로 치환
-//            String entityName = entity.getName().replaceAll("\\s+", "_");
-//            sb.append("    ").append(entityName).append(" {\n");
-//
-//            for (Attribute attr : entity.getAttributes()) {
-//                sb.append("        ").append(attr.getType()).append(" ").append(attr.getName());
-//                if (attr.hasConstraint(ConstraintType.PRIMARY_KEY)) {
-//                    sb.append(" PK"); // PK 표시 추가
-//                }
-//                sb.append("\n");
-//            }
-//            sb.append("    }\n");
-//        }
-//
-//        // 2. 관계 출력 (참여 엔티티의 Name 사용)
-//        for (RelationshipType rel : repo.getAllRelationships()) {
-//            List<RelationshipParticipant> parts = new ArrayList<>(rel.getParticipants());
-//            if (parts.size() >= 2) {
-//                String e1 = parts.get(0).getEntity().getName().replaceAll("\\s+", "_");
-//                String e2 = parts.get(1).getEntity().getName().replaceAll("\\s+", "_");
-//
-//                // 라벨(관계명)은 따옴표로 감싸서 공백이나 특수문자 허용
-//                sb.append("    ").append(e1).append(" ||--o{ ").append(e2)
-//                        .append(" : \"").append(rel.getName()).append("\"\n");
-//            }
-//        }
-//        return sb.toString();
-//    }
-
+    // ===========================
+    // Participant
+    // ===========================
+    public RelationshipParticipant createParticipant(String entityId, Cardinality cardi, Participation parti) {
+        EntityType entity = em.getEntity(entityId);
+        RelationshipParticipant participant = new RelationshipParticipant(cardi, entity, parti);
+        return participant;
+    }
 }

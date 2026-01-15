@@ -20,15 +20,18 @@ public class EntityType extends SchemaElement {
     }
 
     public void addAttribute(Attribute attr){
+
+        // check if attribute is already in Entity
+        if (getAttribute(attr.getName()) != null){
+            throw new IllegalArgumentException("Duplicate attribute name");
+        }
+
+        // check if it is PK
         if (attr.hasConstraint(ConstraintType.PRIMARY_KEY)){
             if (primaryKeyCache.contains(attr)){
                 throw new IllegalArgumentException("Primary key already exists");
             }
             primaryKeyCache.add(attr);
-        }
-
-        if (getAttribute(attr.getName()) != null){
-            throw new IllegalArgumentException("Duplicate attribute name");
         }
 
         attributes.add(attr);

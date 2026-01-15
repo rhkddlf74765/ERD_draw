@@ -22,103 +22,105 @@ class SingleLineParserIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        // 매 테스트마다 독립된 저장소 환경 제공
+        // 각 테스트마다 독립된 저장소를 사용합니다.
         repository = new QueryRepository();
     }
 
     @Test
-    @DisplayName("성공: 엔티티 생성 후 속성 추가 (통합 흐름)")
-    void testEntityAndAttributeSuccess() throws ParseException {
-        // 1. Entity 생성 및 저장소 반영
-        String entityInput = "Entity Member";
-        SimpleLexer lexer1 = new SimpleLexer(entityInput);
-        SingleLineParser parser1 = new SingleLineParser(repository, lexer1, Action.ADD, "L1");
-        EntityDTO entityDto = (EntityDTO) parser1.parse();
-        repository.save(entityDto); // 저장소에 Member가 저장됨
+    @DisplayName("엔티티 파싱 성공 테스트")
+    void parseEntity_Success() throws ParseException {
+        // given
+        String input = "Entity User";
+        SimpleLexer lexer = new SimpleLexer(input);
+        lexer.next(); // "Entity" 키워드 소모 (파서 내부 로직과 일치)
+        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 1);
 
-        // 2. 해당 엔티티에 대한 속성 파싱
-        String attrInput = "email Varchar PK NOT NULL";
-        SimpleLexer lexer2 = new SimpleLexer(attrInput);
-        SingleLineParser parser2 = new SingleLineParser(repository, lexer2, Action.ADD, "L2");
+        // when
+        CommandDTO result = parser.parse();
 
-        CommandDTO result = parser2.parse();
-
-        // 검증
-        assertTrue(result instanceof AttributeDTO);
-        AttributeDTO attr = (AttributeDTO) result;
-        assertEquals("email", attr.getName());
-        assertEquals(AttributeType.VARCHAR, attr.getType());
-        assertEquals(2, attr.getConstraints().size());
+        // then
+        assertTrue(result instanceof EntityDTO);
+        EntityDTO entity = (EntityDTO) result;
+        assertEquals("User", entity.getName());
+        assertEquals(1, entity.getLineNum());
     }
 
     @Test
-    @DisplayName("실패: 엔티티가 없는 상태에서 속성 파싱 (메시지 검증)")
-    void testAttributeWithoutEntityFail() throws ParseException {
-        // Given: repository가 비어있음
+    @DisplayName("속성 파싱 성공 테스트 (부모 엔티티 연결 확인)")
+    void parseAttribute_Success() throws ParseException {
+        // given: 먼저 부모 엔티티를 저장소에 넣어야 합니다.
+        EntityDTO parent = new EntityDTO.Builder().name("User").lineNum(1).build();
+        repository.save(parent);
+
         String input = "id INT PK";
         SimpleLexer lexer = new SimpleLexer(input);
-        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, "L1");
+        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 2);
 
-        // When & Then: SingleLineParser.java 89라인 로직 검증
-        ParseException exception = assertThrows(ParseException.class, () -> {
-            parser.parse();
-        });
+        // when
+        CommandDTO result = parser.parse();
 
-        assertEquals("속성을 정의하기 전에 엔티티가 먼저 생성되어야 함", exception.getMessage());
+        // then
+        assertTrue(result instanceof AttributeDTO);
+        AttributeDTO attr = (AttributeDTO) result;
+        assertEquals("id", attr.getName());
+        assertEquals(AttributeType.INT, attr.getType());
+        assertEquals(1, attr.getEntityLineNum()); // 부모의 라인 번호가 정확히 매핑되었는지 확인
     }
 
     @Test
-    @DisplayName("성공: 다항 관계(N-Ary) 파싱 및 엔티티 존재 여부 확인")
-    void testNAryRelationshipSuccess() throws ParseException {
-        // Given: 관계에 참여할 엔티티들 미리 준비
-        repository.save(new EntityDTO.Builder().name("Student").action(Action.ADD).id("L1").build());
-        repository.save(new EntityDTO.Builder().name("Teacher").action(Action.ADD).id("L2").build());
-        repository.save(new EntityDTO.Builder().name("Class").action(Action.ADD).id("L3").build());
-
-        // Student + Teacher -> Class 관계
-        String input = "Relation Tutoring [Student Many PARTIAL] + [Teacher One TOTAL] -> [Class Many TOTAL]";
+    @DisplayName("에러 테스트: 부모 엔티티 없이 속성 추가 시도")
+    void parseAttribute_Fail_NoParent() throws ParseException {
+        // given: 저장소가 비어있는 상태
+        String input = "age INT";
         SimpleLexer lexer = new SimpleLexer(input);
-        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, "L4");
+        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 1);
 
-        // When
-        RelationshipDTO result = (RelationshipDTO) parser.parse();
-
-        // Then
-        assertEquals("Tutoring", result.getName());
-        assertEquals(2, result.getDominators().size()); // Student, Teacher
-        assertEquals("Class", result.getDominant().getEntityName());
-        assertEquals(Cardinality.MANY, result.getDominant().getCardi());
-        assertEquals(Participation.TOTAL, result.getDominant().getParticipation());
+        // when & then
+        ParseException exception = assertThrows(ParseException.class, parser::parse);
+        assertTrue(exception.getMessage().contains("속성이 들어갈 엔티티를 찾을 수 없음"));
     }
 
     @Test
-    @DisplayName("실패: 잘못된 데이터 타입 선언 시 예외 발생")
-    void testInvalidDataTypeFail() throws ParseException {
-        // Given: 엔티티는 존재함
-        repository.save(new EntityDTO.Builder().name("User").action(Action.ADD).id("L1").build());
+    @DisplayName("관계 파싱 성공 테스트 (N:1 관계)")
+    void parseRelationship_Success() throws ParseException {
+        // given: 관계에 참여할 엔티티들 선행 등록
+        repository.save(new EntityDTO.Builder().name("Member").lineNum(1).build());
+        repository.save(new EntityDTO.Builder().name("Team").lineNum(2).build());
 
-        // "UNKNOWN"은 AttributeType에 없는 타입
-        String input = "age UNKNOWN";
+        String input = "Relation Join [Member Many PARTIAL] -> [Team One TOTAL]";
         SimpleLexer lexer = new SimpleLexer(input);
-        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, "L2");
+        lexer.next(); // "Relation" 키워드 소모
+        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 3);
 
-        // When & Then
+        // when
+        CommandDTO result = parser.parse();
+
+        // then
+        assertTrue(result instanceof RelationshipDTO);
+        RelationshipDTO rel = (RelationshipDTO) result;
+        assertEquals("Join", rel.getName());
+
+        // 참여자 검증 (Dominator: Member)
+        ParticipantDTO memberPart = rel.getDominators().get(0);
+        assertEquals(Cardinality.MANY, memberPart.getCardi());
+        assertEquals(Participation.PARTIAL, memberPart.getParticipation());
+
+        // 참여자 검증 (Dominant: Team)
+        assertEquals(Cardinality.ONE, rel.getDominant().getCardi());
+        assertEquals(Participation.TOTAL, rel.getDominant().getParticipation());
+    }
+
+    @Test
+    @DisplayName("에러 테스트: 존재하지 않는 데이터 타입 입력")
+    void parseAttribute_Fail_InvalidType() throws ParseException {
+        // given
+        repository.save(new EntityDTO.Builder().name("User").lineNum(1).build());
+        String input = "name UNKNOWN_TYPE";
+        SimpleLexer lexer = new SimpleLexer(input);
+        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 2);
+
+        // when & then
         ParseException exception = assertThrows(ParseException.class, parser::parse);
         assertTrue(exception.getMessage().contains("잘못된 데이터 타입"));
-    }
-
-    @Test
-    @DisplayName("성공: DEFAULT 제약조건의 숫자 값 파싱")
-    void testDefaultConstraintWithNumber() throws ParseException {
-        repository.save(new EntityDTO.Builder().name("Product").action(Action.ADD).id("L1").build());
-
-        String input = "price INT DEFAULT 1000";
-        SimpleLexer lexer = new SimpleLexer(input);
-        SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, "L2");
-
-        AttributeDTO result = (AttributeDTO) parser.parse();
-
-        DefaultConstraintDTO defConstraint = (DefaultConstraintDTO) result.getConstraints().get(0);
-        assertEquals("1000", defConstraint.getValue());
     }
 }

@@ -7,12 +7,12 @@ public class EntityDTO implements CommandDTO{
 
     private final String name;
     private final Action action;
-    private final String id;
+    private final int lineNum;
 
     public EntityDTO(Builder builder) {
         this.name = builder.name;
         this.action = builder.action;
-        this.id = builder.id;
+        this.lineNum = builder.lineNum;
     }
 
     public static class Builder extends CommandDTOBuilder<Builder>{
@@ -21,12 +21,23 @@ public class EntityDTO implements CommandDTO{
             this.name = name;
             return this;
         }
+        public Builder action(Action action) {
+            this.action = action;
+            return this;
+        }
         @Override protected Builder self() { return this; }
         @Override public EntityDTO build() { return new EntityDTO(this); }
     }
 
     public String getName() {
         return name;
+    }
+
+    @Override
+    public String toString(){
+        StringBuilder sb = new StringBuilder();
+        sb.append("[EntityDTO]\n name = ").append(name).append("\n action = ").append(action).append("\n Line = ").append(lineNum);
+        return sb.toString();
     }
 
     @Override
@@ -40,7 +51,7 @@ public class EntityDTO implements CommandDTO{
     }
 
     @Override
-    public String getId() {
-        return id;
+    public int getLineNum() {
+        return lineNum;
     }
 }

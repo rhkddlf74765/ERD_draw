@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서버 전송 테스트 - Option 1</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background: #f0f2f5; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+        h2 { color: #333; margin-top: 0; }
+        p { color: #666; font-size: 14px; }
+
+        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input:focus { border-color: #007bff; }
+
+        button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .add-btn { background: #007bff; color: white; }
+        .add-btn:hover { background: #0056b3; }
+
+        .response-area {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            min-height: 50px;
+            font-size: 14px;
+            white-space: pre-wrap; /* 서버 응답 줄바꿈 유지 */
+        }
+        .status-success { color: #28a745; font-weight: bold; }
+        .status-error { color: #dc3545; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>실시간 서버 데이터 전송 테스트</h2>
+    <p>내용을 입력하고 <b>Enter</b>를 누르거나 <b>전송</b> 버튼을 클릭하세요.</p>
+
+    <div id="input-container">
+        <div class="input-group">
+            <input type="text" id="userInput" placeholder="서버로 보낼 메시지 입력..." onkeypress="checkEnter(event)">
+            <button class="add-btn" onclick="sendData()">전송</button>
+        </div>
+    </div>
+
+    <div id="responseView" class="response-area">
+        서버 응답 대기 중...
+    </div>
+</div>
+
+<script>
+    // Enter 키 감지
+    function checkEnter(e) {
+        if (e.key === "Enter") {
+            sendData();
+        }
+    }
+
+    // 서버로 데이터를 보내는 핵심 함수
+    async function sendData() {
+        const inputEl = document.getElementById('userInput');
+        const responseView = document.getElementById('responseView');
+        const val = inputEl.value.trim();
+
+        if (val === "") {
+            alert("내용을 입력해주세요.");
+            return;
+        }
+
+        try {
+            responseView.innerHTML = "⏳ 서버로 전송 중...";
+            responseView.className = "response-area";
+
+            // 스프링 부트 서버의 주소 (포트 번호 확인 필요)
+            const response = await fetch('http://localhost:8080/api/test-input', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    content: val,
+                    timestamp: new Date().toLocaleString()
+                })
+            });
+
+            const resultText = await response.text();
+
+            if (response.ok) {
+                responseView.innerHTML = `<span class="status-success">✅ 서버 응답:</span><br>${resultText}`;
+                inputEl.value = ""; // 성공 시 입력창 비우기
+                inputEl.focus();
+            } else {
+                responseView.innerHTML = `<span class="status-error">❌ 서버 오류 (상태 코드: ${response.status}):</span><br>${resultText}`;
+            }
+        } catch (err) {
+            responseView.innerHTML = `<span class="status-error">🚨 연결 실패:</span><br>스프링 서버가 켜져 있는지, URL이 맞는지 확인하세요.`;
+            console.error(err);
+        }
+    }
+</script>
+
+</body>
+</html>

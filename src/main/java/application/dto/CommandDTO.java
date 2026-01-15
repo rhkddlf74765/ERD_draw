@@ -6,5 +6,5 @@ import application.dto.classifier.EntryType;
 public interface CommandDTO {
     Action getAction();
     EntryType getEntryType();
-    String getId();
+    int getLineNum();
 }

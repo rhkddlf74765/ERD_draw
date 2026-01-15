@@ -47,26 +47,25 @@ public class RelationshipType extends SchemaElement {
             else {
                 mappingType = RelationMappingType.ONE_TO_ONE;
             }
+            return;
         }
-    }
-
-    public boolean isValid(){
-        int totalParticipants = dominators.size() + (dominant != null ? 1 : 0);
-        return totalParticipants >= 2;
+        throw new IllegalArgumentException("Can't update mapping type");
     }
 
     public void addAttribute(Attribute attr){
+        if (getAttribute(attr.getName()) != null){
+            throw new IllegalArgumentException("Duplicate attribute name");
+        }
         attributes.add(attr);
     }
 
-    public void deleteAttribute(Attribute attr){
-        for (int i = 0; i < attributes.size(); i++){
-            if (attributes.get(i).equals(attr)){
-                attributes.remove(i);
-                return;
-            }
+    public void deleteAttribute(String attrId){
+        Attribute attr = getAttribute(attrId);
+        if (attr == null) {
+            throw new IllegalArgumentException("attribute not found");
         }
-        throw new IllegalArgumentException("attribute not found");
+
+        attributes.remove(attr);
     }
 
     private Attribute getAttribute(String attrId){
@@ -78,12 +77,8 @@ public class RelationshipType extends SchemaElement {
         return null;
     }
 
-    public List<Attribute> getAttributes() {
+    public List<Attribute> getAllAttributes() {
         return attributes;
-    }
-
-    public void setAttributes(List<Attribute> attributes) {
-        this.attributes = attributes;
     }
 
     public void setParticipants(List<RelationshipParticipant> dominators,
@@ -92,16 +87,6 @@ public class RelationshipType extends SchemaElement {
         this.dominant = dominant;
 
         // 모든 데이터 세팅이 끝난 후 단 한 번만 호출
-        this.updateMappingType();
-    }
-
-    public void addDominator(RelationshipParticipant participant){
-        dominators.add(participant);
-        updateMappingType();
-    }
-
-    public void deleteDominator(RelationshipParticipant participant){
-        dominators.remove(participant);
         updateMappingType();
     }
 
@@ -109,21 +94,13 @@ public class RelationshipType extends SchemaElement {
         return dominators;
     }
 
-    public void setDominant(RelationshipParticipant participant){
-        dominant = participant;
-        updateMappingType();
-    }
-
-    public void deleteDominant(){
-        dominant = null;
-        updateMappingType();
-    }
-
     public RelationshipParticipant getDominant(){
         return dominant;
     }
 
-    public RelationMappingType getMappingType() {return mappingType;}
+    public RelationMappingType getMappingType() {
+        return mappingType;
+    }
 
     public Set<String> getAllParticipantsId(){
         Set<String> ids = new HashSet<>();

@@ -7,15 +7,13 @@ import common.type.ConstraintType;
 import java.util.List;
 import java.util.UUID;
 
-public class Attribute {
+public class Attribute extends SchemaElement{
 
-    private final String id;
-    private String name;
     private AttributeType type;
     private List<Constraint> constraints;
 
     public Attribute(String name, AttributeType type, List<Constraint> constraints) {
-        this.id = UUID.randomUUID().toString();
+        super(name);
         this.name = name;
         this.type = type;
         this.constraints = constraints;

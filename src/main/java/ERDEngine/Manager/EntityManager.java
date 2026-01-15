@@ -11,15 +11,18 @@ import java.util.*;
 
 @Component
 public class EntityManager {
+
+    // <entityId, EntityType object>
     private final Map<String, EntityType> entityMap = new HashMap<>();
     private final Set<String> entityNames = new HashSet<>();
 
-    public void addEntity(EntityType entity){
+    public String addEntity(EntityType entity){
         if (isNameDuplicated(entity.getName())){
             throw new IllegalArgumentException(entity.getName() + " is already in entityMap");
         }
         entityMap.put(entity.getId(), entity);
         entityNames.add(entity.getName());
+        return entity.getId();
     }
 
     public void deleteEntity(String entityid){
@@ -36,6 +39,16 @@ public class EntityManager {
         return entity;
     }
 
+    public void addAttribute(String entityId, Attribute attr){
+        EntityType entity = getEntity(entityId);
+        entity.addAttribute(attr);
+    }
+
+    public void deleteAttribute(String entityId, Attribute attr){
+        EntityType entity = getEntity(entityId);
+        entity.deleteAttribute(attr.getId());
+    }
+
     public EntityType getEntityByName(String name){
         for (EntityType entity : entityMap.values()){
             if (entity.getName().equals(name)){
@@ -44,34 +57,6 @@ public class EntityManager {
         }
         return null;
     }
-
-    public void addConstraintToAttribute(String entityId, String attrId, ConstraintType type, String value){
-        EntityType entity = getEntity(entityId);
-        Attribute attr = entity.getAttribute(attrId);
-        if (attr == null) throw new IllegalArgumentException("Attribute not found: "+attrId);
-
-        Constraint con = ConstraintFactory.createConstraint(type, value);
-
-        attr.addConstraint(con);
-
-        if (type.equals(ConstraintType.PRIMARY_KEY)){
-            entity.addPkInCache(attr);
-        }
-    }
-
-    public void deleteConstraintToAttribute(String entityId, String attrId, ConstraintType type){
-        EntityType entity = getEntity(entityId);
-        Attribute attr = entity.getAttribute(attrId);
-        if (attr == null) throw new IllegalArgumentException("Attribute not found: "+attrId);
-
-        attr.deleteConstraint(type);
-
-        if (type == ConstraintType.PRIMARY_KEY)
-            entity.getPrimaryKeyCache().remove(attr);
-
-    }
-
-
 
     private boolean isNameDuplicated(String name) {
         return entityNames.contains(name);

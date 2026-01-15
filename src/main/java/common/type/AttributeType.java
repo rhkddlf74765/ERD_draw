@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 public enum AttributeType {
-    INT, VARCHAR, BIGINT, FLOAT, DOUBLE, DATE, TIME, DATETIME, TIMEZONE, TIMESTAMP;
+    INT, VARCHAR, BIGINT, FLOAT, DOUBLE, DATE, TIME, DATETIME, TIMEZONE, TIMESTAMP, BOOLEAN;
 
     private static final Map<String, AttributeType> map =
             Arrays.stream(values()).collect(Collectors.toMap(Enum::name, e -> e));

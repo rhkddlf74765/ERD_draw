@@ -8,14 +8,14 @@ import java.util.List;
 
 public class RelationshipDTO implements CommandDTO{
 
-    private final String id;
+    private final int lineNum;
     private final String name;
     private final List<ParticipantDTO> dominators;
     private final ParticipantDTO dominant;
     private final Action action;
 
     public RelationshipDTO(Builder builder) {
-        this.id = builder.id;
+        this.lineNum = builder.lineNum;
         this.name = builder.name;
         this.dominators = builder.dominators;
         this.dominant = builder.dominant;
@@ -24,13 +24,11 @@ public class RelationshipDTO implements CommandDTO{
 
     public static class Builder extends CommandDTOBuilder<Builder>{
 
-        private String id;
         private String name;
         private List<ParticipantDTO> dominators = new ArrayList<>();
         private ParticipantDTO dominant;
         private Action action;
 
-        public Builder id(String id) {this.id=id;return this;}
         public Builder name(String name) {this.name=name;return this;}
         public Builder addDominator(ParticipantDTO dominator) {this.dominators.add(dominator); return this;}
         public Builder dominant(ParticipantDTO dominant) {this.dominant = dominant; return this;}
@@ -59,6 +57,14 @@ public class RelationshipDTO implements CommandDTO{
     }
 
     @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[RelationshipDTO] name = ").append(name).append("\nline = ").append(lineNum).append("\naction = ").append(action)
+                .append("\ndominators : \n    ").append(dominators).append("\n").append("dominant : \n    ").append(dominant).append("\n");
+        return sb.toString();
+    }
+
+    @Override
     public Action getAction() {
         return action;
     }
@@ -69,7 +75,7 @@ public class RelationshipDTO implements CommandDTO{
     }
 
     @Override
-    public String getId() {
-        return id;
+    public int getLineNum() {
+        return lineNum;
     }
 }

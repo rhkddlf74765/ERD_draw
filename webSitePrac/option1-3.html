@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>ERD 실시간 에디터 - 최종 통합 버전</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; height: 100vh; overflow: hidden; }
+        .main-container { display: flex; height: 100vh; }
+        
+        /* 왼쪽 에디터 영역 */
+        .left-panel { 
+            width: 50%; padding: 30px; overflow-y: auto; border-right: 1px solid #ddd;
+            background: white;
+        }
+        
+        /* 오른쪽 저장소 현황 영역 */
+        .right-panel { 
+            width: 50%; padding: 30px; background: #fafafa; overflow-y: auto;
+        }
+
+        h2 { color: #333; border-bottom: 2px solid #007bff; display: inline-block; padding-bottom: 5px; margin-bottom: 20px;}
+
+        .line-item { margin-bottom: 12px; }
+        .line-wrapper { display: flex; align-items: center; gap: 12px; }
+        .line-number { width: 30px; text-align: right; color: #999; font-weight: bold; font-size: 14px; user-select: none; }
+
+        .input-field {
+            flex: 1; padding: 12px 15px; border: 2px solid #ddd; border-radius: 8px;
+            outline: none; transition: 0.2s; font-size: 14px;
+        }
+        .input-field:focus { border-color: #007bff; background: #fff; }
+
+        /* 들여쓰기 클래스 */
+        .indent-1 { 
+            margin-left: 40px !important; 
+            border-left: 4px solid #007bff !important; /* 속성임을 나타내는 강조선 */
+            background-color: #fcfcfc;
+        }
+
+        /* 상태 메시지 디자인 (날것의 텍스트가 아닌 예쁜 카드) */
+        .response-msg {
+            margin-left: 42px; margin-top: 8px; font-size: 13px;
+            padding: 12px 15px; border-radius: 8px; display: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            line-height: 1.4;
+        }
+        .status-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #4caf50; display: block; }
+        .status-error { background: #ffebee; color: #c62828; border-left: 4px solid #f44336; display: block; }
+
+        /* 저장소 카드 디자인 */
+        .storage-card {
+            background: white; border: 1px solid #e0e0e0; padding: 18px;
+            border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .storage-entity-name { font-weight: bold; color: #007bff; font-size: 1.1rem; margin-bottom: 8px; }
+        .storage-details { font-size: 13px; color: #555; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="left-panel">
+        <h2>ERD Editor</h2>
+        <div id="editor-root">
+            <div class="line-item" id="item-1">
+                <div class="line-wrapper">
+                    <div class="line-number">1</div>
+                    <input type="text" class="input-field" id="input-1" placeholder="명령어 입력..." onkeydown="handleKeyDown(event, 1)" autofocus>
+                </div>
+                <div id="res-1" class="response-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <h2>Repository Viewer</h2>
+        <div id="storage-view">
+            <p style="color: #888; text-align: center; margin-top: 50px;">데이터를 입력하면 저장소 DTO 상태가 여기에 표시됩니다.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let lineCount = 0;
+
+    async function handleKeyDown(event, currentLine) {
+    const inputEl = document.getElementById(`input-${currentLine}`);
+
+    // 1. Tab 및 Shift+Tab 처리
+    if (event.key === 'Tab') {
+        event.preventDefault(); // 기본 포커스 이동 차단
+        
+        // 현재 들여쓰기 상태 확인 (0: 기본, 1: 들여쓰기됨)
+        let isIndented = inputEl.classList.contains('indent-1');
+
+        if (event.shiftKey) {
+            // Shift + Tab: 들여쓰기 제거
+            if (isIndented) {
+                inputEl.classList.remove('indent-1');
+                inputEl.setAttribute('data-indent', "0");
+            }
+        } else {
+            // Tab: 들여쓰기 추가 (최대 1번만 허용)
+            if (!isIndented) {
+                inputEl.classList.add('indent-1');
+                inputEl.setAttribute('data-indent', "1");
+            }
+        }
+        return; // Tab 처리 후 로직 종료
+    }
+
+    // 2. Enter 처리
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        const val = inputEl.value.trim();
+        const indentLevel = inputEl.getAttribute('data-indent') || "0";
+        
+        if (val === "") return;
+
+        const isSuccess = await sendToServer(val, currentLine, indentLevel);
+
+        if (isSuccess) {
+            if (currentLine === lineCount) {
+                addNewLine();
+            } else {
+                const nextInput = document.getElementById(`input-${currentLine + 1}`);
+                if (nextInput) nextInput.focus();
+            }
+        } else {
+            inputEl.focus();
+            inputEl.select();
+        }
+    }
+}
+
+    function addNewLine() {
+        lineCount++;
+        const root = document.getElementById('editor-root');
+        const newItem = document.createElement('div');
+        newItem.className = 'line-item';
+        newItem.id = `item-${lineCount}`;
+        newItem.innerHTML = `
+            <div class="line-wrapper">
+                <div class="line-number">${lineCount}</div>
+                <input type="text" class="input-field" id="input-${lineCount}" onkeydown="handleKeyDown(event, ${lineCount})">
+            </div>
+            <div id="res-${lineCount}" class="response-msg"></div>
+        `;
+        root.appendChild(newItem);
+        document.getElementById(`input-${lineCount}`).focus();
+    }
+
+    async function sendToServer(text, lineNumber) {
+        const resView = document.getElementById(`res-${lineNumber}`);
+        resView.style.display = "block";
+        resView.innerText = "⏳ 분석 중...";
+        resView.className = "response-msg";
+
+        try {
+            const response = await fetch('http://localhost:8080/api/test-input', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: text, lineNum: lineNumber })
+            });
+
+            const data = await response.json();
+            
+            if (response.ok) {
+                resView.className = "response-msg status-success";
+                resView.innerText = "✅ " + data.message;
+                updateStorageView(data.allEntities);
+                return true; // 성공 반환
+            } else {
+                resView.className = "response-msg status-error";
+                resView.innerText = "❌ " + (data.message || "오류가 발생했습니다.");
+                return false; // 실패 반환
+            }
+        } catch (err) {
+            resView.className = "response-msg status-error";
+            resView.innerText = "🚨 서버 연결 실패: 스프링 서버 상태를 확인하세요.";
+            return false;
+        }
+    }
+
+    function updateStorageView(entities) {
+        const view = document.getElementById('storage-view');
+        if (!entities) return;
+        view.innerHTML = "";
+        entities.forEach(entity => {
+            const card = document.createElement('div');
+            card.className = 'storage-card';
+            card.innerHTML = `
+                <div class="storage-entity-name">Entity: ${entity.name}</div>
+                <div class="storage-details">${entity.details}</div>
+            `;
+            view.appendChild(card);
+        });
+    }
+</script>
+</body>
+</html>

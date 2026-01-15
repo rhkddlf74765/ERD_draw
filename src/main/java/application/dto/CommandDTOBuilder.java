@@ -4,7 +4,7 @@ import application.dto.classifier.Action;
 
 public abstract class CommandDTOBuilder <T extends CommandDTOBuilder<T>>{
     protected Action action;
-    protected String id;
+    protected int lineNum;
 
     protected abstract T self();
 
@@ -13,8 +13,8 @@ public abstract class CommandDTOBuilder <T extends CommandDTOBuilder<T>>{
         return self();
     }
 
-    public T id(String id){
-        this.id = id;
+    public T lineNum(int lineNum){
+        this.lineNum = lineNum;
         return self();
     }
 
