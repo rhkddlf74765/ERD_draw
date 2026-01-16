@@ -4,15 +4,15 @@ import java.util.UUID;
 
 public abstract class SchemaElement {
 
-    protected final String id;
+    protected final UUID id;
     protected String name;
 
     public SchemaElement(String name) {
-        this.id = UUID.randomUUID().toString();
+        this.id = UUID.randomUUID();
         this.name = name;
     }
 
-    public String getId() {
+    public UUID getId() {
         return id;
     }
 

@@ -9,11 +9,12 @@ import application.dto.constraintDTO.ConstraintDTO;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class CommandExecutor {
 
-    private SchemaService service;
-    private CommandContext context;
+    private final SchemaService service;
+    private final CommandContext context;
 
     public CommandExecutor(SchemaService service, CommandContext context) {
         this.service = service;
@@ -54,11 +55,11 @@ public class CommandExecutor {
     }
 
     private void addEntity(EntityDTO dto){
-        String id = service.createEntity(dto.getName());
+        UUID id = service.createEntity(dto.getName());
         context.add(id);
     }
     private void deleteEntity(EntityDTO dto){
-        String id = context.resolve(dto.getLineNum());
+        UUID id = context.resolve(dto.getLineNum());
         service.deleteEntity(id);
         context.delete(dto.getLineNum());
     }
@@ -74,7 +75,7 @@ public class CommandExecutor {
         ParticipantDTO p = dto.getDominant();
         RelationshipParticipant dominant = service.createParticipant(context.resolve(p.getEntityLineNum()),p.getCardi(), p.getParticipation() );
 
-        String id = service.createRelationship(dto.getName(), dominators, dominant);
+        UUID id = service.createRelationship(dto.getName(), dominators, dominant);
         context.add(id);
     }
     private void deleteRelationship(RelationshipDTO dto){
@@ -89,13 +90,13 @@ public class CommandExecutor {
             constraints.add(service.createConstraint(c.getType(), c.getValues()));
         }
 
-        String entityId = context.resolve(dto.getEntityLineNum());
-        String id = service.createAttribute(entityId, dto.getName(), dto.getType(), constraints);
+        UUID entityId = context.resolve(dto.getEntityLineNum());
+        UUID id = service.createAttribute(entityId, dto.getName(), dto.getType(), constraints);
         context.add(id);
     }
     private void deleteAttribute(AttributeDTO dto){
-        String entityId = context.resolve(dto.getEntityLineNum());
-        String id = context.resolve(dto.getLineNum());
+        UUID entityId = context.resolve(dto.getEntityLineNum());
+        UUID id = context.resolve(dto.getLineNum());
         service.deleteAttributeFromEntity(entityId, id);
         context.delete(dto.getLineNum());
     }

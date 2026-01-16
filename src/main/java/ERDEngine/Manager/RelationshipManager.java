@@ -10,10 +10,10 @@ public class RelationshipManager {
 
     private final List<RelationshipType> relationships = new ArrayList<>();
     //   <EntityId, RelationshipType>
-    private final Map<String, List<RelationshipType>> entityRelationshipMap = new HashMap<>();
+    private final Map<UUID, List<RelationshipType>> entityRelationshipMap = new HashMap<>();
     private final Set<String> relationshipNames = new HashSet<>();
 
-    public String addRelationship(RelationshipType relation) {
+    public UUID addRelationship(RelationshipType relation) {
 
         if (isNameDuplicated(relation.getName())) {
             throw new IllegalArgumentException("Relationship name already exists : "+relation.getName());
@@ -29,32 +29,32 @@ public class RelationshipManager {
         relationshipNames.add(relation.getName());
 
         // 2. 매니저의 인덱스 업데이트 (중복 순회 없이 처리)
-        Set<String> pId = relation.getAllParticipantsId();
-        for (String id : pId){
+        Set<UUID> pId = relation.getAllParticipantsId();
+        for (UUID id : pId){
             addToIndex(id, relation);
         }
 
         return relation.getId();
     }
 
-    public void deleteRelationship(String id){
+    public void deleteRelationship(UUID id){
         RelationshipType rel = getRelationshipById(id);
 
         relationships.remove(rel);
         relationshipNames.remove(rel.getName());
 
         // delete all mapping with the relationship
-        Set<String> participants = rel.getAllParticipantsId();
-        for(String pId : participants){
+        Set<UUID> participants = rel.getAllParticipantsId();
+        for(UUID pId : participants){
             removeFromIndex(pId, rel);
         }
     }
 
-    private void addToIndex(String entityId, RelationshipType relation) {
+    private void addToIndex(UUID entityId, RelationshipType relation) {
         entityRelationshipMap.computeIfAbsent(entityId, k -> new ArrayList<>()).add(relation);
     }
 
-    private void removeFromIndex(String entityId, RelationshipType relation) {
+    private void removeFromIndex(UUID entityId, RelationshipType relation) {
         List<RelationshipType> rels = entityRelationshipMap.get(entityId);
         if (rels != null) {
             rels.remove(relation);
@@ -62,18 +62,18 @@ public class RelationshipManager {
         }
     }
 
-    public RelationshipType getRelationshipById(String relationId) {
+    public RelationshipType getRelationshipById(UUID relationId) {
         return relationships.stream()
                 .filter(r -> r.getId().equals(relationId))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException("No Relationship with id : "+relationId));
     }
 
-    public List<RelationshipType> getRelationshipsByEntity(String entityId){
+    public List<RelationshipType> getRelationshipsByEntity(UUID entityId){
         return entityRelationshipMap.getOrDefault(entityId, Collections.emptyList());
     }
 
-    public void cleanupRelationshipsForEntity(String entityId){
+    public void cleanupRelationshipsForEntity(UUID entityId){
         List<RelationshipType> targets = new ArrayList<>(getRelationshipsByEntity(entityId));
 
         for (RelationshipType rel : targets) {

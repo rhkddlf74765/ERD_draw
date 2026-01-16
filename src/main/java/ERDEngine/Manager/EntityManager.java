@@ -13,10 +13,10 @@ import java.util.*;
 public class EntityManager {
 
     // <entityId, EntityType object>
-    private final Map<String, EntityType> entityMap = new HashMap<>();
+    private final Map<UUID, EntityType> entityMap = new HashMap<>();
     private final Set<String> entityNames = new HashSet<>();
 
-    public String addEntity(EntityType entity){
+    public UUID addEntity(EntityType entity){
         if (isNameDuplicated(entity.getName())){
             throw new IllegalArgumentException(entity.getName() + " is already in entityMap");
         }
@@ -25,13 +25,13 @@ public class EntityManager {
         return entity.getId();
     }
 
-    public void deleteEntity(String entityid){
+    public void deleteEntity(UUID entityid){
         EntityType entity = getEntity(entityid);
         entityMap.remove(entity.getId());
         entityNames.remove(entity.getName());
     }
 
-    public EntityType getEntity(String id){
+    public EntityType getEntity(UUID id){
         EntityType entity = entityMap.get(id);
         if (entity == null){
             throw new IllegalArgumentException(id + " is not in entityMap");
@@ -39,12 +39,12 @@ public class EntityManager {
         return entity;
     }
 
-    public void addAttribute(String entityId, Attribute attr){
+    public void addAttribute(UUID entityId, Attribute attr){
         EntityType entity = getEntity(entityId);
         entity.addAttribute(attr);
     }
 
-    public void deleteAttribute(String entityId, Attribute attr){
+    public void deleteAttribute(UUID entityId, Attribute attr){
         EntityType entity = getEntity(entityId);
         entity.deleteAttribute(attr.getId());
     }

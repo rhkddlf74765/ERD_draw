@@ -15,8 +15,8 @@ import ERDEngine.Domain.Relationship.RelationshipType;
 import common.type.Participation;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class SchemaService {
@@ -35,7 +35,7 @@ public class SchemaService {
     /*
         create Entity Object and return its id
      */
-    public String createEntity(String name) {
+    public UUID createEntity(String name) {
 
         EntityType entity = new EntityType(name);
         repo.save(entity);
@@ -44,7 +44,7 @@ public class SchemaService {
     /*
         delete Entity object and remove all invalid relationship with it
      */
-    public void deleteEntity(String entityId) {
+    public void deleteEntity(UUID entityId) {
 
         em.deleteEntity(entityId);
         rm.cleanupRelationshipsForEntity(entityId);
@@ -55,8 +55,8 @@ public class SchemaService {
     // RELATIONSHIP MANAGEMENT
     // ===========================
 
-    public String createRelationship(String name, List<RelationshipParticipant> dominators,
-                                               RelationshipParticipant dominant ) {
+    public UUID createRelationship(String name, List<RelationshipParticipant> dominators,
+                                   RelationshipParticipant dominant ) {
 
         RelationshipType relationship = new RelationshipType(name);
         relationship.setParticipants(dominators, dominant);
@@ -65,7 +65,7 @@ public class SchemaService {
 
     }
 
-    public void deleteRelationship(String relId) {
+    public void deleteRelationship(UUID relId) {
         rm.deleteRelationship(relId);
         repo.delete(relId);
     }
@@ -74,7 +74,7 @@ public class SchemaService {
     // ATTRIBUTE MANAGEMENT
     // ===========================
 
-    public String createAttribute(String entityId, String name, AttributeType type, List<Constraint> constraints){
+    public UUID createAttribute(UUID entityId, String name, AttributeType type, List<Constraint> constraints){
         Attribute attr = new Attribute(name, type, constraints);
         EntityType entity = em.getEntity(entityId);
 
@@ -85,7 +85,7 @@ public class SchemaService {
         return attr.getId();
     }
 
-    public void deleteAttributeFromEntity(String entityId, String attrId) {
+    public void deleteAttributeFromEntity(UUID entityId, UUID attrId) {
 
         EntityType entity = em.getEntity(entityId);
 
@@ -103,7 +103,7 @@ public class SchemaService {
         return ConstraintFactory.createConstraint(type, param);
     }
 
-    public void deleteConstraint(String entityId, String attrId, ConstraintType type) {
+    public void deleteConstraint(UUID entityId, UUID attrId, ConstraintType type) {
 
         EntityType entity = em.getEntity(entityId);
         Attribute attr = entity.getAttribute(attrId);
@@ -113,7 +113,7 @@ public class SchemaService {
     // ===========================
     // Participant
     // ===========================
-    public RelationshipParticipant createParticipant(String entityId, Cardinality cardi, Participation parti) {
+    public RelationshipParticipant createParticipant(UUID entityId, Cardinality cardi, Participation parti) {
         EntityType entity = em.getEntity(entityId);
         RelationshipParticipant participant = new RelationshipParticipant(cardi, entity, parti);
         return participant;

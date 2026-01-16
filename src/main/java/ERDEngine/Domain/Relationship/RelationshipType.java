@@ -4,10 +4,7 @@ import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.SchemaElement;
 import common.type.Cardinality;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 public class RelationshipType extends SchemaElement {
 
@@ -53,13 +50,14 @@ public class RelationshipType extends SchemaElement {
     }
 
     public void addAttribute(Attribute attr){
-        if (getAttribute(attr.getName()) != null){
+        if (isNameDuplicate(attr.getName())){
             throw new IllegalArgumentException("Duplicate attribute name");
         }
+
         attributes.add(attr);
     }
 
-    public void deleteAttribute(String attrId){
+    public void deleteAttribute(UUID attrId){
         Attribute attr = getAttribute(attrId);
         if (attr == null) {
             throw new IllegalArgumentException("attribute not found");
@@ -68,7 +66,7 @@ public class RelationshipType extends SchemaElement {
         attributes.remove(attr);
     }
 
-    private Attribute getAttribute(String attrId){
+    private Attribute getAttribute(UUID attrId){
         for (int i = 0; i < attributes.size(); i++){
             Attribute attr = attributes.get(i);
             if (attr.getId().equals(attrId)){}
@@ -102,8 +100,18 @@ public class RelationshipType extends SchemaElement {
         return mappingType;
     }
 
-    public Set<String> getAllParticipantsId(){
-        Set<String> ids = new HashSet<>();
+    private boolean isNameDuplicate(String attrName){
+        for (int i = 0; i < attributes.size(); i++){
+            Attribute attr = attributes.get(i);
+            if (attr.getName().equals(attrName)){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public Set<UUID> getAllParticipantsId(){
+        Set<UUID> ids = new HashSet<>();
         dominators.forEach(d -> ids.add(d.getEntity().getId()));
         if (dominant != null) ids.add(dominant.getEntity().getId());
         return ids;

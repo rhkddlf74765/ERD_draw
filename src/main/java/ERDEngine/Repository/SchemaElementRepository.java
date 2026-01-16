@@ -11,17 +11,17 @@ import java.util.stream.Collectors;
 @Repository
 public class SchemaElementRepository {
 
-    private final Map<String, SchemaElement> elements = new ConcurrentHashMap<>();
+    private final Map<UUID, SchemaElement> elements = new ConcurrentHashMap<>();
 
     public void save(SchemaElement element) {
         elements.put(element.getId(), element);
     }
 
-    public void delete(String id) {
+    public void delete(UUID id) {
         elements.remove(id);
     }
 
-    public SchemaElement findById(String id) {
+    public SchemaElement findById(UUID id) {
         return elements.get(id);
     }
 

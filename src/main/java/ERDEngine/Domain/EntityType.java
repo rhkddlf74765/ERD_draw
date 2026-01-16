@@ -3,10 +3,7 @@ package ERDEngine.Domain;
 import common.type.ConstraintType;
 import ERDEngine.Domain.Relationship.RelationshipType;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 public class EntityType extends SchemaElement {
 
@@ -22,7 +19,7 @@ public class EntityType extends SchemaElement {
     public void addAttribute(Attribute attr){
 
         // check if attribute is already in Entity
-        if (getAttribute(attr.getName()) != null){
+        if (isNameDuplicate(attr.getName())){
             throw new IllegalArgumentException("Duplicate attribute name");
         }
 
@@ -37,7 +34,7 @@ public class EntityType extends SchemaElement {
         attributes.add(attr);
     }
 
-    public void deleteAttribute(String attrId){
+    public void deleteAttribute(UUID attrId){
         Attribute attr = getAttribute(attrId);
         if (attr == null) {
             throw new IllegalArgumentException("attribute not found");
@@ -59,13 +56,23 @@ public class EntityType extends SchemaElement {
         primaryKeyCache.remove(attr);
     }
 
-    public Attribute getAttribute(String attrId){
+    public Attribute getAttribute(UUID attrId){
         for (int i = 0; i < attributes.size(); i++){
             Attribute attr = attributes.get(i);
-            if (attr.getName().equals(attrId))
+            if (attr.getId().equals(attrId))
                 return attr;
         }
         return null;
+    }
+
+    private boolean isNameDuplicate(String attrName){
+        for (int i = 0; i < attributes.size(); i++){
+            Attribute attr = attributes.get(i);
+            if (attr.getName().equals(attrName)){
+                return true;
+            }
+        }
+        return false;
     }
 
     public void addRelationship(RelationshipType rel){

@@ -80,7 +80,4 @@ public class Attribute extends SchemaElement{
         this.constraints = constraints;
     }
 
-    public String getId() {
-        return id;
-    }
 }
