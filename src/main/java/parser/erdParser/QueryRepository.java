@@ -1,7 +1,7 @@
 package parser.erdParser;
 
-import application.dto.CommandDTO;
-import application.dto.EntityDTO;
+import application.dto.ParsedDTO.CommandDTO;
+import application.dto.ParsedDTO.ParsedEntityDTO;
 import application.dto.classifier.EntryType;
 
 import java.util.ArrayList;
@@ -18,15 +18,15 @@ public class QueryRepository {
 
     public boolean existsEntity(String entityName){
         return history.stream()
-                .filter(dto -> dto instanceof EntityDTO)
-                .map(dto -> (EntityDTO) dto)
+                .filter(dto -> dto instanceof ParsedEntityDTO)
+                .map(dto -> (ParsedEntityDTO) dto)
                 .anyMatch(e -> e.getName().equals(entityName));
 
     }
 
     public int getEntityLineNum(String entityName){
         for (CommandDTO dto : history){
-            if (dto instanceof EntityDTO && ((EntityDTO) dto).getName().equals(entityName)){
+            if (dto instanceof ParsedEntityDTO && ((ParsedEntityDTO) dto).getName().equals(entityName)){
                 return dto.getLineNum();
             }
         }
@@ -40,7 +40,7 @@ public class QueryRepository {
     // Attribute를 파싱할 때 사용.
     // 역순환 하면서 가장 최근에 생성된 Entity를 찾음
     // 역순환 과정에서 Relationship을 만나면, 사용자 입력 순서에 어긋났으므로 오류를 발생시킴
-    public EntityDTO getActiveParentEntity() {
+    public ParsedEntityDTO getActiveParentEntity() {
         List<CommandDTO> all = getAll();
         if (all.isEmpty()) return null;
 
@@ -50,7 +50,7 @@ public class QueryRepository {
 
             // 1. 엔티티를 찾으면 즉시 반환
             if (dto.getEntryType() == EntryType.ENTITY) {
-                return (EntityDTO) dto;
+                return (ParsedEntityDTO) dto;
             }
 
             // 2. [중요] 관계(RELATION)를 만나면 엔티티 컨텍스트가 끊긴 것이므로 탐색 종료

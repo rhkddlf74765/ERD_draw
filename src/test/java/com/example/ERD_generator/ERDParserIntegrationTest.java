@@ -1,7 +1,7 @@
 //package com.example.ERD_generator;
 //
 //import application.dto.AttributeDTO;
-//import application.dto.CommandDTO;
+//import application.dto.ParsedDTO.CommandDTO;
 //import application.dto.EntityDTO;
 //import application.dto.RelationshipDTO;
 //import application.dto.classifier.Action;

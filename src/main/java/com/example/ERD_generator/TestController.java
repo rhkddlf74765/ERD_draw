@@ -1,16 +1,12 @@
 package com.example.ERD_generator;
 
-import application.dto.AttributeDTO;
-import application.dto.CommandDTO;
-import application.dto.EntityDTO;
-import application.dto.RelationshipDTO;
+import application.dto.ParsedDTO.CommandDTO;
 import application.dto.classifier.Action;
 import org.springframework.web.bind.annotation.*;
 import parser.SimpleLexer;
 import parser.erdParser.QueryRepository;
 import parser.erdParser.SingleLineParser;
 
-import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

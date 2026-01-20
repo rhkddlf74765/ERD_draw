@@ -1,23 +1,23 @@
-package application.dto;
+package application.dto.ParsedDTO;
 
 import application.dto.classifier.Action;
 import application.dto.classifier.EntryType;
-import application.dto.constraintDTO.ConstraintDTO;
+import application.dto.ParsedDTO.constraintDTO.ParsedConstraintDTO;
 import common.type.AttributeType;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class AttributeDTO implements CommandDTO {
+public class ParsedAttributeDTO implements CommandDTO {
 
     private final int lineNum;
     private final Action action;
     private final int entityLineNum;
     private final String name;
     private final AttributeType attributeType;
-    private final List<ConstraintDTO> constraints;
+    private final List<ParsedConstraintDTO> constraints;
 
-    public AttributeDTO(Builder builder) {
+    public ParsedAttributeDTO(Builder builder) {
         this.lineNum = builder.lineNum;
         this.action = builder.action;
         this.entityLineNum = builder.entityLineNum;
@@ -29,18 +29,18 @@ public class AttributeDTO implements CommandDTO {
         private int entityLineNum;
         private String name;
         private AttributeType type;
-        private List<ConstraintDTO> constraints = new ArrayList<>();
+        private List<ParsedConstraintDTO> constraints = new ArrayList<>();
 
         public Builder entityLineNum(int entityLineNum) {this.entityLineNum = entityLineNum ;return this;}
         public Builder name(String name) { this.name = name; return this; }
         public Builder type(AttributeType type) { this.type = type; return this; }
-        public Builder addConstraint(ConstraintDTO c) {
+        public Builder addConstraint(ParsedConstraintDTO c) {
             this.constraints.add(c);
             return this;
         }
 
         @Override protected Builder self() { return this; }
-        @Override public AttributeDTO build() { return new AttributeDTO(this); }
+        @Override public ParsedAttributeDTO build() { return new ParsedAttributeDTO(this); }
     }
     public int getEntityLineNum() {
         return entityLineNum;
@@ -54,7 +54,7 @@ public class AttributeDTO implements CommandDTO {
         return attributeType;
     }
 
-    public List<ConstraintDTO> getConstraints() {
+    public List<ParsedConstraintDTO> getConstraints() {
         return constraints;
     }
 

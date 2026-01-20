@@ -1,12 +1,11 @@
 package parser.erdParser;
 
 
-import application.dto.*;
+import application.dto.ParsedDTO.*;
 import application.dto.classifier.Action;
-import application.dto.classifier.EntryType;
-import application.dto.constraintDTO.ConstraintDTO;
-import application.dto.constraintDTO.DefaultConstraintDTO;
-import application.dto.constraintDTO.FlagConstraintDTO;
+import application.dto.ParsedDTO.constraintDTO.ParsedConstraintDTO;
+import application.dto.ParsedDTO.constraintDTO.ParsedDefaultConstraintDTO;
+import application.dto.ParsedDTO.constraintDTO.ParsedFlagConstraintDTO;
 import common.type.AttributeType;
 import common.type.Cardinality;
 import common.type.ConstraintType;
@@ -14,8 +13,6 @@ import common.type.Participation;
 import parser.*;
 
 import java.text.ParseException;
-import java.util.ArrayList;
-import java.util.List;
 
 public class SingleLineParser implements Parser {
 
@@ -51,22 +48,22 @@ public class SingleLineParser implements Parser {
         return result;
     }
 
-    private EntityDTO parseEntity() throws ParseException {
+    private ParsedEntityDTO parseEntity() throws ParseException {
         String name = consume(TokenType.IDENTIFIER).getLexeme();
 
         if (action == Action.ADD && repository.existsEntity(name)){
             throw new ParseException("이미 존재하는 엔티티 이름: "+name, 0);
         }
         consume(TokenType.EOF);
-        return new EntityDTO.Builder()
+        return new ParsedEntityDTO.Builder()
                 .action(action)
                 .lineNum(lineNum)
                 .name(name)
                 .build();
     }
 
-    private AttributeDTO parseAttribute() throws ParseException {
-        AttributeDTO.Builder builder = new AttributeDTO.Builder()
+    private ParsedAttributeDTO parseAttribute() throws ParseException {
+        ParsedAttributeDTO.Builder builder = new ParsedAttributeDTO.Builder()
                                             .action(action)
                                             .lineNum(lineNum);
         // get Entity
@@ -98,28 +95,28 @@ public class SingleLineParser implements Parser {
         return builder.build();
     }
 
-    private ConstraintDTO parseConstraint() throws ParseException {
+    private ParsedConstraintDTO parseConstraint() throws ParseException {
         TokenType type = lexer.peek().getType();
         switch(type){
-            case PK -> {consume(TokenType.PK); return new FlagConstraintDTO(ConstraintType.PRIMARY_KEY);}
-            case UNIQUE -> { consume(TokenType.UNIQUE); return new FlagConstraintDTO(ConstraintType.UNIQUE_KEY); }
+            case PK -> {consume(TokenType.PK); return new ParsedFlagConstraintDTO(ConstraintType.PRIMARY_KEY);}
+            case UNIQUE -> { consume(TokenType.UNIQUE); return new ParsedFlagConstraintDTO(ConstraintType.UNIQUE_KEY); }
             case NOT -> {
                 consume(TokenType.NOT);
                 consume(TokenType.NULL);
-                return new FlagConstraintDTO(ConstraintType.NOT_NULL);
+                return new ParsedFlagConstraintDTO(ConstraintType.NOT_NULL);
             }
             case DEFAULT -> {
                 consume(TokenType.DEFAULT);
                 String value = consume(TokenType.NUMBER).getLexeme();
-                return new DefaultConstraintDTO(value);
+                return new ParsedDefaultConstraintDTO(value);
             }
             default -> throw new ParseException("지원하지 않는 제약조건입니다: " + type, 0);
         }
     }
 
-    private RelationshipDTO parseRelationship() throws ParseException {
+    private ParsedRelationshipDTO parseRelationship() throws ParseException {
         // Set Name
-        RelationshipDTO.Builder builder = new RelationshipDTO.Builder()
+        ParsedRelationshipDTO.Builder builder = new ParsedRelationshipDTO.Builder()
                                                 .action(action)
                                                 .lineNum(lineNum);
         String name = consume(TokenType.IDENTIFIER).getLexeme();
@@ -127,24 +124,24 @@ public class SingleLineParser implements Parser {
 
         // Parsing LHS
 
-        builder.addDominator(parseParticipant());
+        builder.addDominant(parseParticipant());
         // For N_Ary
         while (match(TokenType.PLUS)){
-            builder.addDominator(parseParticipant());
+            builder.addDominant(parseParticipant());
         }
 
         consume(TokenType.ARROW);
 
         // Parsing RHS
-        builder.dominant(parseParticipant());
+        builder.subordinate(parseParticipant());
         consume(TokenType.EOF);
 
         return builder.build();
     }
 
-    private ParticipantDTO parseParticipant() throws ParseException {
+    private ParsedParticipantDTO parseParticipant() throws ParseException {
         // [<entity name> <cardinality> <participation>]
-        ParticipantDTO.Builder builder = new ParticipantDTO.Builder()
+        ParsedParticipantDTO.Builder builder = new ParsedParticipantDTO.Builder()
                                             .action(action)
                                             .lineNum(lineNum);
 

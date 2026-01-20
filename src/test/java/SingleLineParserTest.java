@@ -1,7 +1,5 @@
-import application.dto.*;
+import application.dto.ParsedDTO.*;
 import application.dto.classifier.Action;
-import application.dto.constraintDTO.DefaultConstraintDTO;
-import application.dto.constraintDTO.FlagConstraintDTO;
 import common.type.AttributeType;
 import common.type.Cardinality;
 import common.type.Participation;
@@ -37,8 +35,8 @@ public class SingleLineParserTest {
         CommandDTO result = parser.parse();
 
         // then
-        assertTrue(result instanceof EntityDTO);
-        EntityDTO entity = (EntityDTO) result;
+        assertTrue(result instanceof ParsedEntityDTO);
+        ParsedEntityDTO entity = (ParsedEntityDTO) result;
         assertEquals("User", entity.getName());
         assertEquals(1, entity.getLineNum());
     }
@@ -47,7 +45,7 @@ public class SingleLineParserTest {
     @DisplayName("속성 파싱 성공 테스트 (부모 엔티티 연결 확인)")
     void parseAttribute_Success() throws ParseException {
         // given: 먼저 부모 엔티티를 저장소에 넣어야 합니다.
-        EntityDTO parent = new EntityDTO.Builder().name("User").lineNum(1).build();
+        ParsedEntityDTO parent = new ParsedEntityDTO.Builder().name("User").lineNum(1).build();
         repository.save(parent);
 
         String input = "id INT PK";
@@ -58,8 +56,8 @@ public class SingleLineParserTest {
         CommandDTO result = parser.parse();
 
         // then
-        assertTrue(result instanceof AttributeDTO);
-        AttributeDTO attr = (AttributeDTO) result;
+        assertTrue(result instanceof ParsedAttributeDTO);
+        ParsedAttributeDTO attr = (ParsedAttributeDTO) result;
         assertEquals("id", attr.getName());
         assertEquals(AttributeType.INT, attr.getType());
         assertEquals(1, attr.getEntityLineNum()); // 부모의 라인 번호가 정확히 매핑되었는지 확인
@@ -82,8 +80,8 @@ public class SingleLineParserTest {
     @DisplayName("관계 파싱 성공 테스트 (N:1 관계)")
     void parseRelationship_Success() throws ParseException {
         // given: 관계에 참여할 엔티티들 선행 등록
-        repository.save(new EntityDTO.Builder().name("Member").lineNum(1).build());
-        repository.save(new EntityDTO.Builder().name("Team").lineNum(2).build());
+        repository.save(new ParsedEntityDTO.Builder().name("Member").lineNum(1).build());
+        repository.save(new ParsedEntityDTO.Builder().name("Team").lineNum(2).build());
 
         String input = "Relation Join [Member Many Partial] -> [Team One Total]";
         SimpleLexer lexer = new SimpleLexer(input);
@@ -93,25 +91,25 @@ public class SingleLineParserTest {
         CommandDTO result = parser.parse();
 
         // then
-        assertTrue(result instanceof RelationshipDTO);
-        RelationshipDTO rel = (RelationshipDTO) result;
+        assertTrue(result instanceof ParsedRelationshipDTO);
+        ParsedRelationshipDTO rel = (ParsedRelationshipDTO) result;
         assertEquals("Join", rel.getName());
 
-        // 참여자 검증 (Dominator: Member)
-        ParticipantDTO memberPart = rel.getDominators().get(0);
+        // 참여자 검증 (dominant: Member)
+        ParsedParticipantDTO memberPart = rel.getDominants().get(0);
         assertEquals(Cardinality.MANY, memberPart.getCardi());
         assertEquals(Participation.PARTIAL, memberPart.getParticipation());
 
-        // 참여자 검증 (Dominant: Team)
-        assertEquals(Cardinality.ONE, rel.getDominant().getCardi());
-        assertEquals(Participation.TOTAL, rel.getDominant().getParticipation());
+        // 참여자 검증 (subordinate: Team)
+        assertEquals(Cardinality.ONE, rel.getSubordinate().getCardi());
+        assertEquals(Participation.TOTAL, rel.getSubordinate().getParticipation());
     }
 
     @Test
     @DisplayName("에러 테스트: 존재하지 않는 데이터 타입 입력")
     void parseAttribute_Fail_InvalidType() throws ParseException {
         // given
-        repository.save(new EntityDTO.Builder().name("User").lineNum(1).build());
+        repository.save(new ParsedEntityDTO.Builder().name("User").lineNum(1).build());
         String input = "name UNKNOWN_TYPE";
         SimpleLexer lexer = new SimpleLexer(input);
         SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 2);

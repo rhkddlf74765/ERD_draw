@@ -3,8 +3,8 @@ package Command;
 import ERDEngine.Domain.Constraints.Constraint;
 import ERDEngine.Domain.Relationship.RelationshipParticipant;
 import ERDEngine.Service.SchemaService;
-import application.dto.*;
-import application.dto.constraintDTO.ConstraintDTO;
+import application.dto.ParsedDTO.*;
+import application.dto.ParsedDTO.constraintDTO.ParsedConstraintDTO;
 
 
 import java.util.ArrayList;
@@ -23,14 +23,14 @@ public class CommandExecutor {
 
     public void execute(CommandDTO dto) {
         switch (dto.getEntryType()){
-            case ENTITY -> executeEntity((EntityDTO) dto);
-            case RELATIONSHIP -> executeRelation((RelationshipDTO) dto);
-            case ATTRIBUTE -> executeAttribute((AttributeDTO) dto);
+            case ENTITY -> executeEntity((ParsedEntityDTO) dto);
+            case RELATIONSHIP -> executeRelation((ParsedRelationshipDTO) dto);
+            case ATTRIBUTE -> executeAttribute((ParsedAttributeDTO) dto);
             default -> throw new IllegalArgumentException("Invalid DTO");
         }
     }
 
-    private void executeEntity(EntityDTO dto){
+    private void executeEntity(ParsedEntityDTO dto){
         switch (dto.getAction()){
             case ADD -> addEntity(dto);
             case DELETE -> deleteEntity(dto);
@@ -38,7 +38,7 @@ public class CommandExecutor {
         }
     }
 
-    private void executeRelation(RelationshipDTO dto){
+    private void executeRelation(ParsedRelationshipDTO dto){
         switch (dto.getAction()){
             case ADD -> addRelationship(dto);
             case DELETE -> deleteRelationship(dto);
@@ -46,7 +46,7 @@ public class CommandExecutor {
         }
     }
 
-    private void executeAttribute(AttributeDTO dto){
+    private void executeAttribute(ParsedAttributeDTO dto){
         switch (dto.getAction()){
             case ADD -> addAttribute(dto);
             case DELETE -> deleteAttribute(dto);
@@ -54,39 +54,39 @@ public class CommandExecutor {
         }
     }
 
-    private void addEntity(EntityDTO dto){
+    private void addEntity(ParsedEntityDTO dto){
         UUID id = service.createEntity(dto.getName());
         context.add(id);
     }
-    private void deleteEntity(EntityDTO dto){
+    private void deleteEntity(ParsedEntityDTO dto){
         UUID id = context.resolve(dto.getLineNum());
         service.deleteEntity(id);
         context.delete(dto.getLineNum());
     }
-    private void updateEntity(EntityDTO dto){}
+    private void updateEntity(ParsedEntityDTO dto){}
 
-    private void addRelationship(RelationshipDTO dto){
-        List<RelationshipParticipant> dominators = new ArrayList<>();
+    private void addRelationship(ParsedRelationshipDTO dto){
+        List<RelationshipParticipant> dominants = new ArrayList<>();
 
-        for (ParticipantDTO p : dto.getDominators()){
-            dominators.add(service.createParticipant(context.resolve(p.getEntityLineNum()),p.getCardi(), p.getParticipation()));
+        for (ParsedParticipantDTO p : dto.getDominants()){
+            dominants.add(service.createParticipant(context.resolve(p.getEntityLineNum()),p.getCardi(), p.getParticipation()));
         }
 
-        ParticipantDTO p = dto.getDominant();
-        RelationshipParticipant dominant = service.createParticipant(context.resolve(p.getEntityLineNum()),p.getCardi(), p.getParticipation() );
+        ParsedParticipantDTO p = dto.getSubordinate();
+        RelationshipParticipant subordinate = service.createParticipant(context.resolve(p.getEntityLineNum()),p.getCardi(), p.getParticipation() );
 
-        UUID id = service.createRelationship(dto.getName(), dominators, dominant);
+        UUID id = service.createRelationship(dto.getName(), dominants, subordinate);
         context.add(id);
     }
-    private void deleteRelationship(RelationshipDTO dto){
+    private void deleteRelationship(ParsedRelationshipDTO dto){
         service.deleteRelationship(context.resolve(dto.getLineNum()));
         context.delete(dto.getLineNum());
     }
-    private void updateRelationship(RelationshipDTO dto){}
+    private void updateRelationship(ParsedRelationshipDTO dto){}
 
-    private void addAttribute(AttributeDTO dto){
+    private void addAttribute(ParsedAttributeDTO dto){
         List<Constraint> constraints = new ArrayList<>();
-        for (ConstraintDTO c : dto.getConstraints()){
+        for (ParsedConstraintDTO c : dto.getConstraints()){
             constraints.add(service.createConstraint(c.getType(), c.getValues()));
         }
 
@@ -94,11 +94,11 @@ public class CommandExecutor {
         UUID id = service.createAttribute(entityId, dto.getName(), dto.getType(), constraints);
         context.add(id);
     }
-    private void deleteAttribute(AttributeDTO dto){
+    private void deleteAttribute(ParsedAttributeDTO dto){
         UUID entityId = context.resolve(dto.getEntityLineNum());
         UUID id = context.resolve(dto.getLineNum());
         service.deleteAttributeFromEntity(entityId, id);
         context.delete(dto.getLineNum());
     }
-    private void updateAttribute(AttributeDTO dto){}
+    private void updateAttribute(ParsedAttributeDTO dto){}
 }

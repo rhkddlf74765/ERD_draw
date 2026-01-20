@@ -1,6 +1,6 @@
 package parser;
 
-import application.dto.CommandDTO;
+import application.dto.ParsedDTO.CommandDTO;
 
 import java.text.ParseException;
 

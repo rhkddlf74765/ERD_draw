@@ -3,15 +3,17 @@ package ERDEngine.Domain.Relationship;
 import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.SchemaElement;
 import common.type.Cardinality;
+import common.type.Participation;
 
+import javax.management.relation.Relation;
 import java.util.*;
 
 public class RelationshipType extends SchemaElement {
 
     private RelationMappingType mappingType;
 
-    private List<RelationshipParticipant> dominators = new ArrayList<>();
-    private RelationshipParticipant dominant;
+    private List<RelationshipParticipant> dominants = new ArrayList<>();
+    private RelationshipParticipant subordinate;
 
     private List<Attribute> attributes = new ArrayList<>();
 
@@ -20,8 +22,9 @@ public class RelationshipType extends SchemaElement {
         super(name);
     }
 
+    // update mapping type and verify dominant and subordinate
     public void updateMappingType(){
-        int totalParticipants = dominators.size() + (dominant != null ? 1 : 0);
+        int totalParticipants = dominants.size() + (subordinate != null ? 1 : 0);
 
         // N-ary
         if (totalParticipants > 2){
@@ -29,20 +32,34 @@ public class RelationshipType extends SchemaElement {
             return;
         }
 
-        if (totalParticipants == 2 && dominant != null && !dominators.isEmpty()){
-            RelationshipParticipant dominator = dominators.get(0);
+        if (totalParticipants == 2 && subordinate != null && !dominants.isEmpty()){
+            RelationshipParticipant dominant = dominants.get(0);
 
-            boolean isDominatorMany = dominator.getCardinality() == Cardinality.MANY;
-            boolean isDominantMany = dominant.getCardinality() == Cardinality.MANY;
+            boolean isdominantMany = dominant.getCardinality() == Cardinality.MANY;
+            boolean issubordinateMany = subordinate.getCardinality() == Cardinality.MANY;
 
-            if (isDominatorMany && isDominantMany){
+            if (isdominantMany && issubordinateMany){
                 mappingType = RelationMappingType.MANY_TO_MANY;
             }
-            else if (isDominatorMany || isDominantMany){
+            else if (isdominantMany || issubordinateMany){
                 mappingType = RelationMappingType.ONE_TO_MANY;
+                if (isdominantMany){
+                    RelationshipParticipant temp = subordinate;
+                    subordinate = dominant;
+                    dominants.removeFirst();
+                    dominants.addFirst(temp);
+                }
             }
             else {
                 mappingType = RelationMappingType.ONE_TO_ONE;
+                if (!dominant.getParticipation().equals(subordinate.getParticipation())){
+                    if (dominant.getParticipation().equals(Participation.TOTAL)){
+                        RelationshipParticipant temp = subordinate;
+                        subordinate = dominant;
+                        dominants.removeFirst();
+                        dominants.addFirst(temp);
+                    }
+                }
             }
             return;
         }
@@ -79,21 +96,21 @@ public class RelationshipType extends SchemaElement {
         return attributes;
     }
 
-    public void setParticipants(List<RelationshipParticipant> dominators,
-                                RelationshipParticipant dominant) {
-        this.dominators = new ArrayList<>(dominators); // 방어적 복사
-        this.dominant = dominant;
+    public void setParticipants(List<RelationshipParticipant> dominants,
+                                RelationshipParticipant subordinate) {
+        this.dominants = new ArrayList<>(dominants); // 방어적 복사
+        this.subordinate = subordinate;
 
         // 모든 데이터 세팅이 끝난 후 단 한 번만 호출
         updateMappingType();
     }
 
-    public List<RelationshipParticipant> getDominators(){
-        return dominators;
+    public List<RelationshipParticipant> getDominants(){
+        return dominants;
     }
 
-    public RelationshipParticipant getDominant(){
-        return dominant;
+    public RelationshipParticipant getSubordinate(){
+        return subordinate;
     }
 
     public RelationMappingType getMappingType() {
@@ -112,8 +129,8 @@ public class RelationshipType extends SchemaElement {
 
     public Set<UUID> getAllParticipantsId(){
         Set<UUID> ids = new HashSet<>();
-        dominators.forEach(d -> ids.add(d.getEntity().getId()));
-        if (dominant != null) ids.add(dominant.getEntity().getId());
+        dominants.forEach(d -> ids.add(d.getEntity().getId()));
+        if (subordinate != null) ids.add(subordinate.getEntity().getId());
         return ids;
     }
 
@@ -122,10 +139,10 @@ public class RelationshipType extends SchemaElement {
         StringBuilder sb = new StringBuilder();
         sb.append("RelationshipType [name=");
         sb.append(name);
-        sb.append(", dominator=");
-        sb.append(dominators);
         sb.append(", dominant=");
-        sb.append(dominant);
+        sb.append(dominants);
+        sb.append(", subordinate=");
+        sb.append(subordinate);
         sb.append(", attributes=");
         sb.append(attributes);
         sb.append("]");

@@ -1,4 +1,4 @@
-package application.dto;
+package application.dto.ParsedDTO;
 
 import application.dto.classifier.Action;
 

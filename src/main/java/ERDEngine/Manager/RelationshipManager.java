@@ -20,10 +20,10 @@ public class RelationshipManager {
         }
 
         // 1. 관계 객체에 데이터 주입 (타입 계산은 내부에서 1회만 발생)
-        List<RelationshipParticipant> dominators = relation.getDominators();
-        RelationshipParticipant dominant = relation.getDominant();
+        List<RelationshipParticipant> dominants = relation.getDominants();
+        RelationshipParticipant subordinate = relation.getSubordinate();
 
-        relation.setParticipants(dominators, dominant);
+        relation.setParticipants(dominants, subordinate);
 
         relationships.add(relation);
         relationshipNames.add(relation.getName());

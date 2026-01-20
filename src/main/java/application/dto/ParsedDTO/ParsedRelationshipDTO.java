@@ -1,4 +1,4 @@
-package application.dto;
+package application.dto.ParsedDTO;
 
 import application.dto.classifier.Action;
 import application.dto.classifier.EntryType;
@@ -6,32 +6,32 @@ import application.dto.classifier.EntryType;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RelationshipDTO implements CommandDTO{
+public class ParsedRelationshipDTO implements CommandDTO{
 
     private final int lineNum;
     private final String name;
-    private final List<ParticipantDTO> dominators;
-    private final ParticipantDTO dominant;
+    private final List<ParsedParticipantDTO> dominants;
+    private final ParsedParticipantDTO subordinate;
     private final Action action;
 
-    public RelationshipDTO(Builder builder) {
+    public ParsedRelationshipDTO(Builder builder) {
         this.lineNum = builder.lineNum;
         this.name = builder.name;
-        this.dominators = builder.dominators;
-        this.dominant = builder.dominant;
+        this.dominants = builder.dominants;
+        this.subordinate = builder.subordinate;
         this.action = builder.action;
     }
 
     public static class Builder extends CommandDTOBuilder<Builder>{
 
         private String name;
-        private List<ParticipantDTO> dominators = new ArrayList<>();
-        private ParticipantDTO dominant;
+        private List<ParsedParticipantDTO> dominants = new ArrayList<>();
+        private ParsedParticipantDTO subordinate;
         private Action action;
 
         public Builder name(String name) {this.name=name;return this;}
-        public Builder addDominator(ParticipantDTO dominator) {this.dominators.add(dominator); return this;}
-        public Builder dominant(ParticipantDTO dominant) {this.dominant = dominant; return this;}
+        public Builder addDominant(ParsedParticipantDTO dominant) {this.dominants.add(dominant); return this;}
+        public Builder subordinate(ParsedParticipantDTO subordinate) {this.subordinate = subordinate; return this;}
 
         @Override
         protected Builder self() {
@@ -39,17 +39,17 @@ public class RelationshipDTO implements CommandDTO{
         }
 
         @Override
-        public RelationshipDTO build() {
-            return new RelationshipDTO(this);
+        public ParsedRelationshipDTO build() {
+            return new ParsedRelationshipDTO(this);
         }
     }
 
-    public List<ParticipantDTO> getDominators() {
-        return dominators;
+    public List<ParsedParticipantDTO> getDominants() {
+        return dominants;
     }
 
-    public ParticipantDTO getDominant() {
-        return dominant;
+    public ParsedParticipantDTO getSubordinate() {
+        return subordinate;
     }
 
     public String getName(){
@@ -60,7 +60,7 @@ public class RelationshipDTO implements CommandDTO{
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("[RelationshipDTO] name = ").append(name).append("\nline = ").append(lineNum).append("\naction = ").append(action)
-                .append("\ndominators : \n    ").append(dominators).append("\n").append("dominant : \n    ").append(dominant).append("\n");
+                .append("\ndominants : \n    ").append(dominants).append("\n").append("subordinate : \n    ").append(subordinate).append("\n");
         return sb.toString();
     }
 

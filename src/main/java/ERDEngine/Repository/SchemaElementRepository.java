@@ -21,7 +21,7 @@ public class SchemaElementRepository {
         elements.remove(id);
     }
 
-    public SchemaElement findById(UUID id) {
+    public SchemaElement getById(UUID id) {
         return elements.get(id);
     }
 

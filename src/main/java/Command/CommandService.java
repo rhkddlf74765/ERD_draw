@@ -1,6 +1,6 @@
 package Command;
 
-import application.dto.CommandDTO;
+import application.dto.ParsedDTO.CommandDTO;
 
 public class CommandService {
     private final CommandExecutor executor;
@@ -11,5 +11,9 @@ public class CommandService {
 
     public void execute(CommandDTO dto){
         executor.execute(dto);
+    }
+
+    public void addToQueue(CommandDTO dto){
+
     }
 }

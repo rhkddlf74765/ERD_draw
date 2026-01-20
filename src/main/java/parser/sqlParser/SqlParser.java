@@ -1,6 +1,6 @@
 package parser.sqlParser;
 
-import application.dto.CommandDTO;
+import application.dto.ParsedDTO.CommandDTO;
 import parser.Parser;
 
 public class SqlParser implements Parser {

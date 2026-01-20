@@ -1,14 +1,14 @@
-package application.dto.constraintDTO;
+package application.dto.ParsedDTO.constraintDTO;
 
 import common.type.ConstraintType;
 
 import java.util.List;
 
-public class ForeignKeyConstraintDTO implements ConstraintDTO{
+public class ParsedForeignKeyConstraintDTO implements ParsedConstraintDTO {
     private final String refEntity;
     private final String refAttr;
 
-    public ForeignKeyConstraintDTO(String refEntity, String refAttr) {
+    public ParsedForeignKeyConstraintDTO(String refEntity, String refAttr) {
         this.refEntity = refEntity;
         this.refAttr = refAttr;
     }

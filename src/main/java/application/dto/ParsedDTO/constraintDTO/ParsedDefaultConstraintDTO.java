@@ -1,12 +1,12 @@
-package application.dto.constraintDTO;
+package application.dto.ParsedDTO.constraintDTO;
 
 import common.type.ConstraintType;
 
 import java.util.List;
 
-public class DefaultConstraintDTO implements ConstraintDTO{
+public class ParsedDefaultConstraintDTO implements ParsedConstraintDTO {
     private final String value;
-    public DefaultConstraintDTO(String value) { this.value = value; }
+    public ParsedDefaultConstraintDTO(String value) { this.value = value; }
     @Override public ConstraintType getType() { return ConstraintType.DEFAULT; }
     @Override public List<String> getValues() { return List.of(value); }
 

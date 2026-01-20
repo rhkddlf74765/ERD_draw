@@ -1,15 +1,15 @@
-package application.dto;
+package application.dto.ParsedDTO;
 
 import application.dto.classifier.Action;
 import application.dto.classifier.EntryType;
 
-public class EntityDTO implements CommandDTO{
+public class ParsedEntityDTO implements CommandDTO{
 
     private final String name;
     private final Action action;
     private final int lineNum;
 
-    public EntityDTO(Builder builder) {
+    public ParsedEntityDTO(Builder builder) {
         this.name = builder.name;
         this.action = builder.action;
         this.lineNum = builder.lineNum;
@@ -26,7 +26,7 @@ public class EntityDTO implements CommandDTO{
             return this;
         }
         @Override protected Builder self() { return this; }
-        @Override public EntityDTO build() { return new EntityDTO(this); }
+        @Override public ParsedEntityDTO build() { return new ParsedEntityDTO(this); }
     }
 
     public String getName() {

@@ -1,11 +1,11 @@
-package application.dto;
+package application.dto.ParsedDTO;
 
 import application.dto.classifier.Action;
 import application.dto.classifier.EntryType;
 import common.type.Cardinality;
 import common.type.Participation;
 
-public class ParticipantDTO implements CommandDTO{
+public class ParsedParticipantDTO implements CommandDTO{
 
     private final int lineNum;
     private final Action action;
@@ -13,7 +13,7 @@ public class ParticipantDTO implements CommandDTO{
     private final Cardinality cardi;
     private final Participation participation;
 
-    public ParticipantDTO(Builder builder) {
+    public ParsedParticipantDTO(Builder builder) {
         this.entityLineNum = builder.entityLineNum;
         this.lineNum = builder.lineNum;
         this.action = builder.action;
@@ -38,8 +38,8 @@ public class ParticipantDTO implements CommandDTO{
         }
 
         @Override
-        public ParticipantDTO build() {
-            return new ParticipantDTO(this);
+        public ParsedParticipantDTO build() {
+            return new ParsedParticipantDTO(this);
         }
 
     }
