@@ -2,17 +2,43 @@ package relationalModel;
 
 import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.Constraints.Constraint;
+import common.type.AttributeType;
+import common.type.ConstraintType;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
 
 public class Column {
-    private Attribute attr;
+    private String name;
+    private UUID id;
+    private AttributeType type;
+    private List<Constraint> constraints;
 
-    public Column(Attribute attr) {
-        this.attr = attr;
+    public Column(String name, UUID id, AttributeType type) {
+        this.name = name;
+        this.id = id;
+        this.type = type;
     }
-    public Attribute getAttr(){
-        return attr;
+
+    public void addConstraint(Constraint constraint) {
+        this.constraints.add(constraint);
     }
+
+    public Constraint getConstraint(ConstraintType type) {
+        for (Constraint constraint : constraints) {
+            if (constraint.getType() == type) {
+                return constraint;
+            }
+        }
+        return null;
+    }
+
+    public boolean hasConstraint(ConstraintType type){
+        return constraints.stream().anyMatch(c -> c.getType().equals(type));
+    }
+
+    public UUID getId() { return id; }
+    public String getName() { return name; }
+    public AttributeType getType() { return type; }
 }

@@ -1,29 +1,63 @@
 package relationalModel;
 
-import ERDEngine.Domain.Constraints.Constraint;
-import ERDEngine.Domain.EntityType;
-import ERDEngine.Factory.ConstraintFactory;
 import common.type.ConstraintType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class Table extends RelationalSchema{
-
+public class Table {
+    private String tableName;
+    private UUID id;
     private List<Column> columns = new ArrayList<>();
+    private List<UUID> primaryKeys = new ArrayList<>();
 
-    public Table(EntityType e) {
-        super(e.getId(), e.getName());
-        e.getAttributes().forEach(attr -> {
-            this.columns.add(new Column(attr));
-        });
+
+    public Table(String name, UUID id) {
+        tableName = name;
+        this.id = id;
     }
 
-    public addFk(Column c){
-        if (!c.getAttr().hasConstraint(ConstraintType.FOREIGN_KEY)){
-            c.getAttr().addConstraint(ConstraintFactory.createConstraint(ConstraintType.FOREIGN_KEY));
+    public void addColumn(Column column){
+        if (isNameDuplicated(column.getName())) {throw new IllegalArgumentException("Column already exists");}
+        if (column.hasConstraint(ConstraintType.PRIMARY_KEY)) {
+            addPk(column.getId());
         }
+        columns.add(column);
     }
+    public void removeColumn(UUID columnId) {
+        if (getColumn(columnId).hasConstraint(ConstraintType.PRIMARY_KEY)){removePk(columnId);}
+        columns.remove(getColumn(columnId));
+    }
+    public Column getColumn(UUID id){
+        for (Column column : columns) {
+            if (column.getId().equals(id)) {
+                return column;
+            }
+        }
+        return null;
+    }
+
+    private boolean isNameDuplicated(String name){
+        return columns.stream().anyMatch(c -> c.getName().equals(name));
+    }
+
+    public void addPk(UUID columnId){
+        for (UUID primaryKey : primaryKeys) {
+            if (primaryKey.equals(columnId)) {
+                throw new IllegalArgumentException("Primary key already exists");
+            }
+        }
+        primaryKeys.add(columnId);
+    }
+
+    public void removePk(UUID columnId){
+        primaryKeys.remove(columnId);
+    }
+    // Getter들
+    public UUID getId() { return id; }
+    public String getTableName() { return tableName; }
+    public List<Column> getColumns() { return columns; }
+
 
 }
