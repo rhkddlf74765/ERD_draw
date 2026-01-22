@@ -1,9 +1,6 @@
 package ERDEngine.Manager;
 
 import ERDEngine.Domain.Attribute;
-import ERDEngine.Domain.Constraints.Constraint;
-import ERDEngine.Factory.ConstraintFactory;
-import common.type.ConstraintType;
 import ERDEngine.Domain.EntityType;
 import org.springframework.stereotype.Component;
 

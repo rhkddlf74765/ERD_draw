@@ -3,9 +3,9 @@ package parser.erdParser;
 
 import application.dto.ParsedDTO.*;
 import application.dto.classifier.Action;
-import application.dto.ParsedDTO.constraintDTO.ParsedConstraintDTO;
-import application.dto.ParsedDTO.constraintDTO.ParsedDefaultConstraintDTO;
-import application.dto.ParsedDTO.constraintDTO.ParsedFlagConstraintDTO;
+import application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
+import application.dto.ParsedDTO.parsedConstraintDTO.ParsedDefaultConstraintDTO;
+import application.dto.ParsedDTO.parsedConstraintDTO.ParsedFlagConstraintDTO;
 import common.type.AttributeType;
 import common.type.Cardinality;
 import common.type.ConstraintType;

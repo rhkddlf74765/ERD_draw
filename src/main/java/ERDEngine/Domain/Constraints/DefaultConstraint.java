@@ -2,6 +2,8 @@ package ERDEngine.Domain.Constraints;
 
 import common.type.ConstraintType;
 
+import java.util.List;
+
 public class DefaultConstraint extends Constraint {
     private String value;
 
@@ -10,8 +12,8 @@ public class DefaultConstraint extends Constraint {
         this.value = value;
     }
 
-    public String getValue() {
-        return value;
+    public List<String> getValue() {
+        return List.of(value);
     }
     public void setValue(String value) {
         this.value = value;

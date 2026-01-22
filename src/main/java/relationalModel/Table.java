@@ -8,9 +8,9 @@ import java.util.UUID;
 
 public class Table {
     private String tableName;
-    private UUID id;
+    private final UUID id;
     private List<Column> columns = new ArrayList<>();
-    private List<UUID> primaryKeys = new ArrayList<>();
+    private List<UUID> primaryKeys;
 
 
     public Table(String name, UUID id) {
@@ -43,6 +43,8 @@ public class Table {
     }
 
     public void addPk(UUID columnId){
+        if (primaryKeys == null) {primaryKeys = new ArrayList<>();}
+
         for (UUID primaryKey : primaryKeys) {
             if (primaryKey.equals(columnId)) {
                 throw new IllegalArgumentException("Primary key already exists");
@@ -52,12 +54,21 @@ public class Table {
     }
 
     public void removePk(UUID columnId){
+        if (primaryKeys == null) throw new IllegalArgumentException("Primary key not exists");
+
         primaryKeys.remove(columnId);
+
+        if (primaryKeys.isEmpty()) {
+            primaryKeys = null;
+        }
     }
+
     // Getter들
     public UUID getId() { return id; }
     public String getTableName() { return tableName; }
     public List<Column> getColumns() { return columns; }
-
+    public List<UUID> getPrimaryKeys() {
+        return primaryKeys;
+    }
 
 }

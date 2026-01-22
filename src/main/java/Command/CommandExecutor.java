@@ -4,7 +4,7 @@ import ERDEngine.Domain.Constraints.Constraint;
 import ERDEngine.Domain.Relationship.RelationshipParticipant;
 import ERDEngine.Service.SchemaService;
 import application.dto.ParsedDTO.*;
-import application.dto.ParsedDTO.constraintDTO.ParsedConstraintDTO;
+import application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 
 
 import java.util.ArrayList;

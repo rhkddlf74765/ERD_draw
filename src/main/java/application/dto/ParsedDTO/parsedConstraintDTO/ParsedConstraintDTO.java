@@ -1,4 +1,4 @@
-package application.dto.ParsedDTO.constraintDTO;
+package application.dto.ParsedDTO.parsedConstraintDTO;
 
 import common.type.ConstraintType;
 

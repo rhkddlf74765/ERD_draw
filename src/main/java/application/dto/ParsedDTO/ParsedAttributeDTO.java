@@ -2,7 +2,7 @@ package application.dto.ParsedDTO;
 
 import application.dto.classifier.Action;
 import application.dto.classifier.EntryType;
-import application.dto.ParsedDTO.constraintDTO.ParsedConstraintDTO;
+import application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import common.type.AttributeType;
 
 import java.util.ArrayList;

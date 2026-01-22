@@ -5,7 +5,6 @@ import common.type.AttributeType;
 import common.type.ConstraintType;
 
 import java.util.List;
-import java.util.UUID;
 
 public class Attribute extends SchemaElement{
 

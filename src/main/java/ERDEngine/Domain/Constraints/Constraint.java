@@ -2,6 +2,8 @@ package ERDEngine.Domain.Constraints;
 
 import common.type.ConstraintType;
 
+import java.util.List;
+
 public abstract class Constraint {
     private ConstraintType type;
 
@@ -12,5 +14,6 @@ public abstract class Constraint {
     public ConstraintType getType() {
         return type;
     }
+    public abstract List<String> getValue();
     public void setType(ConstraintType type) {this.type = type;}
 }

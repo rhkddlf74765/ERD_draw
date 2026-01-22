@@ -2,19 +2,27 @@ package ERDEngine.Domain.Constraints;
 
 import common.type.ConstraintType;
 
-public class ForeignKeyConstraint extends Constraint {
-    private String referenceEntityId;
-    private String referenceAttributeId;
+import java.util.List;
+import java.util.UUID;
 
-    public ForeignKeyConstraint(String referenceEntityId, String referenceAttributeId) {
+public class ForeignKeyConstraint extends Constraint {
+    private final UUID referenceEntityId;
+    private final UUID referenceAttributeId;
+
+    public ForeignKeyConstraint(UUID referenceEntityId, UUID referenceAttributeId) {
         super(ConstraintType.FOREIGN_KEY);
         this.referenceEntityId = referenceEntityId;
         this.referenceAttributeId = referenceAttributeId;
     }
-    public String getReferenceEntityId() {
+    public UUID getReferenceEntityId() {
         return referenceEntityId;
     }
-    public String getReferenceAttributeId() {
+    public UUID getReferenceAttributeId() {
         return referenceAttributeId;
+    }
+
+    @Override
+    public List<String> getValue(){
+        return List.of(referenceEntityId.toString(), referenceAttributeId.toString());
     }
 }

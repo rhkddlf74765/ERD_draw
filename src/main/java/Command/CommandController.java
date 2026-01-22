@@ -28,7 +28,7 @@ public class CommandController {
         else {
             commandService.addToQueue(requestDto.getCommand());
         }
-        visualizeFactory.get(requestDto.getDisplayMode());
+//        visualizeFactory.get(requestDto.getDisplayMode());
 
     }
 }

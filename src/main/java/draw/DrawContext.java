@@ -1,5 +1,7 @@
 package draw;
 
+import visualizer.Visualizer;
+
 public class DrawContext {
     private DrawStrategy strategy;
     private final Visualizer visualizer;

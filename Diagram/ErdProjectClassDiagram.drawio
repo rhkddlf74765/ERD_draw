@@ -1,6 +1,6 @@
 <mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.2.9 Chrome/140.0.7339.249 Electron/38.7.2 Safari/537.36" version="29.2.9">
   <diagram id="C5RBs43oDa-KdzZeNtuy" name="Page-1">
-    <mxGraphModel dx="6873" dy="5610" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="5345" dy="4708" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="WIyWlLk6GJQsqaUBKTNV-0" />
         <mxCell id="WIyWlLk6GJQsqaUBKTNV-1" parent="WIyWlLk6GJQsqaUBKTNV-0" />
@@ -889,20 +889,20 @@
         <mxCell id="1K0UE_-cjSESBBagE3Yv-76" parent="1K0UE_-cjSESBBagE3Yv-74" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
           <mxGeometry height="17.253012048192772" width="200" y="100" as="geometry" />
         </mxCell>
-        <mxCell id="1K0UE_-cjSESBBagE3Yv-77" parent="1K0UE_-cjSESBBagE3Yv-74" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="+ addColumn(Column): void&lt;div&gt;+ deleteColumn(UUID): void&lt;/div&gt;&lt;div&gt;+ getColumn(UUID): Column&lt;/div&gt;&lt;div&gt;+ hasPrimaryKey(): boolean&lt;/div&gt;&lt;div&gt;+ addPKInCache(Column): void&lt;/div&gt;&lt;div&gt;+ deletePKInCache(Column): void&lt;/div&gt;" vertex="1">
+        <mxCell id="1K0UE_-cjSESBBagE3Yv-77" parent="1K0UE_-cjSESBBagE3Yv-74" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="+ save(Table): void&lt;div&gt;+ getById(UUID): Table&lt;/div&gt;&lt;div&gt;+ delete(Table): void&lt;/div&gt;" vertex="1">
           <mxGeometry height="132.75" width="200" y="117.25301204819277" as="geometry" />
         </mxCell>
         <mxCell id="1K0UE_-cjSESBBagE3Yv-78" parent="1K0UE_-cjSESBBagE3Yv-32" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;font-weight: 400;&quot;&gt;RelationalService&lt;/span&gt;" vertex="1">
-          <mxGeometry height="250.00301204819277" width="200" x="890" y="179.9969879518071" as="geometry" />
+          <mxGeometry height="250.00301204819277" width="370" x="890" y="179.9969879518071" as="geometry" />
         </mxCell>
         <mxCell id="1K0UE_-cjSESBBagE3Yv-79" parent="1K0UE_-cjSESBBagE3Yv-78" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="+ repo: TableRepository" vertex="1">
-          <mxGeometry height="74" width="200" y="26" as="geometry" />
+          <mxGeometry height="74" width="370" y="26" as="geometry" />
         </mxCell>
         <mxCell id="1K0UE_-cjSESBBagE3Yv-80" parent="1K0UE_-cjSESBBagE3Yv-78" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
-          <mxGeometry height="17.253012048192772" width="200" y="100" as="geometry" />
+          <mxGeometry height="17.253012048192772" width="370" y="100" as="geometry" />
         </mxCell>
-        <mxCell id="1K0UE_-cjSESBBagE3Yv-81" parent="1K0UE_-cjSESBBagE3Yv-78" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="+ addColumn(Column): void&lt;div&gt;+ deleteColumn(UUID): void&lt;/div&gt;&lt;div&gt;+ getColumn(UUID): Column&lt;/div&gt;&lt;div&gt;+ hasPrimaryKey(): boolean&lt;/div&gt;&lt;div&gt;+ addPKInCache(Column): void&lt;/div&gt;&lt;div&gt;+ deletePKInCache(Column): void&lt;/div&gt;" vertex="1">
-          <mxGeometry height="132.75" width="200" y="117.25301204819277" as="geometry" />
+        <mxCell id="1K0UE_-cjSESBBagE3Yv-81" parent="1K0UE_-cjSESBBagE3Yv-78" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="+ createTable(EntityDTO): void&lt;div&gt;+ createColumn(AttributeDTO): void&lt;/div&gt;&lt;div&gt;+ relationshipMapping(RelationshipDTO): void&lt;/div&gt;&lt;div&gt;+ addColumnToTable(UUID, Column): void&lt;/div&gt;&lt;div&gt;+ deleteColumnToTable(UUID, Column): void&lt;/div&gt;&lt;div&gt;+ addConstraintToColumn(Constraint, Column): void&lt;/div&gt;" vertex="1">
+          <mxGeometry height="132.75" width="370" y="117.25301204819277" as="geometry" />
         </mxCell>
         <mxCell id="1K0UE_-cjSESBBagE3Yv-82" edge="1" parent="1K0UE_-cjSESBBagE3Yv-32" source="1K0UE_-cjSESBBagE3Yv-74" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="1K0UE_-cjSESBBagE3Yv-78" value="">
           <mxGeometry relative="1" width="160" as="geometry">

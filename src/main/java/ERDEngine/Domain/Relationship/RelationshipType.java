@@ -5,7 +5,6 @@ import ERDEngine.Domain.SchemaElement;
 import common.type.Cardinality;
 import common.type.Participation;
 
-import javax.management.relation.Relation;
 import java.util.*;
 
 public class RelationshipType extends SchemaElement {

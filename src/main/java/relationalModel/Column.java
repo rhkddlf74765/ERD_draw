@@ -1,19 +1,19 @@
 package relationalModel;
 
-import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.Constraints.Constraint;
 import common.type.AttributeType;
 import common.type.ConstraintType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 
 public class Column {
     private String name;
-    private UUID id;
+    private final UUID id;
     private AttributeType type;
-    private List<Constraint> constraints;
+    private List<Constraint> constraints = new ArrayList<>();
 
     public Column(String name, UUID id, AttributeType type) {
         this.name = name;
@@ -22,7 +22,16 @@ public class Column {
     }
 
     public void addConstraint(Constraint constraint) {
-        this.constraints.add(constraint);
+        constraints.add(constraint);
+    }
+
+    public void deleteConstraint(ConstraintType type){
+        for (Constraint con: constraints) {
+            if (con.getType() == type) {
+                constraints.remove(con);
+                return;
+            }
+        }
     }
 
     public Constraint getConstraint(ConstraintType type) {

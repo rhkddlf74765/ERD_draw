@@ -4,7 +4,7 @@ import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.EntityType;
 import ERDEngine.Domain.Constraints.Constraint;
 import ERDEngine.Domain.SchemaElement;
-import ERDEngine.Factory.ConstraintFactory;
+import common.ConstraintFactory;
 import ERDEngine.Manager.EntityManager;
 import ERDEngine.Manager.RelationshipManager;
 import ERDEngine.Repository.SchemaElementRepository;
@@ -124,8 +124,8 @@ public class SchemaService {
     // ===========================
     // export as DTO for transformer
     // ===========================
-    public CommandDTO exportToDTO(UUID id){
-        SchemaElement s = repo.getById(id);
-
-    }
+//    public CommandDTO exportToDTO(UUID id){
+//        SchemaElement s = repo.getById(id);
+//
+//    }
 }
