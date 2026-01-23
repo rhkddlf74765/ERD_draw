@@ -1,11 +1,11 @@
 package com.example.ERD_generator;
 
-import application.dto.ParsedDTO.CommandDTO;
-import application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.classifier.Action;
 import org.springframework.web.bind.annotation.*;
-import parser.SimpleLexer;
-import parser.erdParser.QueryRepository;
-import parser.erdParser.SingleLineParser;
+import com.example.ERD_generator.parser.SimpleLexer;
+import com.example.ERD_generator.parser.erdParser.QueryRepository;
+import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,7 +29,7 @@ public class TestController {
         try {
             SimpleLexer lexer = new SimpleLexer(content);
             SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, lineNum);
-            CommandDTO result = parser.parse();
+            ParsedDTO result = parser.parse();
 
             // AttributeDTO 등도 repository에 반영되도록 로직이 구성되어 있어야 함
 

@@ -1,7 +1,6 @@
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import parser.SimpleLexer;
-import parser.Token;
+import com.example.ERD_generator.parser.SimpleLexer;
 
 import java.text.ParseException;
 import java.util.Arrays;

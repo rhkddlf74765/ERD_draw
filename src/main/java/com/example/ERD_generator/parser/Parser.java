@@ -1,0 +1,9 @@
+package com.example.ERD_generator.parser;
+
+import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
+
+import java.text.ParseException;
+
+public interface Parser {
+    ParsedDTO parse() throws ParseException;
+}

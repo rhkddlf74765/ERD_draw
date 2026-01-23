@@ -1,0 +1,13 @@
+package com.example.ERD_generator.parser.sqlParser;
+
+import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.parser.Parser;
+
+public class SqlParser implements Parser {
+
+
+    @Override
+    public ParsedDTO parse() {
+        return null;
+    }
+}

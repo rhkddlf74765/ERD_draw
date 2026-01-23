@@ -1,11 +1,14 @@
+import com.example.ERD_generator.relationalModel.Column;
+import com.example.ERD_generator.relationalModel.RelationalRepository;
+import com.example.ERD_generator.relationalModel.RelationalService;
+import com.example.ERD_generator.relationalModel.Table;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import relationalModel.*;
-import common.type.AttributeType;
-import common.type.ConstraintType;
-import ERDEngine.Domain.Constraints.FlagConstraint;
-import ERDEngine.Domain.Relationship.RelationMappingType;
+import com.example.ERD_generator.common.type.AttributeType;
+import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.ERDEngine.Domain.Constraints.FlagConstraint;
+import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 
 import java.util.List;
 import java.util.UUID;

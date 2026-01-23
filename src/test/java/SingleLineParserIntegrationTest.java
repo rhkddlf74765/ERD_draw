@@ -1,14 +1,14 @@
-import application.dto.ParsedDTO.*;
-import application.dto.classifier.Action;
-import common.type.AttributeType;
-import common.type.Cardinality;
-import common.type.Participation;
+import com.example.ERD_generator.application.dto.ParsedDTO.*;
+import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.common.type.AttributeType;
+import com.example.ERD_generator.common.type.Cardinality;
+import com.example.ERD_generator.common.type.Participation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import parser.SimpleLexer;
-import parser.erdParser.QueryRepository;
-import parser.erdParser.SingleLineParser;
+import com.example.ERD_generator.parser.SimpleLexer;
+import com.example.ERD_generator.parser.erdParser.QueryRepository;
+import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 
 import java.text.ParseException;
 
@@ -34,7 +34,7 @@ class SingleLineParserIntegrationTest {
         SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 1);
 
         // when
-        CommandDTO result = parser.parse();
+        ParsedDTO result = parser.parse();
 
         // then
         assertTrue(result instanceof ParsedEntityDTO);
@@ -55,7 +55,7 @@ class SingleLineParserIntegrationTest {
         SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 2);
 
         // when
-        CommandDTO result = parser.parse();
+        ParsedDTO result = parser.parse();
 
         // then
         assertTrue(result instanceof ParsedAttributeDTO);
@@ -91,7 +91,7 @@ class SingleLineParserIntegrationTest {
         SingleLineParser parser = new SingleLineParser(repository, lexer, Action.ADD, 3);
 
         // when
-        CommandDTO result = parser.parse();
+        ParsedDTO result = parser.parse();
 
         // then
         assertTrue(result instanceof ParsedRelationshipDTO);
