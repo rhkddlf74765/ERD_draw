@@ -105,8 +105,8 @@ public class RelationalService {
         column.deleteConstraint(type);
     }
 
-    public Table createJunctionTable(String name) {
-        Table junctionTable = new Table(name, UUID.randomUUID());
+    public Table createJunctionTable(String name, UUID id) {
+        Table junctionTable = new Table(name, id);
         repo.save(junctionTable);
         return junctionTable;
     }
@@ -130,6 +130,10 @@ public class RelationalService {
         Table t = repo.getTableByName(name);
         if (t == null) {throw new IllegalArgumentException("table name not found");}
         return t;
+    }
+
+    public Table getTableById(UUID id){
+        return repo.getTable(id);
     }
 
     public List<UUID> getTablesPksId(UUID id){

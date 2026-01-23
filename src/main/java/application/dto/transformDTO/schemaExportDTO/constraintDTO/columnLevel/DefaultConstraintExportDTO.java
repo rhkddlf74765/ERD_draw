@@ -1,13 +1,13 @@
-package application.dto.transformSourceDTO.relationalSourceDTO.constraintDTO.columnLevel;
+package application.dto.transformDTO.schemaExportDTO.constraintDTO.columnLevel;
 
-import application.dto.transformSourceDTO.relationalSourceDTO.constraintDTO.ConstraintDTO;
+import application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import common.type.ConstraintType;
 
 import java.util.List;
 
-public class DefaultConstraintDTO implements ConstraintDTO {
+public class DefaultConstraintExportDTO implements ConstraintExportDTO {
     private String value;
-    public DefaultConstraintDTO(String value) {
+    public DefaultConstraintExportDTO(String value) {
         this.value = value;
     }
 

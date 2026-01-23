@@ -1,17 +1,17 @@
-package application.dto.transformSourceDTO.relationalSourceDTO.constraintDTO.tableLevel;
+package application.dto.transformDTO.schemaExportDTO.constraintDTO.tableLevel;
 
-import application.dto.transformSourceDTO.relationalSourceDTO.constraintDTO.ConstraintDTO;
+import application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import common.type.ConstraintType;
 
 import java.util.List;
 import java.util.UUID;
 
-public class FKConstraintDTO implements ConstraintDTO {
+public class FKConstraintExportDTO implements ConstraintExportDTO {
 
     private UUID refEntityId;
     private UUID refAttrId;
 
-    public FKConstraintDTO(UUID refEntityId, UUID refAttrId) {
+    public FKConstraintExportDTO(UUID refEntityId, UUID refAttrId) {
         this.refEntityId = refEntityId;
         this.refAttrId = refAttrId;
     }

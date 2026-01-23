@@ -1,13 +1,13 @@
-package application.dto.transformSourceDTO.relationalSourceDTO;
+package application.dto.transformDTO.schemaExportDTO;
 
 import application.dto.classifier.Action;
 
 import java.util.UUID;
 
-public class EntitySourceDTO extends RelationalSourceDTO {
+public class EntityExportDTO extends SchemaExportDTO {
     private String name;
 
-    public EntitySourceDTO(Action action, UUID id, String name) {
+    public EntityExportDTO(Action action, UUID id, String name) {
         super(action, id);
         this.name = name;
     }

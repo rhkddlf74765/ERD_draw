@@ -124,10 +124,6 @@ public class SimpleLexer implements Lexer {
         return tokens;
     }
 
-    public List<Token> getTokens() {
-        return tokens;
-    }
-
     @Override
     public Token next() {
         return tokens.get(index++);

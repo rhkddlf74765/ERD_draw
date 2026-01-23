@@ -1,15 +1,11 @@
-package Transformer;
+package application.Transformer;
 
-import ERDEngine.Domain.Attribute;
 import ERDEngine.Domain.Constraints.Constraint;
-import ERDEngine.Domain.EntityType;
 import ERDEngine.Domain.Relationship.RelationMappingType;
-import ERDEngine.Domain.Relationship.RelationshipType;
-import ERDEngine.Domain.SchemaElement;
-import ERDEngine.Repository.SchemaElementRepository;
-import application.dto.transformSourceDTO.relationalSourceDTO.*;
-import application.dto.transformSourceDTO.relationalSourceDTO.constraintDTO.ConstraintDTO;
+import application.dto.transformDTO.schemaExportDTO.*;
+import application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import common.ConstraintFactory;
+import org.springframework.stereotype.Component;
 import relationalModel.Column;
 import relationalModel.RelationalRepository;
 import relationalModel.RelationalService;
@@ -19,7 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class EtoRTransformer implements Transformer <RelationalSourceDTO,RelationalRepository> {
+@Component
+public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalRepository> {
     private final RelationalService service;
 
     public EtoRTransformer(RelationalService service) {
@@ -27,20 +24,20 @@ public class EtoRTransformer implements Transformer <RelationalSourceDTO,Relatio
     }
 
     @Override
-    public RelationalRepository transform(RelationalSourceDTO dto) {
-        if (dto instanceof EntitySourceDTO){
-            handleEntity((EntitySourceDTO) dto);
+    public RelationalRepository transform(SchemaExportDTO dto) {
+        if (dto instanceof EntityExportDTO){
+            handleEntity((EntityExportDTO) dto);
         }
-        else if (dto instanceof AttributeSourceDTO){
-            handleAttribute((AttributeSourceDTO) dto);
+        else if (dto instanceof AttributeExportDTO){
+            handleAttribute((AttributeExportDTO) dto);
         }
         else {
-            handleRelationship((RelationshipSourceDTO) dto);
+            handleRelationship((RelationshipExportDTO) dto);
         }
         return service.getRepository();
     }
 
-    public void handleEntity(EntitySourceDTO dto) {
+    public void handleEntity(EntityExportDTO dto) {
         switch (dto.getAction()){
             case ADD -> service.createTable(dto.getName(), dto.getId());
             case UPDATE -> {
@@ -49,11 +46,11 @@ public class EtoRTransformer implements Transformer <RelationalSourceDTO,Relatio
             case DELETE -> service.deleteTable(dto.getId());
         }
     }
-    public void handleAttribute(AttributeSourceDTO dto) {
+    public void handleAttribute(AttributeExportDTO dto) {
         switch (dto.getAction()){
             case ADD -> {
                 Column col = service.createColumn(dto.getName(), dto.getType(), dto.getId());
-                for (ConstraintDTO conDTO : dto.getConstraints()){
+                for (ConstraintExportDTO conDTO : dto.getConstraints()){
                     Constraint con = handleConstraint(conDTO);
                     service.addConstraintToColumn(con, col);
                 }
@@ -65,15 +62,15 @@ public class EtoRTransformer implements Transformer <RelationalSourceDTO,Relatio
             case DELETE -> service.deleteColumnToTable(dto.getEntityId(), dto.getId());
         }
     }
-    public Constraint handleConstraint(ConstraintDTO dto) {
+    public Constraint handleConstraint(ConstraintExportDTO dto) {
         return ConstraintFactory.createConstraint(dto.getType(), dto.getValue());
     }
-    public void handleRelationship(RelationshipSourceDTO dto) {
+    public void handleRelationship(RelationshipExportDTO dto) {
         switch (dto.getAction()){
             case ADD -> {
                 RelationMappingType type = dto.getType();
                 if (type.isNeedsJuctionTable()){
-                    Table juctionTable = service.createJunctionTable(dto.getName());
+                    Table juctionTable = service.createJunctionTable(dto.getName(), dto.getId());
 
                     List<UUID> parentIds = new ArrayList<>();
                     dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
@@ -86,6 +83,8 @@ public class EtoRTransformer implements Transformer <RelationalSourceDTO,Relatio
                     dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
                     service.relationshipMapping(parentIds, dto.getSubordinate().getId(), type);
                 }
+
+                dto.getAttributes().forEach(this::handleAttribute);
             }
             case UPDATE ->{
 
@@ -96,10 +95,12 @@ public class EtoRTransformer implements Transformer <RelationalSourceDTO,Relatio
                 UUID subordinateId = dto.getSubordinate().getId();
                 dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
 
+                dto.getAttributes().forEach(this::handleAttribute);
+
                 if (type.isNeedsJuctionTable()) {
                     // 1. 교차 테이블 모델인 경우: 교차 테이블 자체를 삭제 (또는 관계 컬럼 제거)
                     // Junction Table의 ID를 DTO가 들고 있어야 정확한 삭제가 가능합니다.
-                    subordinateId = service.getTableByName(dto.getName()).getId();
+                    subordinateId = dto.getId();
                     service.deleteTable(subordinateId);
 
                     // 2. 참조 맵 해제: 부모들 -> 교차 테이블, 자식 -> 교차 테이블 간의 연결 해제

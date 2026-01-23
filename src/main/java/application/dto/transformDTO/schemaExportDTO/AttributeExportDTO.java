@@ -1,33 +1,33 @@
-package application.dto.transformSourceDTO.relationalSourceDTO;
+package application.dto.transformDTO.schemaExportDTO;
 
 import application.dto.classifier.Action;
-import application.dto.transformSourceDTO.relationalSourceDTO.constraintDTO.ConstraintDTO;
+import application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import common.type.AttributeType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class AttributeSourceDTO extends RelationalSourceDTO {
+public class AttributeExportDTO extends SchemaExportDTO {
     private String name;
     private AttributeType type;
     private UUID entityId;
-    private List<ConstraintDTO> constraints = new ArrayList<>();
+    private List<ConstraintExportDTO> constraints = new ArrayList<>();
 
-    public AttributeSourceDTO(Action action, UUID id, String name, AttributeType type, UUID entityId) {
+    public AttributeExportDTO(Action action, UUID id, String name, AttributeType type, UUID entityId) {
         super(action, id);
         this.name = name;
         this.type = type;
         this.entityId = entityId;
     }
-    public void addConstraint(ConstraintDTO constraint) {
+    public void addConstraint(ConstraintExportDTO constraint) {
         if (constraints == null) {
             constraints = new ArrayList<>();
         }
         constraints.add(constraint);
     }
 
-    public void deleteConstraint(ConstraintDTO constraint) {
+    public void deleteConstraint(ConstraintExportDTO constraint) {
         constraints.remove(constraint);
         if (constraints.size() == 0) {
             constraints = null;
@@ -46,7 +46,7 @@ public class AttributeSourceDTO extends RelationalSourceDTO {
         return entityId;
     }
 
-    public List<ConstraintDTO> getConstraints() {
+    public List<ConstraintExportDTO> getConstraints() {
         return constraints;
     }
 }
