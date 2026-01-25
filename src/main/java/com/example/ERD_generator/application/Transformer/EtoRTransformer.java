@@ -2,13 +2,13 @@ package com.example.ERD_generator.application.Transformer;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import application.dto.transformDTO.schemaExportDTO.*;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.AttributeExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.EntityExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.RelationshipExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.SchemaExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import com.example.ERD_generator.common.ConstraintFactory;
+import com.example.ERD_generator.common.type.Participation;
 import org.springframework.stereotype.Component;
 import com.example.ERD_generator.relationalModel.Column;
 import com.example.ERD_generator.relationalModel.RelationalRepository;
@@ -80,12 +80,12 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
                     dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
                     parentIds.add(dto.getSubordinate().getId());
 
-                    service.relationshipMapping(parentIds, juctionTable.getId(), type);
+                    service.relationshipMapping(parentIds, juctionTable.getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
                 }
                 else {
                     List<UUID> parentIds = new ArrayList<>();
                     dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
-                    service.relationshipMapping(parentIds, dto.getSubordinate().getId(), type);
+                    service.relationshipMapping(parentIds, dto.getSubordinate().getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
                 }
 
                 dto.getAttributes().forEach(this::handleAttribute);

@@ -70,8 +70,8 @@ class EtoRTransformerComprehensiveTest {
             transformer.transform(new RelationshipExportDTO(
                     "Rel_" + i, relId, Action.ADD,
                     RelationMappingType.ONE_TO_MANY,
-                    List.of(new ParticipantExportDTO(tableIds.get(i%3), Action.ADD)),
-                    new ParticipantExportDTO(tableIds.get(i + 5), Action.ADD),
+                    List.of(new ParticipantExportDTO(tableIds.get(i%3), Action.ADD, null, null)),
+                    new ParticipantExportDTO(tableIds.get(i + 5), Action.ADD, null, null),
                     null
             ));
             System.out.println(repo.isReferenced(tableIds.get(i%3)));
@@ -84,8 +84,8 @@ class EtoRTransformerComprehensiveTest {
             transformer.transform(new RelationshipExportDTO(
                     "Rel_" + i, UUID.randomUUID(), Action.DELETE,
                     RelationMappingType.ONE_TO_MANY,
-                    List.of(new ParticipantExportDTO(tableIds.get(i%3), Action.DELETE)),
-                    new ParticipantExportDTO(tableIds.get(i + 5), Action.DELETE),
+                    List.of(new ParticipantExportDTO(tableIds.get(i%3), Action.DELETE, null, null)),
+                    new ParticipantExportDTO(tableIds.get(i + 5), Action.DELETE, null, null),
                     null
             ));
             System.out.println(repo.isReferenced(tableIds.get(i%3)));

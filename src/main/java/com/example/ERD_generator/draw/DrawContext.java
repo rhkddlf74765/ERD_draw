@@ -1,6 +1,6 @@
 package com.example.ERD_generator.draw;
 
-import com.example.ERD_generator.visualizer.Visualizer;
+import com.example.ERD_generator.applicationLayer.Visualizer;
 
 public class DrawContext {
     private DrawStrategy strategy;

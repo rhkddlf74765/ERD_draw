@@ -1,11 +1,13 @@
-package com.example.ERD_generator.Command;
+package com.example.ERD_generator.applicationLayer;
+
+import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-
-public class CommandContext {
+@Repository
+public class QueryLineResolver {
 
     // index = line number, value = id
     private final List<UUID> lineToIdMap = new ArrayList<>();

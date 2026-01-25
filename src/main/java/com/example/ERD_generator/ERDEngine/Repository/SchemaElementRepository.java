@@ -12,9 +12,19 @@ import java.util.stream.Collectors;
 public class SchemaElementRepository {
 
     private final Map<UUID, SchemaElement> elements = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> attributeToEntityCache = new HashMap<>();
 
     public void save(SchemaElement element) {
         elements.put(element.getId(), element);
+    }
+    public void saveAttributeCache(UUID attrId, UUID entityId) {
+        attributeToEntityCache.put(attrId, entityId);
+    }
+    public void deleteAttributeCache(UUID attrId){
+        attributeToEntityCache.remove(attrId);
+    }
+    public UUID getParentIdForAttribute(UUID attrId){
+        return attributeToEntityCache.get(attrId);
     }
 
     public void delete(UUID id) {

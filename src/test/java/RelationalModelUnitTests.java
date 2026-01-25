@@ -59,7 +59,7 @@ class RelationalModelUnitTests {
         service.addColumnToTable(userId, pkCol);
 
         // When: User -> Post (1:N) 관계 매핑
-        service.relationshipMapping(List.of(userId), postId, RelationMappingType.ONE_TO_MANY);
+        service.relationshipMapping(List.of(userId), postId, RelationMappingType.ONE_TO_MANY, true);
 
         // Then: Post에 FK 생성 및 Repo에 참조 등록 확인
         Table postTable = repo.getTable(postId);
@@ -88,7 +88,7 @@ class RelationalModelUnitTests {
         service.addConstraintToColumn(new FlagConstraint(ConstraintType.PRIMARY_KEY), pkCol);
         service.addColumnToTable(userId, pkCol);
 
-        service.relationshipMapping(List.of(userId), postId, RelationMappingType.ONE_TO_MANY);
+        service.relationshipMapping(List.of(userId), postId, RelationMappingType.ONE_TO_MANY, false);
 
         // When: 관계 삭제 실행
         service.removeRelationship(List.of(userId), postId, RelationMappingType.ONE_TO_MANY);

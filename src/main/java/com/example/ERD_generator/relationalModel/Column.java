@@ -50,4 +50,5 @@ public class Column {
     public UUID getId() { return id; }
     public String getName() { return name; }
     public AttributeType getType() { return type; }
+    public List<Constraint> getConstraints() { return constraints; }
 }

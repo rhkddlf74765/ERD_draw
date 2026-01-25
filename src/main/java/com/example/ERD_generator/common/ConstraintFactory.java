@@ -1,6 +1,5 @@
 package com.example.ERD_generator.common;
 
-import ERDEngine.Domain.Constraints.*;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.DefaultConstraint;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.FlagConstraint;

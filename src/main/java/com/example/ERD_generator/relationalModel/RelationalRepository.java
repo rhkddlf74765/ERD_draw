@@ -2,10 +2,7 @@ package com.example.ERD_generator.relationalModel;
 
 import org.springframework.stereotype.Repository;
 
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Repository
@@ -55,6 +52,10 @@ public class RelationalRepository {
     public boolean isReferenced(UUID tableId){
         Set<UUID> references = referenceTable.get(tableId);
         return references != null && !references.isEmpty();
+    }
+
+    public List<Table> getTables() {
+        return new ArrayList<>(tables.values());
     }
 
 

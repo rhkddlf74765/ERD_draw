@@ -32,6 +32,7 @@ public class ParsedRelationshipDTO implements ParsedDTO {
         public Builder name(String name) {this.name=name;return this;}
         public Builder addDominant(ParsedParticipantDTO dominant) {this.dominants.add(dominant); return this;}
         public Builder subordinate(ParsedParticipantDTO subordinate) {this.subordinate = subordinate; return this;}
+        public Builder action(Action action) {this.action = action; return this;}
 
         @Override
         protected Builder self() {

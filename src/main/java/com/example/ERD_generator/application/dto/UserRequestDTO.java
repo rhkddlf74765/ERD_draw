@@ -7,7 +7,7 @@ import com.example.ERD_generator.application.dto.classifier.ExecutionPolicy;
 public class UserRequestDTO {
     private DisplayMode displayMode;
     private ExecutionPolicy executionPolicy;
-    private ParsedDTO command;
+    private ParsedDTO parsedDTO;
 
     public DisplayMode getDisplayMode() {
         return displayMode;
@@ -25,11 +25,11 @@ public class UserRequestDTO {
         this.executionPolicy = executionPolicy;
     }
 
-    public ParsedDTO getCommand() {
-        return command;
+    public ParsedDTO getParsedDTO() {
+        return parsedDTO;
     }
 
-    public void setCommand(ParsedDTO command) {
-        this.command = command;
+    public void setParsedDTO(ParsedDTO parsedDTO) {
+        this.parsedDTO = parsedDTO;
     }
 }

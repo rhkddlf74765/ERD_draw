@@ -1,34 +1,44 @@
-package com.example.ERD_generator.Command;
+package com.example.ERD_generator.ERDEngine;
 
+import com.example.ERD_generator.applicationLayer.QueryLineResolver;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Service.SchemaService;
-import application.dto.ParsedDTO.*;
+import com.example.ERD_generator.application.converter.SchemaDTOConverter;
 import com.example.ERD_generator.application.dto.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
+import org.springframework.stereotype.Component;
 
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class CommandExecutor {
+@Component
+public class ErdEngine {
 
     private final SchemaService service;
-    private final CommandContext context;
+    private final QueryLineResolver context;
+    private final SchemaDTOConverter converter;
 
-    public CommandExecutor(SchemaService service, CommandContext context) {
+    public ErdEngine(SchemaService service, QueryLineResolver context, SchemaDTOConverter converter) {
         this.service = service;
         this.context = context;
+        this.converter = converter;
     }
 
-    public void execute(ParsedDTO dto) {
+    public SchemaElement execute(ParsedDTO dto) {
         switch (dto.getEntryType()){
             case ENTITY -> executeEntity((ParsedEntityDTO) dto);
             case RELATIONSHIP -> executeRelation((ParsedRelationshipDTO) dto);
             case ATTRIBUTE -> executeAttribute((ParsedAttributeDTO) dto);
             default -> throw new IllegalArgumentException("Invalid DTO");
         }
+
+        UUID entryId = context.resolve(dto.getLineNum());
+
+        return service.getEntry(entryId);
     }
 
     private void executeEntity(ParsedEntityDTO dto){

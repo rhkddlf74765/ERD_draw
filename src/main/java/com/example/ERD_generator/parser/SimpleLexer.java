@@ -39,7 +39,10 @@ public class SimpleLexer implements Lexer {
             Map.entry("Many", TokenType.MANY),
             //Participation
             Map.entry("Total", TokenType.TOTAL),
-            Map.entry("Partial", TokenType.PARTIAL)
+            Map.entry("Partial", TokenType.PARTIAL),
+            // boolean default value
+            Map.entry("true", TokenType.TRUE),
+            Map.entry("false", TokenType.FALSE)
     );
 
     public SimpleLexer(String input) throws ParseException {
@@ -86,16 +89,36 @@ public class SimpleLexer implements Lexer {
                 continue;
             }
 
-            // 5️⃣ NUMBER
-            if (Character.isDigit(c)) {
+            if (c =='\''){
                 StringBuilder sb = new StringBuilder();
-
-                while (i < length && Character.isDigit(input.charAt(i))) {
+                i++;
+                while (i < length && input.charAt(i) != '\'') {
                     sb.append(input.charAt(i));
                     i++;
                 }
-                String value = sb.toString();
-                tokens.add(new Token(TokenType.NUMBER, value));
+                if (i >= length) throw new ParseException("Unterminated quote for STRING LITERAL", i);
+                i++;
+                tokens.add(new Token(TokenType.STRING_LITERAL, sb.toString()));
+                continue;
+            }
+
+            // 5️⃣ NUMBER
+            if (Character.isDigit(c) || (c == '.' && i + 1 < length && Character.isDigit(input.charAt(i + 1)))) {
+                StringBuilder sb = new StringBuilder();
+                boolean hasDot = false;
+
+                while (i < length && (Character.isDigit(input.charAt(i))|| input.charAt(i) == '.')) {
+                    if (input.charAt(i) == '.'){
+                        if (hasDot) break;
+                        hasDot = true;
+                    }
+                    sb.append(input.charAt(i));
+                    i++;
+                }
+
+                TokenType type = hasDot ? TokenType.DECIMAL : TokenType.NUMBER;
+
+                tokens.add(new Token(type, sb.toString()));
                 continue;
             }
 

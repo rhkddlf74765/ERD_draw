@@ -2,9 +2,11 @@ package com.example.ERD_generator.ERDEngine.Manager;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+@Component
 public class RelationshipManager {
 
     private final List<RelationshipType> relationships = new ArrayList<>();

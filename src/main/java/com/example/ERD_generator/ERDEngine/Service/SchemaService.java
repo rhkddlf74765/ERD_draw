@@ -3,6 +3,7 @@ package com.example.ERD_generator.ERDEngine.Service;
 import com.example.ERD_generator.ERDEngine.Domain.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.ERDEngine.Manager.EntityManager;
 import com.example.ERD_generator.ERDEngine.Manager.RelationshipManager;
@@ -82,6 +83,7 @@ public class SchemaService {
 
         entity.addAttribute(attr);
         repo.save(attr);
+        repo.saveAttributeCache(attr.getId(), entity.getId());
         return attr.getId();
     }
 
@@ -93,6 +95,7 @@ public class SchemaService {
 
         entity.deleteAttribute(attrId);
         repo.delete(attrId);
+        repo.deleteAttributeCache(attrId);
     }
 
     // ===========================
@@ -118,5 +121,10 @@ public class SchemaService {
         RelationshipParticipant participant = new RelationshipParticipant(cardi, entity, parti);
         return participant;
     }
-
+    // ===========================
+    // getEntry
+    // ===========================
+    public SchemaElement getEntry(UUID id){
+        return repo.getById(id);
+    }
 }

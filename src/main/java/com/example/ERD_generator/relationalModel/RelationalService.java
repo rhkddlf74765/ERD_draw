@@ -4,6 +4,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.FlagConstraint;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.ForeignKeyConstraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
+import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import org.springframework.stereotype.Service;
@@ -34,16 +35,17 @@ public class RelationalService {
         return new Column(columnName, id, type);
     }
 
-    public void relationshipMapping(List<UUID> dominantsId, UUID subordinateId, RelationMappingType type) {
+    public void relationshipMapping(List<UUID> dominantsId, UUID subordinateId, RelationMappingType type, boolean needNotNull) {
         // dominant에 해당되는 테이블이 가지는 모든 pk들을 가져와서 그것들을 가리키는 fk를 생성한 후
         // subordinate 테이블에 fk로 추가한다.
         List<Column> fks = new ArrayList<>();
 
         for (UUID dominantId : dominantsId) {
             List<UUID> pks = getTablesPksId(dominantId);
-            if (pks == null) throw new IllegalArgumentException("No pks found for dominant " + dominantId);
+            if (pks == null) throw new IllegalArgumentException("No pks found for dominant " + repo.getTable(dominantId).getTableName());
             for (UUID pkId : pks) {
-                Column fk = createFk(dominantId, pkId);
+                boolean needUnique = type == RelationMappingType.ONE_TO_ONE;
+                Column fk = createFk(dominantId, pkId, needUnique, needNotNull);
                 fks.add(fk);
 
                 // 핵심: 참조 관계 등록 (삭제 방지용)
@@ -111,14 +113,24 @@ public class RelationalService {
         return junctionTable;
     }
 
-    public Column createFk(UUID tableId, UUID dominantPKId) {
+    public Column createFk(UUID tableId, UUID dominantPKId, boolean needUnique, boolean needNotNull) {
         // 외래키 컬럼 객체 생성 및 반환
         Table dominantTable = repo.getTable(tableId);
         Column dominantPK = dominantTable.getColumn(dominantPKId);
         String fkName = fkNameCreator(dominantTable, dominantPK);
+
         Column fk = new Column(fkName, UUID.randomUUID(), dominantPK.getType());
-        Constraint con = new ForeignKeyConstraint(tableId, dominantPKId);
+        Constraint con = ConstraintFactory.createConstraint(ConstraintType.FOREIGN_KEY, List.of(tableId.toString(), dominantPKId.toString()));
         addConstraintToColumn(con, fk);
+
+        if (needUnique) {
+            con = ConstraintFactory.createConstraint(ConstraintType.UNIQUE_KEY, null);
+            addConstraintToColumn(con, fk);
+        }
+        if (needNotNull) {
+            con = ConstraintFactory.createConstraint(ConstraintType.NOT_NULL, null);
+            addConstraintToColumn(con, fk);
+        }
         return fk;
     }
 

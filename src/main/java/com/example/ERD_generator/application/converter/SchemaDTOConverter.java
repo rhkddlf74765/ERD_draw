@@ -2,19 +2,22 @@ package com.example.ERD_generator.application.converter;
 
 import com.example.ERD_generator.ERDEngine.Domain.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.AttributeTransfer;
+import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.dto.classifier.Action;
-import application.dto.transformDTO.schemaExportDTO.*;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.*;
+import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
+import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTOFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-
+@Component
 public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaExportDTO> {
 
     @Override
@@ -65,17 +68,24 @@ public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaEx
     private ParticipantExportDTO handleParticipant(RelationshipParticipant p, Action action) {
         return new ParticipantExportDTO(
                 p.getEntity().getId(),
-                action
+                action,
+                p.getCardinality(),
+                p.getParticipation()
         );
     }
     private AttributeExportDTO handleAttribute(Attribute attribute, Action action, UUID refId) {
-        return new AttributeExportDTO(
+        AttributeExportDTO result = new AttributeExportDTO(
                 action,
                 attribute.getId(),
                 attribute.getName(),
                 attribute.getType(),
                 refId
         );
+        attribute.getConstraints().forEach(con -> result.addConstraint(handleConstraint(con)));
+        return result;
+    }
+    private ConstraintExportDTO handleConstraint(Constraint constraint){
+        return ConstraintExportDTOFactory.createConstraintDTO(constraint);
     }
 
 }

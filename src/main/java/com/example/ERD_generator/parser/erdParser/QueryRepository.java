@@ -3,10 +3,13 @@ package com.example.ERD_generator.parser.erdParser;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedEntityDTO;
 import com.example.ERD_generator.application.dto.classifier.EntryType;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 public class QueryRepository {
 
     // index = line number
