@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.dto.ParsedDTO;
 
+import com.example.ERD_generator.application.dto.ParsedDTO.parsedDTOBuilder.ParsedAttributeDTOBuilder;
 import com.example.ERD_generator.application.dto.classifier.Action;
 import com.example.ERD_generator.application.dto.classifier.EntryType;
 import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
@@ -17,31 +18,15 @@ public class ParsedAttributeDTO implements ParsedDTO {
     private final AttributeType attributeType;
     private final List<ParsedConstraintDTO> constraints;
 
-    public ParsedAttributeDTO(Builder builder) {
-        this.lineNum = builder.lineNum;
-        this.action = builder.action;
-        this.entityLineNum = builder.entityLineNum;
-        this.name = builder.name;
-        this.attributeType = builder.type;
-        this.constraints = builder.constraints;
+    public ParsedAttributeDTO(ParsedAttributeDTOBuilder builder) {
+        this.lineNum = builder.getLineNum();
+        this.action = builder.getAction();
+        this.entityLineNum = builder.getEntityLineNum();
+        this.name = builder.getName();
+        this.attributeType = builder.getType();
+        this.constraints = builder.getConstraints();
     }
-    public static class Builder extends ParsedDTOBuilder<Builder> {
-        private int entityLineNum;
-        private String name;
-        private AttributeType type;
-        private List<ParsedConstraintDTO> constraints = new ArrayList<>();
 
-        public Builder entityLineNum(int entityLineNum) {this.entityLineNum = entityLineNum ;return this;}
-        public Builder name(String name) { this.name = name; return this; }
-        public Builder type(AttributeType type) { this.type = type; return this; }
-        public Builder addConstraint(ParsedConstraintDTO c) {
-            this.constraints.add(c);
-            return this;
-        }
-
-        @Override protected Builder self() { return this; }
-        @Override public ParsedAttributeDTO build() { return new ParsedAttributeDTO(this); }
-    }
     public int getEntityLineNum() {
         return entityLineNum;
     }

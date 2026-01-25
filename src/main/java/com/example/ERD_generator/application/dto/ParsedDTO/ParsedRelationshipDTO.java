@@ -1,5 +1,7 @@
 package com.example.ERD_generator.application.dto.ParsedDTO;
 
+import com.example.ERD_generator.application.dto.ParsedDTO.parsedDTOBuilder.ParsedDTOBuilder;
+import com.example.ERD_generator.application.dto.ParsedDTO.parsedDTOBuilder.ParsedRelationshipDTOBUilder;
 import com.example.ERD_generator.application.dto.classifier.Action;
 import com.example.ERD_generator.application.dto.classifier.EntryType;
 
@@ -14,36 +16,14 @@ public class ParsedRelationshipDTO implements ParsedDTO {
     private final ParsedParticipantDTO subordinate;
     private final Action action;
 
-    public ParsedRelationshipDTO(Builder builder) {
-        this.lineNum = builder.lineNum;
-        this.name = builder.name;
-        this.dominants = builder.dominants;
-        this.subordinate = builder.subordinate;
-        this.action = builder.action;
+    public ParsedRelationshipDTO(ParsedRelationshipDTOBUilder builder) {
+        this.lineNum = builder.getLineNum();
+        this.name = builder.getName();
+        this.dominants = builder.getDominants();
+        this.subordinate = builder.getSubordinate();
+        this.action = builder.getAction();
     }
 
-    public static class Builder extends ParsedDTOBuilder<Builder> {
-
-        private String name;
-        private List<ParsedParticipantDTO> dominants = new ArrayList<>();
-        private ParsedParticipantDTO subordinate;
-        private Action action;
-
-        public Builder name(String name) {this.name=name;return this;}
-        public Builder addDominant(ParsedParticipantDTO dominant) {this.dominants.add(dominant); return this;}
-        public Builder subordinate(ParsedParticipantDTO subordinate) {this.subordinate = subordinate; return this;}
-        public Builder action(Action action) {this.action = action; return this;}
-
-        @Override
-        protected Builder self() {
-            return this;
-        }
-
-        @Override
-        public ParsedRelationshipDTO build() {
-            return new ParsedRelationshipDTO(this);
-        }
-    }
 
     public List<ParsedParticipantDTO> getDominants() {
         return dominants;

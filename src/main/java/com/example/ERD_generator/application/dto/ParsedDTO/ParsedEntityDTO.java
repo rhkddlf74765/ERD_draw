@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.dto.ParsedDTO;
 
+import com.example.ERD_generator.application.dto.ParsedDTO.parsedDTOBuilder.ParsedEntityDTOBuilder;
 import com.example.ERD_generator.application.dto.classifier.Action;
 import com.example.ERD_generator.application.dto.classifier.EntryType;
 
@@ -9,24 +10,10 @@ public class ParsedEntityDTO implements ParsedDTO {
     private final Action action;
     private final int lineNum;
 
-    public ParsedEntityDTO(Builder builder) {
-        this.name = builder.name;
-        this.action = builder.action;
-        this.lineNum = builder.lineNum;
-    }
-
-    public static class Builder extends ParsedDTOBuilder<Builder> {
-        private String name;
-        public Builder name(String name) {
-            this.name = name;
-            return this;
-        }
-        public Builder action(Action action) {
-            this.action = action;
-            return this;
-        }
-        @Override protected Builder self() { return this; }
-        @Override public ParsedEntityDTO build() { return new ParsedEntityDTO(this); }
+    public ParsedEntityDTO(ParsedEntityDTOBuilder builder) {
+        this.name = builder.getName();
+        this.action = builder.getAction();
+        this.lineNum = builder.getLineNum();
     }
 
     public String getName() {

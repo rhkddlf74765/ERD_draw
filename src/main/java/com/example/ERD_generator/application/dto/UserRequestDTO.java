@@ -9,6 +9,12 @@ public class UserRequestDTO {
     private ExecutionPolicy executionPolicy;
     private ParsedDTO parsedDTO;
 
+    public UserRequestDTO(ParsedDTO parsedDTO , DisplayMode displayMode , ExecutionPolicy executionPolicy) {
+        this.parsedDTO = parsedDTO;
+        this.displayMode = displayMode;
+        this.executionPolicy = executionPolicy;
+    }
+
     public DisplayMode getDisplayMode() {
         return displayMode;
     }

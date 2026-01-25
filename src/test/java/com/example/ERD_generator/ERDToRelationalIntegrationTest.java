@@ -1,12 +1,10 @@
 package com.example.ERD_generator;
 
-import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
+import com.example.ERD_generator.application.dto.UserRequestDTO;
+import com.example.ERD_generator.application.dto.classifier.DisplayMode;
+import com.example.ERD_generator.application.dto.classifier.ExecutionPolicy;
 import com.example.ERD_generator.applicationLayer.SchemaApplicationService;
 import com.example.ERD_generator.applicationLayer.SchemaManager;
-import com.example.ERD_generator.ERDEngine.Domain.Attribute;
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
-import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.classifier.Action;
@@ -22,16 +20,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @SpringBootTest
 class ERDToRelationalIntegrationTest {
 
     // 1. 스프링 컨테이너가 관리하는 싱글톤 빈들 주입
     @Autowired private SchemaApplicationService schemaApplicationService;
-    @Autowired private SchemaManager schemaManager;
     @Autowired private RelationalRepository relationalRepository;
     @Autowired private SchemaElementRepository erdRepository;
     private final QueryRepository queryRepository = new QueryRepository(); // Parser 생성 시 전달할 빈
@@ -39,172 +39,18 @@ class ERDToRelationalIntegrationTest {
     @Test
     @DisplayName("30개 사용자 쿼리 전체 파이프라인 통합 테스트")
     void testFullExecutionFlow() throws Exception {
-        // [Step 1] 하드코딩된 사용자 입력 쿼리 리스트 (실제 30개를 채워서 테스트)
-        List<String> userQueries;
 
-        List<String> query1 = List.of(
-                "Entity entity1",
-                "attr1 INT PK",
-                "attr2 Varchar",
-                "attr3 Float NOT NULL",
-                "Entity entity2",
-                "attrr4 INT PK",
-                "Entity entity3",
-                "attr5 INT PK NOT NULL",
-                "Entity entity4",
-                "attr5 Float",
-                "Relation Work1 [entity1 One Partial] -> [entity2 One Partial]",
-                "Relation work2 [entity2 Many Total] -> [entity3 One Total]"
-                // ... 나머지 쿼리들 추가
-        );
-        List<String> query2 = List.of(
-                // 1) 기본 Entity/Attribute/Constraint 테스트 (1~30)
+        String filePath = "src/test/java/com/example/ERD_generator/testQuery2.txt";
 
-                "Entity User",
-                "id BIGINT PK",
-                "username VARCHAR UNIQUE NOT NULL",
-                "created_at TIMESTAMP",
+        List<String> userQueries = Files.readAllLines(Path.of(filePath)).stream()
+                        .map(String::trim)
+                        .filter(line -> !line.isEmpty())
+                        .filter(line -> !line.startsWith("//"))
+                        .collect(Collectors.toList());
 
-                "Entity Profile",
-                "bio VARCHAR",
-                "nickname VARCHAR",
-
-                "Entity Post",
-                "post_id BIGINT PK",
-                "title VARCHAR NOT NULL",
-                "content VARCHAR",
-
-                "Entity Account",
-                "account_id BIGINT PK",
-                "email VARCHAR UNIQUE",
-                "password VARCHAR NOT NULL",
-
-                "Entity Setting",
-                "setting_id BIGINT PK",
-                "is_active BOOLEAN DEFAULT true",
-
-                "Entity Log",
-                "log_id BIGINT PK",
-                "created_at TIMESTAMP NOT NULL",
-
-                "Entity Event",
-                "event_id BIGINT PK",
-                "event_date DATE NOT NULL",
-
-                "Entity Metrics",
-                "metric_id BIGINT PK",
-                "value DOUBLE",
-
-                "Entity Sensor",
-                "sensor_id BIGINT PK",
-                "temp FLOAT",
-
-                "Entity Schedule",
-                "schedule_id BIGINT PK",
-                "start_time TIME",
-
-// 2) 복합 제약조건/다중 속성 테스트 (31~45)
-
-                "Entity Member",
-                "code VARCHAR PK UNIQUE NOT NULL",
-
-                "Entity Product",
-                "p_id INT PK",
-                "price DOUBLE NOT NULL DEFAULT 0",
-                "name VARCHAR NOT NULL",
-
-                "Entity Device",
-                "device_id BIGINT PK",
-                "serial VARCHAR UNIQUE NOT NULL",
-
-                "Entity Token",
-                "token_id BIGINT PK",
-                "val VARCHAR NOT NULL DEFAULT 'none'",
-
-                "Entity Archive",
-                "recorded_at DATETIME PK",
-                "path VARCHAR NOT NULL",
-
-// 3) Binary 관계 (1:1, 1:N, N:1 등) 테스트 (46~70)
-// ※ 규칙: 좌측(dominant)은 반드시 PK 보유 + 참여 엔티티는 사전 정의되어야 함
-
-                "Relation Has [User One Partial] -> [Profile One Total]",
-                "Relation Owns [User One Partial] -> [Post Many Partial]",
-                "Relation HasAccount [User One Partial] -> [Account One Total]",
-                "Relation Applies [Account One Partial] -> [Setting Many Partial]",
-                "Relation Produces [Device One Total] -> [Log Many Total]",
-                "Relation HasMetrics [Sensor One Total] -> [Metrics Many Partial]",
-                "Relation HasSchedule [User One Partial] -> [Schedule Many Partial]",
-                "Relation Archives [User One Partial] -> [Archive Many Partial]",
-                "Relation Issues [Account One Total] -> [Token Many Total]",
-                "Relation Buys [Member One Partial] -> [Product Many Partial]",
-
-// 4) 추가 엔티티 정의 후 관계 테스트 (71~105)
-
-                "Entity Team",
-                "t_id INT PK",
-
-                "Entity Player",
-                "p_id INT PK",
-
-                "Relation Play [Team One Total] -> [Player Many Total]",
-
-                "Entity Customer",
-                "c_id INT PK",
-
-                "Entity Order",
-                "o_id INT PK",
-
-                "Relation Request [Customer One Partial] -> [Order Many Total]",
-
-                "Entity Student",
-                "s_id INT PK",
-
-                "Entity Class",
-                "class_id INT PK",
-
-                "Relation Attend [Student Many Partial] -> [Class Many Partial]",
-
-// 5) N-ARY 관계 테스트 (106~140)
-// ※ 규칙: 좌측(+)로 연결된 dominants 모두 PK 보유 필요
-
-                "Entity E1",
-                "e1_id INT PK",
-                "Entity E2",
-                "e2_id INT PK",
-                "Entity E3",
-                "e3_id INT PK",
-                "Relation NARY1 [E1 Many Total] + [E2 Many Total] -> [E3 Many Total]",
-
-                "Entity Supplier",
-                "supplier_id INT PK",
-                "Entity Part",
-                "part_id INT PK",
-                "Entity Project",
-                "project_id INT PK",
-                "Relation Supply [Supplier One Total] + [Part Many Total] -> [Project Many Total]",
-
-// 6) 1:1 관계 추가 테스트 (141~155)
-
-                "Entity Room",
-                "r_id INT PK",
-
-                "Entity Key",
-                "k_id INT PK",
-
-                "Relation Match [Room One Total] -> [Key One Total]",
-
-                "Entity Country",
-                "code VARCHAR PK",
-
-                "Entity Capital",
-                "id INT PK",
-
-                "Relation IsCapital [Country One Total] -> [Capital One Total]"
-        );
-
-        userQueries = query2;
         System.out.println(">>> 통합 테스트 시퀀스 시작");
+
+        long start = System.nanoTime();
 
         for (int i = 0; i < userQueries.size(); i++) {
             String query = userQueries.get(i);
@@ -223,16 +69,15 @@ class ERDToRelationalIntegrationTest {
                 System.out.println("error line = " + currentLine+" and query = " + query);
             }
 
-            // [Step 3] ERD Engine 실행 및 결과 도메인 객체 획득
-            schemaManager.executeInternalLogic(parsed);
-
-            // [Step 4] SchemaManager를 통한 관계형 모델 변환 프로세스 진행
-            // Manager 내부에서 Attribute일 경우 AttributeTransfer로 자동 래핑함
+            UserRequestDTO dto = new UserRequestDTO(parsed, DisplayMode.DUAL_MODEL, ExecutionPolicy.IMMEDIATE);
+            schemaApplicationService.processRequest(dto);
 
         }
-
+        long end = System.nanoTime();
+        // 3. 측정 종료 및 결과 출력 (1,000,000으로 나누어 ms로 변환)
+        System.out.printf("순수 로직 실행 시간: %.2f ms\n", (end - start) / 1_000_000.0);
         // [Step 5] 최종 결과 리포트 출력
-        printFinalStatusReport();
+//        printFinalStatusReport();
     }
     /**
      * ERD Engine과 Relational Model의 최종 상태를 테이블 형식으로 출력
