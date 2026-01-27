@@ -104,7 +104,7 @@ public class RelationalService {
                     .map(Column::getId)
                     .toList();
 
-            toRemoveColIds.forEach(colId -> deleteColumnToTable(colId, fkTableId));
+            toRemoveColIds.forEach(colId -> deleteColumnToTable(fkTableId,colId));
         }
     }
 

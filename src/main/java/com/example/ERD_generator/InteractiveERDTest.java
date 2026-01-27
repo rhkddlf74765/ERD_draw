@@ -52,26 +52,19 @@ public class InteractiveERDTest implements CommandLineRunner {
                 "nickname VARCHAR",
 
                 "Entity Post",
-                "post_id BIGINT",
+                "post_id BIGINT PK",
                 "title VARCHAR NOT NULL",
                 "content VARCHAR",
 
                 "Entity Account",
-                "account_id BIGINT",
+                "account_id BIGINT PK",
                 "email VARCHAR UNIQUE",
                 "password VARCHAR NOT NULL",
 
-                "Entity Setting",
-                "setting_id BIGINT",
-                "is_active BOOLEAN DEFAULT true",
+                "Relation Has [User One Partial] -> [Profile One Total]",
+                "Relation Owns [User One Partial] -> [Post Many Partial]",
+                "Relation HasAccount [User One Partial] -> [Account One Total]"
 
-                "Entity Log",
-                "log_id BIGINT PK",
-                "created_at TIMESTAMP NOT NULL",
-
-                "Entity Event",
-                "event_id BIGINT PK",
-                "event_date DATE NOT NULL"
         );
 
         preparation(hardCodedQueries);
@@ -115,6 +108,8 @@ public class InteractiveERDTest implements CommandLineRunner {
                 for (int i = 0; i < queryLineResolver.size(); i++){
                     System.out.print(i + ": "+schemaElementRepository.getById(list.get(i)).getName()+", ");
                 }
+                System.out.println(" ");
+
                 UserRequestDTO dto;
                 if (action == Action.DELETE){
                     dto = new UserRequestDTO(null, DisplayMode.DUAL_MODEL, ExecutionPolicy.IMMEDIATE, action, toRemovedLine);
