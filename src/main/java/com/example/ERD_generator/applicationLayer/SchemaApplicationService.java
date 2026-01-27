@@ -4,6 +4,8 @@ import com.example.ERD_generator.application.dto.UserRequestDTO;
 import com.example.ERD_generator.application.dto.classifier.ExecutionPolicy;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Component
 public class SchemaApplicationService {
     private final SchemaManager schemaManager;
@@ -20,7 +22,7 @@ public class SchemaApplicationService {
             return;
         }
 
-        schemaManager.executeInternalLogic(userRequestDTO.getParsedDTO());
+        schemaManager.executeInternalLogic(userRequestDTO.getParsedDTO(), userRequestDTO.getAction(), userRequestDTO.getLineNumber());
 //        visualizer.visualize(userRequestDTO.getDisplayMode());
     }
 }

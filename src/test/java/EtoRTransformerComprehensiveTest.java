@@ -93,7 +93,7 @@ class EtoRTransformerComprehensiveTest {
 
         // 29: 속성 삭제 (1개)
         AttributeExportDTO targetAttr = attrHistory.get(5);
-        transformer.transform(new AttributeExportDTO(Action.DELETE, targetAttr.getId(), targetAttr.getName(), targetAttr.getType(), targetAttr.getEntityId()));
+        transformer.transform(new AttributeExportDTO(Action.DELETE, targetAttr.getId(), targetAttr.getName(), targetAttr.getType(), targetAttr.getParentId()));
 
         // 30: 테이블 삭제 (1개) - 관계가 해제된 테이블 삭제
 //        transformer.transform(new EntitySourceDTO(Action.DELETE, tableIds.get(0),  "Table_0"));

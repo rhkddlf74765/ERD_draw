@@ -9,6 +9,7 @@ import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.classifier.Action;
 import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.parser.ParserExecutor;
 import com.example.ERD_generator.parser.SimpleLexer;
 import com.example.ERD_generator.parser.erdParser.QueryRepository;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
@@ -31,6 +32,7 @@ import java.util.stream.Collectors;
 class ERDToRelationalIntegrationTest {
 
     // 1. 스프링 컨테이너가 관리하는 싱글톤 빈들 주입
+    private ParserExecutor parserExecutor;
     @Autowired private SchemaApplicationService schemaApplicationService;
     @Autowired private RelationalRepository relationalRepository;
     @Autowired private SchemaElementRepository erdRepository;
@@ -56,20 +58,17 @@ class ERDToRelationalIntegrationTest {
             String query = userQueries.get(i);
             int currentLine = i;
 
-            // [Step 2] Parser/Lexer 수동 생성 (상태값 주입을 위해 @Component 사용 안 함)
-            // String input을 직접 생성자에 넣어 'String bean' 에러 방지
-            SimpleLexer lexer = new SimpleLexer(query);
-
             // @Autowired로 받은 repository와 수동 생성한 lexer를 조합
-            SingleLineParser parser = new SingleLineParser(queryRepository, lexer, Action.ADD, currentLine);
+            SingleLineParser parser = new SingleLineParser(queryRepository, new SimpleLexer());
+            parserExecutor = new ParserExecutor(parser);
             ParsedDTO parsed = null;
             try {
-                parsed = parser.parse();
+                parsed = parser.parse(query, currentLine);
             } catch (Exception e) {
                 System.out.println("error line = " + currentLine+" and query = " + query);
             }
 
-            UserRequestDTO dto = new UserRequestDTO(parsed, DisplayMode.DUAL_MODEL, ExecutionPolicy.IMMEDIATE);
+            UserRequestDTO dto = new UserRequestDTO(parsed, DisplayMode.DUAL_MODEL, ExecutionPolicy.IMMEDIATE, Action.ADD, currentLine);
             schemaApplicationService.processRequest(dto);
 
         }

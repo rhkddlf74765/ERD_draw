@@ -9,9 +9,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RelationalRepository {
 
     private final Map<UUID, Table> tables = new ConcurrentHashMap<>();
-    // key = referenced table, value = referencing table
+    // key = referenced table (have PK), value = referencing table (have Fk)
     private final Map<UUID, Set<UUID>> referenceTable = new ConcurrentHashMap<>();
 
+    private final Map<UUID, UUID> columnToTableMap = new ConcurrentHashMap<>();
     // save table
     public void save(Table t) {tables.put(t.getId(), t);}
 
@@ -21,6 +22,18 @@ public class RelationalRepository {
             throw new IllegalArgumentException("Cannot delete referenced table " + t.getId());
         }
         tables.remove(t.getId());
+    }
+
+    public void addColumnToMap(UUID columnId, UUID tableId){
+        columnToTableMap.put(columnId, tableId);
+    }
+
+    public void removeColumnToMap(UUID columnId){
+        columnToTableMap.remove(columnId);
+    }
+
+    public UUID getOwnerTableId(UUID columnId) {
+        return columnToTableMap.get(columnId);
     }
 
     // search Table by ID

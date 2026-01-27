@@ -51,8 +51,13 @@ public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaEx
         ParticipantExportDTO subordinate = handleParticipant(rel.getSubordinate(), action);
 
         List<AttributeExportDTO> attributes = new ArrayList<>();
+
+        // 관계를 매핑할 때 새로운 테이블 생성이 필요하지 않은 경우 관계에 속해있는 속성들은 전부 FK가 생성되는 테이블에 생성/삭제 되어야 한다.
         if (!rel.getMappingType().isNeedsJuctionTable()){
             rel.getAllAttributes().forEach(attr -> attributes.add(handleAttribute(attr, action, subordinate.getId())));
+        }
+        else {
+            rel.getAllAttributes().forEach(attr -> attributes.add(handleAttribute(attr, action, rel.getId())));
         }
 
         return new RelationshipExportDTO(

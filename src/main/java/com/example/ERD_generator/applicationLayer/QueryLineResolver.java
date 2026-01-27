@@ -34,9 +34,23 @@ public class QueryLineResolver {
         lineToIdMap.set(lineNumber, newId);
     }
 
+    // 특정 라인 이후를 모두 제거 (재실행을 위함)
+    public void clearFrom(int lineNumber){
+        validateLine(lineNumber);
+        lineToIdMap.subList(lineNumber, lineToIdMap.size()).clear();
+    }
+
     private void validateLine(int lineNumber){
         if (lineNumber < 0 || lineNumber >= lineToIdMap.size()){
             throw new IllegalArgumentException("Invalid line number: " + lineNumber);
         }
+    }
+
+    public int size(){
+        return lineToIdMap.size();
+    }
+
+    public List<UUID> getLineToIdMap(){
+        return lineToIdMap;
     }
 }

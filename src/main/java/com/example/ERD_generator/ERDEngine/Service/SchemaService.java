@@ -47,6 +47,14 @@ public class SchemaService {
      */
     public void deleteEntity(UUID entityId) {
 
+        EntityType entity = em.getEntity(entityId);
+
+//        entity.getAttributes().forEach(attr -> {
+//            UUID attrId = attr.getId();
+//            repo.delete(attrId);
+//            repo.deleteAttributeCache(attrId);
+//        });
+
         em.deleteEntity(entityId);
         rm.cleanupRelationshipsForEntity(entityId);
         repo.delete(entityId);
@@ -83,7 +91,7 @@ public class SchemaService {
 
         entity.addAttribute(attr);
         repo.save(attr);
-        repo.saveAttributeCache(attr.getId(), entity.getId());
+        repo.saveAttributeCache(attr.getId(), entityId);
         return attr.getId();
     }
 
@@ -95,6 +103,19 @@ public class SchemaService {
 
         entity.deleteAttribute(attrId);
         repo.delete(attrId);
+        repo.deleteAttributeCache(attrId);
+    }
+
+    public void deleteAttribute(UUID attrId){
+        UUID entityId = repo.getParentIdForAttribute(attrId);
+
+        EntityType entity = em.getEntity(entityId);
+
+        Attribute attr = entity.getAttribute(attrId);
+
+        em.deleteAttribute(entityId, attr);
+        repo.delete(attrId);
+
         repo.deleteAttributeCache(attrId);
     }
 

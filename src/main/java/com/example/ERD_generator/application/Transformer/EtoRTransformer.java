@@ -41,84 +41,114 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
         return service.getRepository();
     }
 
-    public void handleEntity(EntityExportDTO dto) {
+    private void handleEntity(EntityExportDTO dto) {
         switch (dto.getAction()){
-            case ADD -> service.createTable(dto.getName(), dto.getId());
-            case UPDATE -> {
-
-            }
-            case DELETE -> service.deleteTable(dto.getId());
+            case ADD -> createTable(dto);
+            case UPDATE -> updateTable(dto);
+            case DELETE -> deleteTable(dto.getId());
         }
     }
-    public void handleAttribute(AttributeExportDTO dto) {
-        switch (dto.getAction()){
-            case ADD -> {
-                Column col = service.createColumn(dto.getName(), dto.getType(), dto.getId());
-                for (ConstraintExportDTO conDTO : dto.getConstraints()){
-                    Constraint con = handleConstraint(conDTO);
-                    service.addConstraintToColumn(con, col);
-                }
-                service.addColumnToTable(dto.getEntityId(), col);
-            }
-            case UPDATE -> {
 
-            }
-            case DELETE -> service.deleteColumnToTable(dto.getEntityId(), dto.getId());
+    private void createTable(EntityExportDTO dto){
+        service.createTable(dto.getName(), dto.getId());
+    }
+
+    private void updateTable(EntityExportDTO dto){
+
+    }
+
+    private void deleteTable(UUID dtoId){
+        service.deleteTable(dtoId);
+    }
+
+    private void handleAttribute(AttributeExportDTO dto) {
+        switch (dto.getAction()){
+            case ADD -> createColumn(dto);
+            case UPDATE -> updateColumn(dto);
+            case DELETE -> deleteColumn(dto.getId());
         }
     }
-    public Constraint handleConstraint(ConstraintExportDTO dto) {
+
+    private void createColumn(AttributeExportDTO dto) {
+        Column col = service.createColumn(dto.getName(), dto.getType(), dto.getId());
+        for (ConstraintExportDTO conDTO : dto.getConstraints()){
+            Constraint con = handleConstraint(conDTO);
+            service.addConstraintToColumn(con, col);
+        }
+        service.addColumnToTable(dto.getParentId(), col);
+    }
+
+    private void updateColumn(AttributeExportDTO dto) {
+
+    }
+
+    private void deleteColumn(UUID colId){
+        service.deleteColumn(colId);
+    }
+
+    private Constraint handleConstraint(ConstraintExportDTO dto) {
         return ConstraintFactory.createConstraint(dto.getType(), dto.getValue());
     }
-    public void handleRelationship(RelationshipExportDTO dto) {
+
+    private void handleRelationship(RelationshipExportDTO dto) {
         switch (dto.getAction()){
-            case ADD -> {
-                RelationMappingType type = dto.getType();
-                if (type.isNeedsJuctionTable()){
-                    Table juctionTable = service.createJunctionTable(dto.getName(), dto.getId());
+            case ADD -> createRelationship(dto);
+            case UPDATE -> updateRelationship(dto);
+            case DELETE -> deleteRelationship(dto);
+        }
+    }
 
-                    List<UUID> parentIds = new ArrayList<>();
-                    dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
-                    parentIds.add(dto.getSubordinate().getId());
+    private void createRelationship(RelationshipExportDTO dto) {
+        RelationMappingType type = dto.getType();
+        if (type.isNeedsJuctionTable()){
+            // 새롭게 생성되는 테이블의 id는 관계 id를 그대로 이용
+            Table juctionTable = service.createJunctionTable(dto.getName(), dto.getId());
 
-                    service.relationshipMapping(parentIds, juctionTable.getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
-                }
-                else {
-                    List<UUID> parentIds = new ArrayList<>();
-                    dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
-                    service.relationshipMapping(parentIds, dto.getSubordinate().getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
-                }
+            List<UUID> parentIds = new ArrayList<>();
+            dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
+            parentIds.add(dto.getSubordinate().getId());
 
-                dto.getAttributes().forEach(this::handleAttribute);
-            }
-            case UPDATE ->{
+            service.relationshipMapping(parentIds, juctionTable.getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
+        }
+        else {
+            List<UUID> parentIds = new ArrayList<>();
+            dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
+            service.relationshipMapping(parentIds, dto.getSubordinate().getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
+        }
 
-            }
-            case DELETE -> {
-                RelationMappingType type = dto.getType();
-                List<UUID> parentIds = new ArrayList<>();
-                UUID subordinateId = dto.getSubordinate().getId();
-                dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
+        dto.getAttributes().forEach(this::handleAttribute);
+    }
 
-                dto.getAttributes().forEach(this::handleAttribute);
+    private void updateRelationship(RelationshipExportDTO dto) {
 
-                if (type.isNeedsJuctionTable()) {
-                    // 1. 교차 테이블 모델인 경우: 교차 테이블 자체를 삭제 (또는 관계 컬럼 제거)
-                    // Junction Table의 ID를 DTO가 들고 있어야 정확한 삭제가 가능합니다.
-                    subordinateId = dto.getId();
-                    service.deleteTable(subordinateId);
+    }
 
-                    // 2. 참조 맵 해제: 부모들 -> 교차 테이블, 자식 -> 교차 테이블 간의 연결 해제
-                    parentIds.add(dto.getSubordinate().getId());
-                } else {
-                    // 3. 일반 FK 모델인 경우: Subordinate 테이블에서 생성된 FK 컬럼 제거
-                    // 주의: 생성 시 사용했던 FK ID들을 추적하거나 명명 규칙으로 찾아야 합니다.
-                    service.removeRelationship(parentIds, dto.getSubordinate().getId(), type);
-                }
-                // 4. 참조 맵 해제
-                for (UUID pId : parentIds) {
-                    service.getRepository().removeReference(pId, subordinateId);
-                }
-            }
+    private void deleteRelationship(RelationshipExportDTO dto){
+        RelationMappingType type = dto.getType();
+
+        List<UUID> parentIds = new ArrayList<>();
+        dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
+
+        UUID fkTableId = dto.getSubordinate().getId();
+
+        // 관계에 포함되어 있던 속성 삭제
+        dto.getAttributes().forEach(this::handleAttribute);
+
+        if (type.isNeedsJuctionTable()) {
+            // 1. 교차 테이블 모델인 경우: 교차 테이블 자체를 삭제
+            fkTableId = dto.getId();
+            service.deleteTable(fkTableId);
+
+            // 2. 관계에 참여하는 모든 테입블 엔티티 추가
+            parentIds.add(dto.getSubordinate().getId());
+        } else {
+            // 3. 일반 FK 모델인 경우: Subordinate 테이블에서 생성된 FK 컬럼 제거
+            // 주의: 생성 시 사용했던 FK ID들을 추적하거나 명명 규칙으로 찾아야 합니다.
+            service.removeRelationship(parentIds, fkTableId, type);
+        }
+        // 4. 참조 맵 해제
+        for (UUID pId : parentIds) {
+            service.getRepository().removeReference(pId, fkTableId);
         }
     }
 

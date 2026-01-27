@@ -8,8 +8,11 @@ import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.EtoRTransformer;
 import com.example.ERD_generator.application.converter.SchemaDTOConverter;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.SchemaExportDTO;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 @Service
 public class SchemaManager {
@@ -18,22 +21,47 @@ public class SchemaManager {
     private final SchemaDTOConverter schemaDTOConverter;
     private final EtoRTransformer etoRTransformer;
 
-    public SchemaManager(ErdEngine erdEngine, SchemaElementRepository schemaElementRepository,SchemaDTOConverter schemaDTOConverter, EtoRTransformer etoRTransformer) {
+    public SchemaManager(ErdEngine erdEngine, SchemaElementRepository schemaElementRepository,SchemaDTOConverter schemaDTOConverter,
+                         EtoRTransformer etoRTransformer,QueryLineResolver queryLineResolver) {
         this.erdEngine = erdEngine;
         this.schemaElementRepository = schemaElementRepository;
         this.schemaDTOConverter = schemaDTOConverter;
         this.etoRTransformer = etoRTransformer;
     }
 
-    public void executeInternalLogic(ParsedDTO parsedDTO) {
-        SchemaElement schema = erdEngine.execute(parsedDTO);
+    public void executeInternalLogic(ParsedDTO parsedDTO, Action action, int lineNumber) {
 
-        if (schema instanceof Attribute) {
-            AttributeTransfer attrExportDTO = new AttributeTransfer((Attribute) schema, schemaElementRepository.getParentIdForAttribute(schema.getId()));
-            schema = attrExportDTO;
+        SchemaElement schema;
+
+        switch (action) {
+            case ADD -> {
+                schema = erdEngine.add(parsedDTO);
+
+                if (schema instanceof Attribute){
+                    AttributeTransfer wrapAttr = new AttributeTransfer((Attribute) schema, schemaElementRepository.getParentIdForAttribute(schema.getId()));
+                    schema = wrapAttr;
+                }
+
+                SchemaExportDTO schemaDTO = schemaDTOConverter.convert(schema, Action.ADD);
+                etoRTransformer.transform(schemaDTO);
+            }
+            case UPDATE -> {
+
+
+            }
+            case DELETE -> {
+                schema = erdEngine.delete(lineNumber);
+
+                if (schema instanceof Attribute){
+                    AttributeTransfer wrapAttr = new AttributeTransfer((Attribute) schema, null);
+                    schema = wrapAttr;
+                }
+                SchemaExportDTO schemaDTO = schemaDTOConverter.convert(schema, Action.DELETE);
+
+                etoRTransformer.transform(schemaDTO);
+            }
+            default -> {throw new IllegalStateException("Unexpected action : " + action);}
         }
-        SchemaExportDTO schemaDTO = schemaDTOConverter.convert(schema, parsedDTO.getAction());
-        etoRTransformer.transform(schemaDTO);
     }
 
     public void addToQueue(ParsedDTO dto){

@@ -1,16 +1,24 @@
 package com.example.ERD_generator.parser;
 
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.classifier.Action;
+
+import java.text.ParseException;
 
 public class ParserExecutor {
-    private final Parser parser;
+    private Parser parser;
+
+    public ParserExecutor() {}
 
     public ParserExecutor(Parser parser) {
         this.parser = parser;
     }
 
-    public void execute(String input, Action action, int lineNum){
-        ParsedDTO parsedDTO = parser.parse(input, action, lineNum);
+    public ParsedDTO execute(String input, int lineNum) throws ParseException {
+        ParsedDTO parsedDTO = parser.parse(input, lineNum);
+        return parsedDTO;
+    }
+
+    public void setParser(Parser parser) {
+        this.parser = parser;
     }
 }

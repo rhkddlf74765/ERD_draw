@@ -23,4 +23,6 @@ public class CommandController {
     public void execute(@RequestBody UserRequestDTO requestDto){
         schemaApplicationService.processRequest(requestDto);
     }
+
+
 }

@@ -35,6 +35,32 @@ public class RelationalService {
         return new Column(columnName, id, type);
     }
 
+    public void deleteColumn(UUID colId){
+        UUID tableId = repo.getOwnerTableId(colId);
+        deleteColumnToTable(tableId, colId);
+    }
+
+    public void addColumnToTable(UUID tableId, Column column) {
+        Table table = repo.getTable(tableId);
+        // Repository의 Map.get()이 null을 반환할 경우 예외 발생
+        if (table == null) {
+            throw new IllegalArgumentException("table not found : " + tableId);
+        }
+        table.addColumn(column);
+        repo.addColumnToMap(column.getId(), tableId);
+    }
+
+    public void deleteColumnToTable(UUID tableId, UUID columnId) {
+        Table table = repo.getTable(tableId);
+        if (table == null) {throw new IllegalArgumentException("Table not found");}
+        if (table.getColumn(columnId).hasConstraint(ConstraintType.PRIMARY_KEY) && repo.isReferenced(table.getId())) {
+            throw new IllegalArgumentException("Column " + columnId + " is referenced by a primary key so cannot be deleted");
+        }
+
+        table.removeColumn(columnId);
+        repo.removeColumnToMap(columnId);
+    }
+
     public void relationshipMapping(List<UUID> dominantsId, UUID subordinateId, RelationMappingType type, boolean needNotNull) {
         // dominant에 해당되는 테이블이 가지는 모든 pk들을 가져와서 그것들을 가리키는 fk를 생성한 후
         // subordinate 테이블에 fk로 추가한다.
@@ -63,40 +89,23 @@ public class RelationalService {
         }
         fks.forEach(fk -> addColumnToTable(subordinateId, fk));
     }
-    public void removeRelationship(List<UUID> dominantsId, UUID subordinateId, RelationMappingType type) {
-        for (UUID dominantId : dominantsId) {
+    public void removeRelationship(List<UUID> parentIds, UUID fkTableId, RelationMappingType type) {
+        for (UUID parentId : parentIds) {
             // 1. 참조 맵에서 관계 해제
-            repo.removeReference(dominantId, subordinateId);
-            Table subordinateTable = repo.getTable(subordinateId);
-            // 2. fk인 컬럼 삭제
-            List<UUID> toRemoveIds = subordinateTable.getColumns().stream()
+            repo.removeReference(parentId, fkTableId);
+            Table fkTable = repo.getTable(fkTableId);
+            // 2. 테이블에서 fk인 컬럼 삭제
+            List<UUID> toRemoveColIds = fkTable.getColumns().stream()
                     .filter(col -> {
                         Constraint fkCon = col.getConstraint(ConstraintType.FOREIGN_KEY);
                         return fkCon instanceof ForeignKeyConstraint &&
-                                ((ForeignKeyConstraint) fkCon).getReferenceEntityId().equals(dominantId);
+                                ((ForeignKeyConstraint) fkCon).getReferenceEntityId().equals(parentId);
                     })
                     .map(Column::getId)
                     .toList();
-            toRemoveIds.forEach(subordinateTable::removeColumn);
-        }
-    }
 
-    public void addColumnToTable(UUID tableId, Column column) {
-        Table table = repo.getTable(tableId);
-        // Repository의 Map.get()이 null을 반환할 경우 예외 발생
-        if (table == null) {
-            throw new IllegalArgumentException("table not found : " + tableId);
+            toRemoveColIds.forEach(colId -> deleteColumnToTable(colId, fkTableId));
         }
-        table.addColumn(column);
-    }
-
-    public void deleteColumnToTable(UUID tableId, UUID columnId) {
-        Table table = repo.getTable(tableId);
-        if (table == null) {throw new IllegalArgumentException("Table not found");}
-        if (table.getColumn(columnId).hasConstraint(ConstraintType.PRIMARY_KEY) && repo.isReferenced(table.getId())) {
-            throw new IllegalArgumentException("Column " + columnId + " is referenced by a primary key so cannot be deleted");
-        }
-        table.removeColumn(columnId);
     }
 
     public void addConstraintToColumn(Constraint constraint, Column column) {

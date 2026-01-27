@@ -7,8 +7,7 @@ import java.util.Map;
 
 public class SimpleLexer implements Lexer {
 
-    
-    private final List<Token> tokens;
+    private List<Token> tokens;
     private int index = 0;
 
     private static final Map<String, TokenType> KEYWORDS = Map.ofEntries(
@@ -45,11 +44,10 @@ public class SimpleLexer implements Lexer {
             Map.entry("false", TokenType.FALSE)
     );
 
-    public SimpleLexer(String input) throws ParseException {
-        this.tokens = tokenize(input);
-    }
+    public SimpleLexer()  {}
 
-    private List<Token> tokenize(String input) throws ParseException {
+    @Override
+    public List<Token> tokenize(String input) throws ParseException {
         List<Token> tokens = new ArrayList<>();
         int i = 0;
         int length = input.length();
@@ -143,6 +141,7 @@ public class SimpleLexer implements Lexer {
         }
 
         tokens.add(new Token(TokenType.EOF, ""));
+        this.tokens = tokens;
         return tokens;
     }
 

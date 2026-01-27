@@ -8,7 +8,7 @@ public class SqlParser implements Parser {
 
 
     @Override
-    public ParsedDTO parse(String input, Action action, int lineNum) {
+    public ParsedDTO parse(String input, int lineNum) {
         return null;
     }
 }

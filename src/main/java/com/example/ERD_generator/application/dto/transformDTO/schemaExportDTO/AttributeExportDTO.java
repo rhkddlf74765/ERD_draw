@@ -11,14 +11,14 @@ import java.util.UUID;
 public class AttributeExportDTO extends SchemaExportDTO {
     private String name;
     private AttributeType type;
-    private UUID entityId;
+    private UUID parentId;
     private List<ConstraintExportDTO> constraints = new ArrayList<>();
 
-    public AttributeExportDTO(Action action, UUID id, String name, AttributeType type, UUID entityId) {
+    public AttributeExportDTO(Action action, UUID id, String name, AttributeType type, UUID parentId) {
         super(action, id);
         this.name = name;
         this.type = type;
-        this.entityId = entityId;
+        this.parentId = parentId;
     }
     public void addConstraint(ConstraintExportDTO constraint) {
         if (constraints == null) {
@@ -42,8 +42,8 @@ public class AttributeExportDTO extends SchemaExportDTO {
         return type;
     }
 
-    public UUID getEntityId() {
-        return entityId;
+    public UUID getParentId() {
+        return parentId;
     }
 
     public List<ConstraintExportDTO> getConstraints() {

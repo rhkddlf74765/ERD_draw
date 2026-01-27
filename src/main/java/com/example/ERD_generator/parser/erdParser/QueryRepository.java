@@ -3,7 +3,6 @@ package com.example.ERD_generator.parser.erdParser;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.ParsedDTO.ParsedEntityDTO;
 import com.example.ERD_generator.application.dto.classifier.EntryType;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -28,9 +27,10 @@ public class QueryRepository {
     }
 
     public int getEntityLineNum(String entityName){
-        for (ParsedDTO dto : history){
+        for (int i = 0; i < history.size(); i++){
+            ParsedDTO dto = history.get(i);
             if (dto instanceof ParsedEntityDTO && ((ParsedEntityDTO) dto).getName().equals(entityName)){
-                return dto.getLineNum();
+                return i;
             }
         }
         throw new IllegalArgumentException("Entity not declared");
@@ -43,26 +43,25 @@ public class QueryRepository {
     // Attribute를 파싱할 때 사용.
     // 역순환 하면서 가장 최근에 생성된 Entity를 찾음
     // 역순환 과정에서 Relationship을 만나면, 사용자 입력 순서에 어긋났으므로 오류를 발생시킴
-    public ParsedEntityDTO getActiveParentEntity() {
-        List<ParsedDTO> all = getAll();
-        if (all.isEmpty()) return null;
+    public int getActiveParentLineNum() {
+        if (history.isEmpty()) return -1;
 
         // 리스트를 끝에서부터 역순으로 탐색
-        for (int i = all.size() - 1; i >= 0; i--) {
-            ParsedDTO dto = all.get(i);
+        for (int i = history.size() - 1; i >= 0; i--) {
+            ParsedDTO dto = history.get(i);
 
             // 1. 엔티티를 찾으면 즉시 반환
             if (dto.getEntryType() == EntryType.ENTITY) {
-                return (ParsedEntityDTO) dto;
+                return i;
             }
 
             // 2. [중요] 관계(RELATION)를 만나면 엔티티 컨텍스트가 끊긴 것이므로 탐색 종료
             if (dto.getEntryType() == EntryType.RELATIONSHIP) {
-                return null;
+                return -1;
             }
 
             // ATTRIBUTE 타입은 부모를 찾는 과정에서 무시하고 계속 위로 올라감
         }
-        return null;
+        return -1;
     }
 }
