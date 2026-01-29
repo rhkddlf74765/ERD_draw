@@ -1,9 +1,9 @@
 package com.example.ERD_generator.parser.erdParser;
 
-import com.example.ERD_generator.application.dto.ParsedDTO.*;
-import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
-import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedDefaultConstraintDTO;
-import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedFlagConstraintDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedDefaultConstraintDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedFlagConstraintDTO;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.ConstraintType;
@@ -64,7 +64,7 @@ public class SingleLineParser implements Parser {
     private ParsedAttributeDTO parseAttribute() throws ParseException {
         // get Entity
         int parentLineNum = repository.getActiveParentLineNum();
-        if (parentLineNum < 0) throw new ParseException("속성이 들어갈 엔티티를 찾을 수 없음",0);
+        if (parentLineNum < 0) throw new ParseException("속성이 들어갈 엔트리를 찾을 수 없음",0);
 
         // Set Name
         String attrName = consume(TokenType.IDENTIFIER).getLexeme();

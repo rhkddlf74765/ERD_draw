@@ -1,4 +1,4 @@
-package com.example.ERD_generator.application.dto.ParsedDTO;
+package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 public abstract class ParsedDTOBuilder<T extends ParsedDTOBuilder<T>>{
     protected int lineNum;

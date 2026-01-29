@@ -1,5 +1,5 @@
 import com.example.ERD_generator.application.Transformer.EtoRTransformer;
-import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.AttributeExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.EntityExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.ParticipantExportDTO;

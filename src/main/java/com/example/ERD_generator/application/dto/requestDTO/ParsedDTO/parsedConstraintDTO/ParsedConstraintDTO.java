@@ -1,4 +1,4 @@
-package com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO;
+package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO;
 
 import com.example.ERD_generator.common.type.ConstraintType;
 

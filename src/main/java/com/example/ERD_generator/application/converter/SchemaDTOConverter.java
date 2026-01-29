@@ -7,7 +7,7 @@ import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
-import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.*;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTOFactory;

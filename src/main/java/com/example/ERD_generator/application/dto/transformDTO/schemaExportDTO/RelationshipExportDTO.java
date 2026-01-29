@@ -1,7 +1,7 @@
 package com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 
 import java.util.List;
 import java.util.UUID;

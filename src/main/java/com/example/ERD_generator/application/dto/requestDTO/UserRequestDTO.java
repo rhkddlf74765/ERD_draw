@@ -1,9 +1,9 @@
-package com.example.ERD_generator.application.dto;
+package com.example.ERD_generator.application.dto.requestDTO;
 
-import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.classifier.Action;
-import com.example.ERD_generator.application.dto.classifier.DisplayMode;
-import com.example.ERD_generator.application.dto.classifier.ExecutionPolicy;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
 
 public class UserRequestDTO {
     private DisplayMode displayMode;

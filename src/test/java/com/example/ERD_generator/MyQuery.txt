@@ -1,0 +1,54 @@
+Entity User
+id BIGINT PK
+username VARCHAR UNIQUE NOT NULL
+email VARCHAR UNIQUE NOT NULL
+password_hash VARCHAR NOT NULL
+created_at TIMESTAMP NOT NULL
+is_active BOOLEAN NOT NULL DEFAULT true
+
+Entity Workspace
+workspace_id BIGINT PK
+name VARCHAR NOT NULL
+description VARCHAR
+current_script VARCHAR NOT NULL DEFAULT ''
+version INT NOT NULL DEFAULT 0
+created_at TIMESTAMP NOT NULL
+updated_at TIMESTAMP
+
+Entity WorkspaceMember
+member_id BIGINT PK
+role VARCHAR NOT NULL DEFAULT 'EDITOR'
+joined_at TIMESTAMP NOT NULL
+is_active BOOLEAN NOT NULL DEFAULT true
+
+Entity CommandLine
+line_id BIGINT PK
+line_no INT NOT NULL
+content VARCHAR NOT NULL
+is_deleted BOOLEAN NOT NULL DEFAULT false
+created_at TIMESTAMP NOT NULL
+
+Entity Snapshot
+snapshot_id BIGINT PK
+base_version INT NOT NULL
+schema_json VARCHAR NOT NULL
+relational_json VARCHAR NOT NULL
+created_at TIMESTAMP NOT NULL
+
+Entity ApplyRun
+run_id BIGINT PK
+base_version INT NOT NULL
+new_version INT
+status VARCHAR NOT NULL
+error_message VARCHAR
+started_at TIMESTAMP NOT NULL
+finished_at TIMESTAMP
+duration_ms BIGINT
+
+Relation OwnsWorkspace [User One Partial] -> [Workspace Many Total]
+Relation HasMember [Workspace One Partial] -> [WorkspaceMember Many Total]
+Relation IsMember [User One Partial] -> [WorkspaceMember Many Total]
+
+Relation HasCommandLine [Workspace One Partial] -> [CommandLine Many Total]
+Relation HasSnapshot [Workspace One Partial] -> [Snapshot Many Total]
+Relation HasApplyRun [Workspace One Partial] -> [ApplyRun Many Total]

@@ -1,7 +1,6 @@
 package com.example.ERD_generator.parser.sqlParser;
 
-import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.parser.Parser;
 
 public class SqlParser implements Parser {

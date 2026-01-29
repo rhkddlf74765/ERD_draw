@@ -1,10 +1,12 @@
 package com.example.ERD_generator.applicationLayer;
 
-import com.example.ERD_generator.application.dto.UserRequestDTO;
-import com.example.ERD_generator.application.dto.classifier.ExecutionPolicy;
+import com.example.ERD_generator.application.dto.requestDTO.UserRequestDTO;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
+import com.example.ERD_generator.application.dto.responseDTO.SqlResponseDTO;
+import com.example.ERD_generator.sqlService.SqlDialect;
+import com.example.ERD_generator.sqlService.SqlDialectFactory;
+import com.example.ERD_generator.sqlService.SqlDialectType;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 @Component
 public class SchemaApplicationService {
@@ -25,4 +27,5 @@ public class SchemaApplicationService {
         schemaManager.executeInternalLogic(userRequestDTO.getParsedDTO(), userRequestDTO.getAction(), userRequestDTO.getLineNumber());
 //        visualizer.visualize(userRequestDTO.getDisplayMode());
     }
+
 }

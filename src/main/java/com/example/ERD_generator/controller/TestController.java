@@ -1,6 +1,6 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.application.dto.UserRequestDTO;
+import com.example.ERD_generator.application.dto.requestDTO.UserRequestDTO;
 import com.example.ERD_generator.applicationLayer.SchemaApplicationService;
 import org.springframework.stereotype.Component;
 

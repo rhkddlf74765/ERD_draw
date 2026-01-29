@@ -83,15 +83,21 @@ public class SchemaService {
     // ATTRIBUTE MANAGEMENT
     // ===========================
 
-    public UUID createAttribute(UUID entityId, String name, AttributeType type, List<Constraint> constraints){
+    public UUID createAttribute(UUID parentId, String name, AttributeType type, List<Constraint> constraints){
         Attribute attr = new Attribute(name, type, constraints);
-        EntityType entity = em.getEntity(entityId);
+        SchemaElement parent = repo.getById(parentId);
 
-        if (entity == null) throw new IllegalArgumentException("Entity not found");
+        if (parent == null) throw new IllegalArgumentException("ParentEntry not found");
 
-        entity.addAttribute(attr);
+        if (parent instanceof EntityType){
+            ((EntityType) parent).addAttribute(attr);
+        }
+        else {
+            ((RelationshipType) parent).addAttribute(attr);
+        }
+
         repo.save(attr);
-        repo.saveAttributeCache(attr.getId(), entityId);
+        repo.saveAttributeCache(attr.getId(), parentId);
         return attr.getId();
     }
 
@@ -107,15 +113,20 @@ public class SchemaService {
     }
 
     public void deleteAttribute(UUID attrId){
-        UUID entityId = repo.getParentIdForAttribute(attrId);
+        UUID parentId = repo.getParentIdForAttribute(attrId);
+        SchemaElement parent = repo.getById(parentId);
 
-        EntityType entity = em.getEntity(entityId);
+        if (parent == null) throw new IllegalArgumentException("ParentEntry not found");
 
-        Attribute attr = entity.getAttribute(attrId);
+        if (parent instanceof EntityType){
+            Attribute attr = ((EntityType) parent).getAttribute(attrId);
+            em.deleteAttribute(parentId, attr);
+        }
+        else {
+            ((RelationshipType) parent).deleteAttribute(attrId);
+        }
 
-        em.deleteAttribute(entityId, attr);
         repo.delete(attrId);
-
         repo.deleteAttributeCache(attrId);
     }
 

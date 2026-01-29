@@ -1,6 +1,6 @@
 package com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO;
 
-import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
 

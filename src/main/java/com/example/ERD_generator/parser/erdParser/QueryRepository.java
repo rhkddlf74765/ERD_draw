@@ -1,8 +1,8 @@
 package com.example.ERD_generator.parser.erdParser;
 
-import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.ParsedDTO.ParsedEntityDTO;
-import com.example.ERD_generator.application.dto.classifier.EntryType;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ public class QueryRepository {
     }
 
     // Attribute를 파싱할 때 사용.
-    // 역순환 하면서 가장 최근에 생성된 Entity를 찾음
+    // 역순환 하면서 가장 최근에 생성된 Entity/Relationship을 찾음
     // 역순환 과정에서 Relationship을 만나면, 사용자 입력 순서에 어긋났으므로 오류를 발생시킴
     public int getActiveParentLineNum() {
         if (history.isEmpty()) return -1;
@@ -50,16 +50,10 @@ public class QueryRepository {
         for (int i = history.size() - 1; i >= 0; i--) {
             ParsedDTO dto = history.get(i);
 
-            // 1. 엔티티를 찾으면 즉시 반환
-            if (dto.getEntryType() == EntryType.ENTITY) {
+            // 1. 엔티티/관계를 찾으면 즉시 반환
+            if (dto.getEntryType() == EntryType.ENTITY || dto.getEntryType() == EntryType.RELATIONSHIP) {
                 return i;
             }
-
-            // 2. [중요] 관계(RELATION)를 만나면 엔티티 컨텍스트가 끊긴 것이므로 탐색 종료
-            if (dto.getEntryType() == EntryType.RELATIONSHIP) {
-                return -1;
-            }
-
             // ATTRIBUTE 타입은 부모를 찾는 과정에서 무시하고 계속 위로 올라감
         }
         return -1;

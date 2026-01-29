@@ -1,4 +1,4 @@
-//import com.example.ERD_generator.application.dto.ParsedDTO.*;
+//import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 //import com.example.ERD_generator.application.dto.classifier.Action;
 //import com.example.ERD_generator.common.type.AttributeType;
 //import com.example.ERD_generator.common.type.Cardinality;

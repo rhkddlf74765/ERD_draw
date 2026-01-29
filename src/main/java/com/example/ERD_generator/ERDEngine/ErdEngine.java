@@ -8,9 +8,8 @@ import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Service.SchemaService;
-import com.example.ERD_generator.application.converter.SchemaDTOConverter;
-import com.example.ERD_generator.application.dto.ParsedDTO.*;
-import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import org.springframework.stereotype.Component;
 
 

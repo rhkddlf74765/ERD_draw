@@ -1,10 +1,9 @@
-package com.example.ERD_generator.application.dto.ParsedDTO;
+package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
-import com.example.ERD_generator.application.dto.classifier.EntryType;
-import com.example.ERD_generator.application.dto.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.common.type.AttributeType;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class ParsedAttributeDTO implements ParsedDTO {

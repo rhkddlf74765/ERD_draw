@@ -2,13 +2,14 @@ package com.example.ERD_generator.applicationLayer;
 
 import com.example.ERD_generator.ERDEngine.Domain.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.AttributeTransfer;
+import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.ErdEngine;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.EtoRTransformer;
 import com.example.ERD_generator.application.converter.SchemaDTOConverter;
-import com.example.ERD_generator.application.dto.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.classifier.Action;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.SchemaExportDTO;
 import org.springframework.stereotype.Service;
 
@@ -38,7 +39,14 @@ public class SchemaManager {
                 schema = erdEngine.add(parsedDTO);
 
                 if (schema instanceof Attribute){
-                    AttributeTransfer wrapAttr = new AttributeTransfer((Attribute) schema, schemaElementRepository.getParentIdForAttribute(schema.getId()));
+                    UUID parentId = schemaElementRepository.getParentIdForAttribute(schema.getId());
+                    SchemaElement parent = schemaElementRepository.getById(parentId);
+                    if (parent instanceof RelationshipType){
+                        if (!((RelationshipType) parent).getMappingType().isNeedsJuctionTable()){
+                            parentId = ((RelationshipType) parent).getSubordinate().getEntity().getId();
+                        }
+                    }
+                    AttributeTransfer wrapAttr = new AttributeTransfer((Attribute) schema, parentId);
                     schema = wrapAttr;
                 }
 
@@ -53,6 +61,7 @@ public class SchemaManager {
                 schema = erdEngine.delete(lineNumber);
 
                 if (schema instanceof Attribute){
+
                     AttributeTransfer wrapAttr = new AttributeTransfer((Attribute) schema, null);
                     schema = wrapAttr;
                 }
