@@ -1,9 +1,11 @@
 package com.example.ERD_generator.parser;
 
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import org.springframework.stereotype.Component;
 
 import java.text.ParseException;
 
+@Component
 public class ParserExecutor {
     private Parser parser;
 

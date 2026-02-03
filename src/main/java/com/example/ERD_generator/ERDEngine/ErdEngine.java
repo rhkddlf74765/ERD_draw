@@ -79,11 +79,6 @@ public class ErdEngine {
         return prevEntry;
     }
 
-//    public UUID update(int lineNum, ParsedDTO dto){
-//        // 해당 라인의 객체 삭제 및 관련된 모든 객체 삭제
-//
-//    }
-
     private UUID addEntity(ParsedEntityDTO dto){
         return service.createEntity(dto.getName());
     }

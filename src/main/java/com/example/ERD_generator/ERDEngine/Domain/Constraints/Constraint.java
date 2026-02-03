@@ -5,7 +5,7 @@ import com.example.ERD_generator.common.type.ConstraintType;
 import java.util.List;
 
 public abstract class Constraint {
-    private ConstraintType type;
+    private final ConstraintType type;
 
     protected Constraint(ConstraintType type) {
         this.type = type;
@@ -15,5 +15,4 @@ public abstract class Constraint {
         return type;
     }
     public abstract List<String> getValue();
-    public void setType(ConstraintType type) {this.type = type;}
 }

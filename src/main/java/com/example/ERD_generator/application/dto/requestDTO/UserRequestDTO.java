@@ -8,16 +8,14 @@ import com.example.ERD_generator.application.dto.requestDTO.classifier.Execution
 public class UserRequestDTO {
     private DisplayMode displayMode;
     private ExecutionPolicy executionPolicy;
-    private ParsedDTO parsedDTO;
-    private Action action;
-    private int lineNumber;
+    private String content;
 
-    public UserRequestDTO(ParsedDTO parsedDTO , DisplayMode displayMode , ExecutionPolicy executionPolicy, Action action, int lineNumber) {
-        this.parsedDTO = parsedDTO;
+    public UserRequestDTO(){}
+
+    public UserRequestDTO(DisplayMode displayMode , ExecutionPolicy executionPolicy, String content) {
         this.displayMode = displayMode;
         this.executionPolicy = executionPolicy;
-        this.action = action;
-        this.lineNumber = lineNumber;
+        this.content = content;
     }
 
     public DisplayMode getDisplayMode() {
@@ -36,27 +34,11 @@ public class UserRequestDTO {
         this.executionPolicy = executionPolicy;
     }
 
-    public ParsedDTO getParsedDTO() {
-        return parsedDTO;
+    public String getContent() {
+        return content;
     }
 
-    public void setParsedDTO(ParsedDTO parsedDTO) {
-        this.parsedDTO = parsedDTO;
-    }
-
-    public Action getAction() {
-        return action;
-    }
-
-    public void setAction(Action action) {
-        this.action = action;
-    }
-
-    public int getLineNumber() {
-        return lineNumber;
-    }
-
-    public void setLineNumber(int lineNumber) {
-        this.lineNumber = lineNumber;
+    public void setContent(String content) {
+        this.content = content;
     }
 }

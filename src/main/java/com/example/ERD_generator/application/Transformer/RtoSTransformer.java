@@ -21,27 +21,7 @@ public class RtoSTransformer implements Transformer<RelationalRepository, String
         this.dialect = dialect;
     }
 
-//    @Override
-//    public String transform(RelationalRepository source) {
-//        StringBuilder sb = new StringBuilder();
-//        List<Table> tables = relationalRepository.getTables();
-//
-//        List<Table> sortedTables = sortTablesByDependency(tables);
-//
-//        for (Table table : sortedTables) {
-//            sb.append(generateTableSql(table)).append("\n\n");
-//        }
-//
-//        return sb.toString();
-//    }
-//
-//    private String generateTableSql(Table table){
-//
-//        return
-//    }
-//    private List<Table> sortTablesByDependency(List<Table> tables) {
-//        return null;
-//    }
+
 @Override
 public String transform(RelationalRepository relationalRepository) {
     Objects.requireNonNull(relationalRepository);
