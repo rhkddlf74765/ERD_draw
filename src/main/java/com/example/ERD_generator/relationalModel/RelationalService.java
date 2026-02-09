@@ -16,6 +16,7 @@ import java.util.UUID;
 @Service
 public class RelationalService {
     private final RelationalRepository repo;
+    private static int iterCount = 0;
 
     public RelationalService(RelationalRepository repo) {
         this.repo = repo;
@@ -126,6 +127,8 @@ public class RelationalService {
         // 외래키 컬럼 객체 생성 및 반환
         Table dominantTable = repo.getTable(tableId);
         Column dominantPK = dominantTable.getColumn(dominantPKId);
+
+        int iterCount = 0;
         String fkName = fkNameCreator(dominantTable, dominantPK);
 
         Column fk = new Column(fkName, UUID.randomUUID(), dominantPK.getType());
@@ -144,7 +147,13 @@ public class RelationalService {
     }
 
     public String fkNameCreator(Table dominantTable, Column dominantPK) {
-        return dominantTable.getTableName().substring(0, 1).toUpperCase() + dominantPK.getName();
+        String result = dominantTable.getTableName().substring(0, 1).toUpperCase();
+        for (int i = 0; i < iterCount; i++) {
+            result += dominantTable.getTableName().substring(0, 1).toUpperCase();
+        }
+        System.out.println(iterCount);
+        iterCount++;
+        return result + dominantPK.getName();
     }
 
     public Table getTableByName(String name){

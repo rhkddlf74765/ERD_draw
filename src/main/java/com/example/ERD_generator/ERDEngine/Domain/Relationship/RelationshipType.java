@@ -4,13 +4,21 @@ import com.example.ERD_generator.ERDEngine.Domain.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
+import jakarta.persistence.*;
 
 import java.util.*;
 
+@Entity
+@Table(name = "relation_element")
+@PrimaryKeyJoinColumn(name = "id")
 public class RelationshipType extends SchemaElement {
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mapping_type")
     private RelationMappingType mappingType;
 
+    // 관계에 참여하는 엔티티들
+    @OneToMany(mappedBy = "relationship", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RelationshipParticipant> dominants = new ArrayList<>();
     private RelationshipParticipant subordinate;
 

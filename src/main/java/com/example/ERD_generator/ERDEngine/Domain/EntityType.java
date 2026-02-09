@@ -1,69 +1,52 @@
 package com.example.ERD_generator.ERDEngine.Domain;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
+import jakarta.persistence.*;
 
 import java.util.*;
 
+@Entity
+@Table(name = "entity_element")
+@PrimaryKeyJoinColumn(name = "id")
 public class EntityType extends SchemaElement {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    // 1 : N 관계 매핑. Attribute가 삭제되면 DB에서도 삭제되도록 orphanRemoval 설정
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "owner_id")
     private final List<Attribute> attributes = new ArrayList<>();
-    private final List<Attribute> primaryKeyCache = new ArrayList<>();
 
-    private Set<RelationshipType> relationships = new HashSet<>();
+    public EntityType() {}
 
-    public EntityType(String name) {
-        super(name);
+    public EntityType(String name, Long userId) {
+        super(name, EntryType.ENTITY, userId);
     }
 
-    public void addAttribute(Attribute attr){
+    public void addAttribute(Attribute newAttr){
 
         // check if attribute is already in Entity
-        if (isNameDuplicate(attr.getName())){
+        if (isNameDuplicate(newAttr.getName())){
             throw new IllegalArgumentException("Duplicate attribute name");
         }
 
-        // check if it is PK
-        if (attr.hasConstraint(ConstraintType.PRIMARY_KEY)){
-            if (primaryKeyCache.contains(attr)){
-                throw new IllegalArgumentException("Primary key already exists");
-            }
-            primaryKeyCache.add(attr);
+        attributes.add(newAttr);
+    }
+
+    public void deleteAttribute(Attribute oldAttr){
+
+        if (oldAttr == null){
+            throw new IllegalArgumentException("attribute cannot be null");
         }
 
-        attributes.add(attr);
+        attributes.remove(oldAttr);
     }
 
-    public void deleteAttribute(UUID attrId){
-        Attribute attr = getAttribute(attrId);
-        if (attr == null) {
-            throw new IllegalArgumentException("attribute not found");
-        }
-
-        if (primaryKeyCache.contains(attr)) {
-            primaryKeyCache.remove(attr);
-        }
-
-        attributes.remove(attr);
-    }
-
-    public void addPkInCache(Attribute attr){
-        if (primaryKeyCache.contains(attr)) throw new IllegalArgumentException("Primary key already exists");
-        primaryKeyCache.add(attr);
-    }
-
-    public void deletePkInCache(Attribute attr){
-        primaryKeyCache.remove(attr);
-    }
-
-    public Attribute getAttribute(UUID attrId){
-        for (int i = 0; i < attributes.size(); i++){
-            Attribute attr = attributes.get(i);
-            if (attr.getId().equals(attrId))
-                return attr;
-        }
-        return null;
-    }
 
     private boolean isNameDuplicate(String attrName){
         for (int i = 0; i < attributes.size(); i++){
@@ -75,34 +58,16 @@ public class EntityType extends SchemaElement {
         return false;
     }
 
-    public void addRelationship(RelationshipType rel){
-        relationships.add(rel);
-    }
-
-    public void deleteRelationship(RelationshipType rel){
-        relationships.remove(rel);
-    }
-
-    public void deleteAllRelationships(){
-        relationships.clear();
-    }
-
-    public Set<RelationshipType> getRelationships(){
-        return relationships;
-    }
 
     public List<Attribute> getAttributes() {
         return attributes;
     }
 
-    public List<Attribute> getPrimaryKeyCache() {return primaryKeyCache;}
-
-    public boolean hasPrimaryKey() {return !primaryKeyCache.isEmpty();}
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("EntityType [name=" + name + ", attributes=" + attributes + ", relationships=" + relationships + "]");
-        return sb.toString();
+        return "EntityType{" +
+                "id=" + id +
+                ", attributes=" + attributes +
+                '}';
     }
-
 }

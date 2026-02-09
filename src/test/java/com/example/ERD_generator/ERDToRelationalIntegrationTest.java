@@ -4,12 +4,13 @@ import com.example.ERD_generator.application.Transformer.RtoSTransformer;
 import com.example.ERD_generator.application.dto.requestDTO.UserRequestDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
-import com.example.ERD_generator.applicationLayer.SchemaApplicationService;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
+import com.example.ERD_generator.applicationLayer.SchemaManager;
 import com.example.ERD_generator.applicationLayer.SqlApplicationService;
 import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.controller.SchemaCommandController;
 import com.example.ERD_generator.parser.ParserExecutor;
 import com.example.ERD_generator.parser.SimpleLexer;
 import com.example.ERD_generator.parser.erdParser.QueryRepository;
@@ -39,17 +40,18 @@ class ERDToRelationalIntegrationTest {
 
     // 1. 스프링 컨테이너가 관리하는 싱글톤 빈들 주입
     private ParserExecutor parserExecutor;
-    @Autowired private SchemaApplicationService schemaApplicationService;
+    @Autowired private SchemaManager schemaManager;
     @Autowired private RelationalRepository relationalRepository;
     @Autowired private SchemaElementRepository erdRepository;
     private final QueryRepository queryRepository = new QueryRepository(); // Parser 생성 시 전달할 빈
     @Autowired private SqlApplicationService sqlApplicationService;
+    @Autowired private SchemaCommandController controller;
 
     @Test
     @DisplayName("30개 사용자 쿼리 전체 파이프라인 통합 테스트")
     void testFullExecutionFlow() throws Exception {
 
-        String filePath = "src/test/java/com/example/ERD_generator/MyQuery.txt";
+        String filePath = "src/test/java/MyQuery2.txt";
 
         List<String> userQueries = Files.readAllLines(Path.of(filePath)).stream()
                         .map(String::trim)
@@ -62,8 +64,12 @@ class ERDToRelationalIntegrationTest {
         long start = System.nanoTime();
 
         for (int i = 0; i < userQueries.size(); i++) {
+
+
             String query = userQueries.get(i);
             int currentLine = i;
+
+            UserRequestDTO userRequestDTO = new UserRequestDTO(DisplayMode.DUAL_MODEL, ExecutionPolicy.IMMEDIATE, query);
 
             // @Autowired로 받은 repository와 수동 생성한 lexer를 조합
             SingleLineParser parser = new SingleLineParser(queryRepository, new SimpleLexer());
@@ -75,15 +81,14 @@ class ERDToRelationalIntegrationTest {
                 System.out.println("error line = " + currentLine+" and query = " + query);
             }
 
-            UserRequestDTO dto = new UserRequestDTO(parsed, DisplayMode.DUAL_MODEL, ExecutionPolicy.IMMEDIATE, Action.ADD, currentLine);
-            schemaApplicationService.processRequest(dto);
+            controller.saveLine("11", currentLine, userRequestDTO);
 
         }
         long end = System.nanoTime();
         // 3. 측정 종료 및 결과 출력 (1,000,000으로 나누어 ms로 변환)
         System.out.printf("순수 로직 실행 시간: %.2f ms\n", (end - start) / 1_000_000.0);
         // [Step 5] 최종 결과 리포트 출력
-//        printFinalStatusReport();
+        printFinalStatusReport();
 //        writFinalStatusReport("src/test/java/com/example/ERD_generator/QueryOutput.txt");
 
         RtoSTransformer rtoSTransformer = new RtoSTransformer(new MysqlDialect());

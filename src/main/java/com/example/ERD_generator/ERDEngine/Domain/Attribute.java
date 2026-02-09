@@ -1,21 +1,36 @@
 package com.example.ERD_generator.ERDEngine.Domain;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
+import jakarta.persistence.*;
 
 import java.util.List;
 
+@Entity
+@Table(name = "attribute_element")
 public class Attribute extends SchemaElement{
 
+    @Id
+    @Column(name = "id")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "data_type", nullable = false)
     private AttributeType type;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "attribute_id")
     private List<Constraint> constraints;
 
-    public Attribute(String name, AttributeType type, List<Constraint> constraints) {
-        super(name);
+    public Attribute() {}
+
+    public Attribute(String name, Long userId, AttributeType type) {
+        super(name, EntryType.ATTRIBUTE, userId);
         this.name = name;
         this.type = type;
-        this.constraints = constraints;
     }
 
 
@@ -53,14 +68,6 @@ public class Attribute extends SchemaElement{
             }
         }
         return false;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public AttributeType getType() {

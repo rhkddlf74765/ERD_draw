@@ -1,18 +1,37 @@
 package com.example.ERD_generator.ERDEngine.Domain;
 
-import java.util.UUID;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import jakarta.persistence.*;
 
+@Entity
+@Table(name="schema_element")
+@Inheritance(strategy = InheritanceType.JOINED)
 public abstract class SchemaElement {
 
-    protected final UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    protected Long id;
+
+    @Column(name="name", nullable = false)
     protected String name;
 
-    public SchemaElement(String name) {
-        this.id = UUID.randomUUID();
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entry_type", insertable = false, updatable = false, nullable = false)
+    protected EntryType entryType;
+
+    @Column(name = "user_id", nullable = false)
+    protected Long userId;
+
+    public SchemaElement() {}
+
+    public SchemaElement(String name, EntryType entryType, Long userId)
+    {
         this.name = name;
+        this.entryType = entryType;
+        this.userId = userId;
     }
 
-    public UUID getId() {
+    public Long getId() {
         return id;
     }
 
@@ -22,5 +41,25 @@ public abstract class SchemaElement {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public EntryType getEntryType() {
+        return entryType;
+    }
+
+    public void setEntryType(EntryType entryType) {
+        this.entryType = entryType;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 }

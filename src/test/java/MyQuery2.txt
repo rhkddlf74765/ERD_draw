@@ -1,4 +1,4 @@
-Entity user
+Entity users
 id BIGINT PK
 username VARCHAR UNIQUE NOT NULL
 email VARCHAR UNIQUE NOT NULL
@@ -6,17 +6,43 @@ password_hash VARCHAR NOT NULL
 created_at TIMESTAMP NOT NULL
 is_active BOOLEAN NOT NULL DEFAULT true
 
-Entity workspace
-id BIGINT PK
+Entity schema_element
+id BIGINT PK NOT NULL
 name VARCHAR NOT NULL
-created_at TIMESTAMP NOT NULL
-updated_at TIMESTAMP
-
-Entity entities
-id
 type VARCHAR NOT NULL
-name VARCHAR NOT NULL
+
+Entity entity_element
+id BIGINT PK
+
+Entity relation_element
+id BIGINT PK
+mapping_type VARCHAR NOT NULL
+
+Entity relationship_participant
+id BIGINT PK
+cardinality VARCHAR NOT NULL
+participation VARCHAR NOT NULL
+role_type VARCHAR NOT NULL
 
 
+Entity attribute_element
+id BIGINT PK
+data_type VARCHAR NOT NULL
+is_primary BOOLEAN NOT NULL DEFAULT FALSE
 
-Relation [User One Partial] -> [Workspace Many Total]
+Entity attribute_constraint
+id BIGINT PK
+constraint_type VARCHAR NOT NULL
+constraint_value VARCHAR
+
+Relation owned_by [schema_element Many Total] -> [users One Partial]
+
+Relation is_a_entity [schema_element One Total] -> [entity_element One Total]
+Relation is_a_relation [schema_element One Total] -> [relation_element One Total]
+Relation is_a_attr [schema_element One Total] -> [attribute_element One Total]
+
+Relation has_attr [attribute_element Many Total] -> [schema_element One Partial]
+Relation has_con [attribute_constraint Many Total] -> [attribute_element One Partial]
+
+Relation defines_link [relationship_participant Many Total] -> [relation_element One Total]
+Relation involves [relationship_participant Many Total] -> [entity_element One Partial]

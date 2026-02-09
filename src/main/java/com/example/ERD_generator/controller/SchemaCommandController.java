@@ -4,7 +4,6 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.UserRequestDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
-import com.example.ERD_generator.applicationLayer.SchemaApplicationService;
 import com.example.ERD_generator.applicationLayer.SchemaManager;
 import com.example.ERD_generator.parser.ParserExecutor;
 import com.example.ERD_generator.parser.SimpleLexer;
@@ -20,10 +19,13 @@ public class SchemaCommandController {
 
     private ParserExecutor parserExecutor;
     private SchemaManager schemaManager;
+    // for test. it will be deleted later
+    private QueryRepository queryRepository;
 
-    public SchemaCommandController(ParserExecutor parserExecutor, SchemaManager schemaManager) {
+    public SchemaCommandController(ParserExecutor parserExecutor, SchemaManager schemaManager, QueryRepository queryRepository) {
         this.parserExecutor = parserExecutor;
         this.schemaManager = schemaManager;
+        this.queryRepository = queryRepository;
     }
 
     /*
@@ -42,7 +44,7 @@ public class SchemaCommandController {
             throw new IllegalArgumentException("content is blank");
         }
 
-        parserExecutor.setParser(new SingleLineParser(new QueryRepository(), new SimpleLexer()));
+        parserExecutor.setParser(new SingleLineParser(queryRepository, new SimpleLexer()));
         ParsedDTO parsedDTO = parserExecutor.execute(request.getContent(), lineNumber);
         schemaManager.handleSchemaCreation(parsedDTO, lineNumber);
     }
@@ -82,10 +84,10 @@ public class SchemaCommandController {
 
     }
 
-    @PostMapping("/draw")
-    public ResponseEntity<Response> drawAll(@PathVariable String userId, @RequestBody DrawDto dto) {
-        // 전체 렌더링 로직
-        return ResponseEntity.ok(result);
-    }
+//    @PostMapping("/draw")
+//    public ResponseEntity<Response> drawAll(@PathVariable String userId, @RequestBody DrawDto dto) {
+//        // 전체 렌더링 로직
+//        return ResponseEntity.ok(result);
+//    }
 
 }
