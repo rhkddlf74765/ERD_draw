@@ -12,11 +12,6 @@ import java.util.*;
 @PrimaryKeyJoinColumn(name = "id")
 public class EntityType extends SchemaElement {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Long id;
-
     // 1 : N 관계 매핑. Attribute가 삭제되면 DB에서도 삭제되도록 orphanRemoval 설정
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "owner_id")
@@ -36,6 +31,20 @@ public class EntityType extends SchemaElement {
         }
 
         attributes.add(newAttr);
+    }
+
+    public Attribute getAttribute(Long attrId){
+        return attributes.stream()
+                .filter(attr -> attr.getId().equals(attrId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Attribute not found in EntityType"));
+    }
+
+    public Attribute getAttributeByName(String name) {
+        return attributes.stream()
+                .filter(attr -> attr.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("해당 이름의 속성을 찾을 수 없습니다: " + name));
     }
 
     public void deleteAttribute(Attribute oldAttr){

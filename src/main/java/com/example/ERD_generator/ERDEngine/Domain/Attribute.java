@@ -12,11 +12,6 @@ import java.util.List;
 @Table(name = "attribute_element")
 public class Attribute extends SchemaElement{
 
-    @Id
-    @Column(name = "id")
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "data_type", nullable = false)
     private AttributeType type;

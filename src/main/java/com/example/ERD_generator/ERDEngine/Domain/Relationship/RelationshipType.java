@@ -2,11 +2,14 @@ package com.example.ERD_generator.ERDEngine.Domain.Relationship;
 
 import com.example.ERD_generator.ERDEngine.Domain.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
+import com.example.ERD_generator.common.type.RelationRoleType;
 import jakarta.persistence.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "relation_element")
@@ -19,60 +22,91 @@ public class RelationshipType extends SchemaElement {
 
     // 관계에 참여하는 엔티티들
     @OneToMany(mappedBy = "relationship", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<RelationshipParticipant> dominants = new ArrayList<>();
-    private RelationshipParticipant subordinate;
+    private List<RelationshipParticipant> participants;
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "owner_id")
     private List<Attribute> attributes = new ArrayList<>();
 
 
-    public RelationshipType(String name){
-        super(name);
+    public RelationshipType() {}
+
+    public RelationshipType(String name, Long userId){
+        super(name, EntryType.RELATIONSHIP, userId);
     }
 
     // update mapping type and verify dominant and subordinate
     public void updateMappingType(){
-        int totalParticipants = dominants.size() + (subordinate != null ? 1 : 0);
+
+
+        if (participants == null || participants.size() < 2){
+            throw new IllegalArgumentException("관계 생성을 위해서는 최소 2개의 참여자가 필요");
+        }
+
+        int totalParticipants = participants.size();
 
         // N-ary
         if (totalParticipants > 2){
             mappingType = RelationMappingType.N_ARY;
+            participants.forEach(p -> p.setRoleType(RelationRoleType.DOMINANT));
             return;
         }
 
-        if (totalParticipants == 2 && subordinate != null && !dominants.isEmpty()){
-            RelationshipParticipant dominant = dominants.get(0);
 
-            boolean isdominantMany = dominant.getCardinality() == Cardinality.MANY;
-            boolean issubordinateMany = subordinate.getCardinality() == Cardinality.MANY;
+        RelationshipParticipant p1 = participants.get(0);
+        RelationshipParticipant p2 = participants.get(1);
 
-            if (isdominantMany && issubordinateMany){
-                mappingType = RelationMappingType.MANY_TO_MANY;
+        boolean isP1Many = p1.getCardinality() == Cardinality.MANY;
+        boolean isP2Many = p2.getCardinality() == Cardinality.MANY;
+
+        if (isP1Many && isP2Many){
+            // N:M 관계
+            mappingType = RelationMappingType.MANY_TO_MANY;
+
+            // 두 참여자 모두 dominant를 가지도록 설정
+            p1.setRoleType(RelationRoleType.DOMINANT);
+            p2.setRoleType(RelationRoleType.DOMINANT);
+        }
+        else if (isP1Many || isP2Many){
+            // 1:N 관계
+            mappingType = RelationMappingType.ONE_TO_MANY;
+
+            // Many 쪽이 Subordinate(FK를 가짐)가 되도록 설정
+            if (isP1Many){
+                p1.setRoleType(RelationRoleType.SUBORDINATE);
+                p2.setRoleType(RelationRoleType.DOMINANT);
             }
-            else if (isdominantMany || issubordinateMany){
-                mappingType = RelationMappingType.ONE_TO_MANY;
-                if (isdominantMany){
-                    RelationshipParticipant temp = subordinate;
-                    subordinate = dominant;
-                    dominants.removeFirst();
-                    dominants.addFirst(temp);
+            else {
+                p1.setRoleType(RelationRoleType.DOMINANT);
+                p2.setRoleType(RelationRoleType.SUBORDINATE);
+            }
+        }
+        else {
+            // 1:1 관계
+            mappingType = RelationMappingType.ONE_TO_ONE;
+
+            // 참여 제약 조건(Total/Partial)에 따라 주인을 결정
+            if (!p1.getParticipation().equals(p2.getParticipation())){
+                if (p1.getParticipation().equals(Participation.TOTAL)){
+                    p1.setRoleType(RelationRoleType.SUBORDINATE);
+                    p2.setRoleType(RelationRoleType.DOMINANT);
+                }
+                else {
+                    p1.setRoleType(RelationRoleType.DOMINANT);
+                    p2.setRoleType(RelationRoleType.SUBORDINATE);
                 }
             }
             else {
-                mappingType = RelationMappingType.ONE_TO_ONE;
-                if (!dominant.getParticipation().equals(subordinate.getParticipation())){
-                    if (dominant.getParticipation().equals(Participation.TOTAL)){
-                        RelationshipParticipant temp = subordinate;
-                        subordinate = dominant;
-                        dominants.removeFirst();
-                        dominants.addFirst(temp);
-                    }
-                }
+                // 둘 다 같으면 기본적으로 첫 번째를 주인으로 설정
+                p1.setRoleType(RelationRoleType.DOMINANT);
+                p2.setRoleType(RelationRoleType.SUBORDINATE);
             }
-            return;
         }
-        throw new IllegalArgumentException("Can't update mapping type");
     }
 
+    //
+    // 속성 관련 메서드
+    //
     public void addAttribute(Attribute attr){
         if (isNameDuplicate(attr.getName())){
             throw new IllegalArgumentException("Duplicate attribute name");
@@ -99,26 +133,36 @@ public class RelationshipType extends SchemaElement {
         return null;
     }
 
-    public List<Attribute> getAllAttributes() {
+    public List<Attribute> getAttributes() {
         return attributes;
     }
 
-    public void setParticipants(List<RelationshipParticipant> dominants,
-                                RelationshipParticipant subordinate) {
-        this.dominants = new ArrayList<>(dominants); // 방어적 복사
-        this.subordinate = subordinate;
+    //
+    // 참여자 관련 메서드
+    //
+    public void setParticipants(List<RelationshipParticipant> participants) {
 
+        this.participants = participants;
+        participants.forEach(p -> p.setRelationship(this));
         // 모든 데이터 세팅이 끝난 후 단 한 번만 호출
         updateMappingType();
     }
 
     public List<RelationshipParticipant> getDominants(){
-        return dominants;
+
+        return participants.stream()
+                .filter(p -> p.getRoleType().equals(RelationRoleType.DOMINANT))
+                .collect(Collectors.toList());
     }
 
     public RelationshipParticipant getSubordinate(){
-        return subordinate;
+
+        return participants.stream()
+                .filter(p -> p.getRoleType().equals(RelationRoleType.SUBORDINATE))
+                .findFirst().orElse(null);
     }
+    //
+    //
 
     public RelationMappingType getMappingType() {
         return mappingType;
@@ -134,25 +178,13 @@ public class RelationshipType extends SchemaElement {
         return false;
     }
 
-    public Set<UUID> getAllParticipantsId(){
-        Set<UUID> ids = new HashSet<>();
-        dominants.forEach(d -> ids.add(d.getEntity().getId()));
-        if (subordinate != null) ids.add(subordinate.getEntity().getId());
-        return ids;
-    }
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("RelationshipType [name=");
-        sb.append(name);
-        sb.append(", dominant=");
-        sb.append(dominants);
-        sb.append(", subordinate=");
-        sb.append(subordinate);
-        sb.append(", attributes=");
-        sb.append(attributes);
-        sb.append("]");
-        return sb.toString();
+        return "RelationshipType{" +
+                "mappingType=" + mappingType +
+                ", participants=" + participants +
+                ", attributes=" + attributes +
+                '}';
     }
 }

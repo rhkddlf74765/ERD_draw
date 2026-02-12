@@ -5,14 +5,21 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface EntityTypeRepository extends JpaRepository<EntityType, Long> {
 
-    // fetch join을 사용하는 새로운 메서드 추가
+    // entity의 id와 userId를 전달하고 fetch join을 사용하여 entityType을 얻음
     @Query("select e from EntityType e " +
             "left join fetch e.attributes " +
-            "where e.id = :attr_id")
-    Optional<EntityType> findEntityAndAttributesByEntityId(@Param("attr_id") Long id);
+            "where e.id = :attr_id "+
+            "and e.userId = :userId")
+    Optional<EntityType> findByIdAndUserIdwithAttrs(@Param("attr_id") Long id, @Param("userId") Long userId);
+
+    // userId에 속하는 모든 EntityType을 반환
+    List<EntityType> findAllByUserId(Long userId);
+
 }

@@ -17,12 +17,6 @@ public class AttributeService {
     }
 
     @Transactional
-    public Attribute saveAttribute(Attribute attribute) {
-
-        return attributeRepository.save(attribute);
-    }
-
-    @Transactional
     public void addConstraintToAttribute(Attribute attr, Constraint newConstraint) {
 
         attr.addConstraint(newConstraint);

@@ -1,56 +1,85 @@
 package com.example.ERD_generator.applicationLayer;
 
-import org.springframework.stereotype.Repository;
+import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
-@Repository
+@Service
+@RequiredArgsConstructor
 public class QueryLineResolver {
 
-    // index = line number, value = id
-    private final List<UUID> lineToIdMap = new ArrayList<>();
+    private final LineMappingDAO lineMappingDAO;
 
-    // lineNumber로 UUID 조회
-    public UUID resolve(int lineNumber){
-        validateLine(lineNumber);
-        return lineToIdMap.get(lineNumber);
+
+    // lineNumber로 element id 반환
+    public Long resolve(int lineNumber){
+        Long userId = SecurityUtil.getCurrentUserId();
+
+        return lineMappingDAO.resolve(userId, lineNumber);
     }
 
-    // 새 줄 추가
-    public void add(UUID id){
-        lineToIdMap.add(id);
+    /*
+        사용자가 입력한 내용을 바탕으로 마지막 줄에 새로운 매핑을 자동으로 추가
+     */
+    @Transactional
+    public int autoSave(Long elementId){
+        Long userId = SecurityUtil.getCurrentUserId();
+
+        // 현재 유저의 마지막 라인 번호를 조회하여 +1 위치에 저장
+        int lastLine = lineMappingDAO.getLastLineNumber(userId);
+        int nextLine = lastLine + 1;
+
+        lineMappingDAO.insert(userId, nextLine, elementId);
+        return nextLine;
     }
 
-    // 줄 삭제
+    /*
+        특정 라인 번호에 삽입
+        기존 데이터들을 한 칸씩 뒤로 밀어냄
+     */
+    @Transactional
+    public void insertAt(int lineNumber, Long elementId){
+
+        Long userId = SecurityUtil.getCurrentUserId();
+
+        // lineNumber부터 그 뒤의 라인들을 모두 +1 처리 (번호 밀어내기)
+        lineMappingDAO.incrementLineNumbers(userId, lineNumber);
+
+        // 비어있는 해당 위치에 새로운 매핑 정보 저장
+        lineMappingDAO.insert(userId, lineNumber, elementId);
+    }
+
+    /*
+        특정 라인의 매핑 정보 수정
+     */
+    @Transactional
+    public void updateMapping(int lineNumber, Long newElementId) {
+        Long userId = SecurityUtil.getCurrentUserId();
+        lineMappingDAO.updateElementId(userId, lineNumber, newElementId);
+    }
+
+    /*
+        특정 라인을 삭제하고 뒤의 라인들을 전부 앞으로 하나씩 당김
+     */
+    @Transactional
     public void delete(int lineNumber){
-        validateLine(lineNumber);
-        lineToIdMap.remove(lineNumber);
+
+        Long userId = SecurityUtil.getCurrentUserId();
+
+        // 해당 라인의 매핑 데이터 삭제
+        lineMappingDAO.deleteByLine(userId, lineNumber);
+
+        // 뒤에 있는 라인 번호들을 -1 처리 (번호 당기기)
+        lineMappingDAO.decrementLineNumbers(userId, lineNumber);
     }
 
-    public void replace(int lineNumber, UUID newId){
-        validateLine(lineNumber);
-        lineToIdMap.set(lineNumber, newId);
-    }
+    @Transactional
+    public void clear(){
 
-    // 특정 라인 이후를 모두 제거 (재실행을 위함)
-    public void clearFrom(int lineNumber){
-        validateLine(lineNumber);
-        lineToIdMap.subList(lineNumber, lineToIdMap.size()).clear();
-    }
+        Long userId = SecurityUtil.getCurrentUserId();
 
-    private void validateLine(int lineNumber){
-        if (lineNumber < 0 || lineNumber >= lineToIdMap.size()){
-            throw new IllegalArgumentException("Invalid line number: " + lineNumber);
-        }
-    }
-
-    public int size(){
-        return lineToIdMap.size();
-    }
-
-    public List<UUID> getLineToIdMap(){
-        return lineToIdMap;
+        lineMappingDAO.clearAll(userId);
     }
 }

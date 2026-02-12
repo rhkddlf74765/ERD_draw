@@ -3,6 +3,9 @@ package com.example.ERD_generator.ERDEngine;
 import com.example.ERD_generator.ERDEngine.Domain.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
+import com.example.ERD_generator.ERDEngine.Service.AttributeService;
+import com.example.ERD_generator.ERDEngine.Service.EntityTypeService;
+import com.example.ERD_generator.ERDEngine.Service.RelationshipService;
 import com.example.ERD_generator.applicationLayer.QueryLineResolver;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
@@ -20,11 +23,17 @@ import java.util.UUID;
 @Component
 public class ErdEngine {
 
-    private final SchemaService service;
+    private final EntityTypeService entityTypeService;
+    private final AttributeService attributeService;
+    private final RelationshipService relationshipService;
+
     private final QueryLineResolver resolver;
 
-    public ErdEngine(SchemaService service, QueryLineResolver resolver) {
-        this.service = service;
+    public ErdEngine(EntityTypeService entityTypeService, AttributeService attributeService,
+                     RelationshipService relationshipService, QueryLineResolver resolver) {
+        this.entityTypeService = entityTypeService;
+        this.attributeService = attributeService;
+        this.relationshipService = relationshipService;
         this.resolver = resolver;
     }
 
@@ -79,8 +88,8 @@ public class ErdEngine {
         return prevEntry;
     }
 
-    private UUID addEntity(ParsedEntityDTO dto){
-        return service.createEntity(dto.getName());
+    private EntityType addEntity(ParsedEntityDTO dto){
+        return );
     }
 
     private UUID addRelationship(ParsedRelationshipDTO dto){

@@ -12,7 +12,7 @@ public abstract class SchemaElement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     protected Long id;
 
-    @Column(name="name", nullable = false)
+    @Column(name="name", nullable = false, unique = true)
     protected String name;
 
     @Enumerated(EnumType.STRING)
