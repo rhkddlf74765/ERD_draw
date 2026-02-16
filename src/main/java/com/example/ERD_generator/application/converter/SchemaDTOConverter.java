@@ -22,15 +22,18 @@ public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaEx
 
     @Override
     public SchemaExportDTO convert(SchemaElement element, Action action) {
-        if (element instanceof EntityType){
-            return handleEntity((EntityType) element, action);
+        if (element instanceof EntityType entity){
+            return handleEntity(entity, action);
         }
-        else if (element instanceof RelationshipType){
-            return handleRelationship((RelationshipType) element, action);
+        else if (element instanceof RelationshipType rel){
+            return handleRelationship(rel, action);
         }
-        else if (element instanceof AttributeTransfer){
-            Attribute attr = ((AttributeTransfer) element).getAttribute();
-            return handleAttribute(attr, action,((AttributeTransfer) element).getEntityId());
+        else if (element instanceof AttributeTransfer attrTransfer){
+
+            Attribute attr = attrTransfer.getAttribute();
+            Long parentId = attrTransfer.getParentId();
+
+            return handleAttribute(attr, action, parentId);
         }
         else {
             throw new IllegalArgumentException("Unsupported element type: " + element.getClass());
@@ -46,9 +49,8 @@ public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaEx
     }
     private RelationshipExportDTO handleRelationship(RelationshipType rel, Action action) {
 
-        List<ParticipantExportDTO> dominants = new ArrayList<>();
-        rel.getDominants().forEach(d -> dominants.add(handleParticipant(d, action)));
-        ParticipantExportDTO subordinate = handleParticipant(rel.getSubordinate(), action);
+        List<ParticipantExportDTO> participantDTOS = new ArrayList<>();
+        rel.getParticipants().forEach(participant -> participantDTOS.add(handleParticipant(participant, action)));
 
         List<AttributeExportDTO> attributes = new ArrayList<>();
 
@@ -78,7 +80,7 @@ public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaEx
                 p.getParticipation()
         );
     }
-    private AttributeExportDTO handleAttribute(Attribute attribute, Action action, UUID refId) {
+    private AttributeExportDTO handleAttribute(Attribute attribute, Action action, Long refId) {
         AttributeExportDTO result = new AttributeExportDTO(
                 action,
                 attribute.getId(),

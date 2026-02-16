@@ -7,7 +7,7 @@ import java.util.UUID;
 public class EntityExportDTO extends SchemaExportDTO {
     private String name;
 
-    public EntityExportDTO(Action action, UUID id, String name) {
+    public EntityExportDTO(Action action, Long id, String name) {
         super(action, id);
         this.name = name;
     }

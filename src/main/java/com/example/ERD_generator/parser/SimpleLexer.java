@@ -34,14 +34,14 @@ public class SimpleLexer implements Lexer {
             Map.entry("TIMESTAMP", TokenType.TIMESTAMP),
             Map.entry("BOOLEAN", TokenType.BOOLEAN),
             // Cardinality
-            Map.entry("One", TokenType.ONE),
-            Map.entry("Many", TokenType.MANY),
+            Map.entry("ONE", TokenType.ONE),
+            Map.entry("MANY", TokenType.MANY),
             //Participation
-            Map.entry("Total", TokenType.TOTAL),
-            Map.entry("Partial", TokenType.PARTIAL),
+            Map.entry("TOTAL", TokenType.TOTAL),
+            Map.entry("PARTIAL", TokenType.PARTIAL),
             // boolean default value
-            Map.entry("true", TokenType.TRUE),
-            Map.entry("false", TokenType.FALSE)
+            Map.entry("TRUE", TokenType.TRUE),
+            Map.entry("FALSE", TokenType.FALSE)
     );
 
     public SimpleLexer()  {}
@@ -62,8 +62,8 @@ public class SimpleLexer implements Lexer {
             }
 
             // 2️⃣ ARROW ->
-            if (c == '-' && i + 1 < length && input.charAt(i + 1) == '>') {
-                tokens.add(new Token(TokenType.ARROW, "->"));
+            if (c == '-' && i + 1 < length && input.charAt(i + 1) == '-') {
+                tokens.add(new Token(TokenType.CONNECTION, "--"));
                 i += 2;
                 continue;
             }

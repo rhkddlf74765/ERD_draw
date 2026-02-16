@@ -23,7 +23,7 @@ public class SchemaManager {
     private final EtoRTransformer etoRTransformer;
 
     public SchemaManager(ErdEngine erdEngine, SchemaElementRepository schemaElementRepository,SchemaDTOConverter schemaDTOConverter,
-                         EtoRTransformer etoRTransformer,QueryLineResolver queryLineResolver) {
+                         EtoRTransformer etoRTransformer) {
         this.erdEngine = erdEngine;
         this.schemaElementRepository = schemaElementRepository;
         this.schemaDTOConverter = schemaDTOConverter;
@@ -32,15 +32,11 @@ public class SchemaManager {
     public void handleSchemaCreation(ParsedDTO parsedDTO, int lineNumber){
         SchemaElement schema = erdEngine.add(parsedDTO);
 
-        if (schema instanceof Attribute){
-            UUID parentId = schemaElementRepository.getParentIdForAttribute(schema.getId());
-            SchemaElement parent = schemaElementRepository.getById(parentId);
-            if (parent instanceof RelationshipType){
-                if (!((RelationshipType) parent).getMappingType().isNeedsJuctionTable()){
-                    parentId = ((RelationshipType) parent).getSubordinate().getEntity().getId();
-                }
-            }
-            schema = new AttributeTransfer((Attribute) schema, parentId);
+        if (schema instanceof Attribute attr){
+
+            SchemaElement parent = erdEngine.getParentForAttribute(attr.getId());
+
+            schema = new AttributeTransfer(attr, parent.getId());
         }
 
         SchemaExportDTO schemaDTO = schemaDTOConverter.convert(schema, Action.ADD);

@@ -1,17 +1,19 @@
 package com.example.ERD_generator.ERDEngine.Domain;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+
 import java.util.UUID;
 
 public class AttributeTransfer extends SchemaElement{
     private final Attribute attribute;
-    private final UUID entityId;
+    private final Long parentId;
 
-    public AttributeTransfer(Attribute attribute, UUID entityId) {
-        super(null);
+    public AttributeTransfer(Attribute attribute, Long entityId) {
+        super(null, EntryType.ATTRIBUTETRANSFER, null);
         this.attribute = attribute;
-        this.entityId = entityId;
+        this.parentId = entityId;
     }
 
     public Attribute getAttribute() { return attribute; }
-    public UUID getEntityId() { return entityId; }
+    public Long getParentId() { return parentId; }
 }

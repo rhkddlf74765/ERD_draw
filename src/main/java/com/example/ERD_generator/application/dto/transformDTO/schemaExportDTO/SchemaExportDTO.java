@@ -7,9 +7,9 @@ import java.util.UUID;
 
 public class SchemaExportDTO extends TransformDTO {
     protected final Action action;
-    protected final UUID id;
+    protected final Long id;
 
-    public SchemaExportDTO(Action action, UUID id) {
+    public SchemaExportDTO(Action action, Long id) {
         this.action = action;
         this.id = id;
     }
@@ -17,7 +17,7 @@ public class SchemaExportDTO extends TransformDTO {
     public Action getAction() {
         return action;
     }
-    public UUID getId() {
+    public Long getId() {
         return id;
     }
 }

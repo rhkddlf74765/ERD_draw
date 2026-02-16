@@ -15,9 +15,9 @@ public interface EntityTypeRepository extends JpaRepository<EntityType, Long> {
     // entity의 id와 userId를 전달하고 fetch join을 사용하여 entityType을 얻음
     @Query("select e from EntityType e " +
             "left join fetch e.attributes " +
-            "where e.id = :attr_id "+
+            "where e.id = :entity_id "+
             "and e.userId = :userId")
-    Optional<EntityType> findByIdAndUserIdwithAttrs(@Param("attr_id") Long id, @Param("userId") Long userId);
+    Optional<EntityType> findByIdAndUserIdwithAttrs(@Param("entity_id") Long id, @Param("userId") Long userId);
 
     // userId에 속하는 모든 EntityType을 반환
     List<EntityType> findAllByUserId(Long userId);

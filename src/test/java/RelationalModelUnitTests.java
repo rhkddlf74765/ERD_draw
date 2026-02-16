@@ -1,7 +1,7 @@
-//import com.example.ERD_generator.relationalModel.Column;
-//import com.example.ERD_generator.relationalModel.RelationalRepository;
-//import com.example.ERD_generator.relationalModel.RelationalService;
-//import com.example.ERD_generator.relationalModel.Table;
+//import com.example.ERD_generator.relationalModel.domain.Column;
+//import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
+//import com.example.ERD_generator.relationalModel.service.RelationalService;
+//import com.example.ERD_generator.relationalModel.domain.Table;
 //import org.junit.jupiter.api.BeforeEach;
 //import org.junit.jupiter.api.DisplayName;
 //import org.junit.jupiter.api.Test;

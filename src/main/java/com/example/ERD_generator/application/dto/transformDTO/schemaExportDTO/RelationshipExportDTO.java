@@ -13,7 +13,7 @@ public class RelationshipExportDTO extends SchemaExportDTO {
     private final RelationMappingType type;
     private final List<AttributeExportDTO> attributes;
 
-    public RelationshipExportDTO(String name, UUID id, Action action, RelationMappingType type,
+    public RelationshipExportDTO(String name, Long id, Action action, RelationMappingType type,
                                  List<ParticipantExportDTO> dominants, ParticipantExportDTO subordinate, List<AttributeExportDTO> attributes) {
         super(action, id);
         this.name = name;

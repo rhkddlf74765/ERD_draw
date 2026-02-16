@@ -2,7 +2,7 @@ package com.example.ERD_generator.applicationLayer;
 
 import com.example.ERD_generator.application.Transformer.RtoSTransformer;
 import com.example.ERD_generator.application.dto.responseDTO.SqlResponseDTO;
-import com.example.ERD_generator.relationalModel.RelationalRepository;
+import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
 import com.example.ERD_generator.sqlService.SqlDialect;
 import com.example.ERD_generator.sqlService.SqlDialectFactory;
 import com.example.ERD_generator.sqlService.SqlDialectType;

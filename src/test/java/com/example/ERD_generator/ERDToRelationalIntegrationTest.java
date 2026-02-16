@@ -6,7 +6,6 @@ import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMo
 import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.applicationLayer.SchemaManager;
 import com.example.ERD_generator.applicationLayer.SqlApplicationService;
 import com.example.ERD_generator.common.type.ConstraintType;
@@ -15,11 +14,10 @@ import com.example.ERD_generator.parser.ParserExecutor;
 import com.example.ERD_generator.parser.SimpleLexer;
 import com.example.ERD_generator.parser.erdParser.QueryRepository;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
-import com.example.ERD_generator.relationalModel.Column;
-import com.example.ERD_generator.relationalModel.RelationalRepository;
-import com.example.ERD_generator.relationalModel.Table;
+import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
 import com.example.ERD_generator.sqlService.MysqlDialect;
-import com.example.ERD_generator.sqlService.SqlDialectType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -123,14 +121,14 @@ class ERDToRelationalIntegrationTest {
         System.out.printf("%-20s | %-36s | %-15s\n", "구성 요소", "ID (UUID)", "상세 정보");
         System.out.println("==========================================================================================");
 
-        List<Table> list = relationalRepository.getTables();
-        list.sort(Comparator.comparing(Table::getTableName));
+        List<SchemaTable> list = relationalRepository.getTables();
+        list.sort(Comparator.comparing(SchemaTable::getTableName));
         list.forEach(table -> {
             // 1. 테이블 출력 (최상위)
             System.out.printf("TABLE: [%s] | %-36s |\n",
                     table.getTableName(), table.getId().toString().substring(0,4));
 
-            table.getColumns().forEach(col -> {
+            table.getSchemaColumns().forEach(col -> {
                 // 2. 컬럼 출력 (한 번 들여쓰기)
                 System.out.printf("  └── COL: %-10s | %-7s | TYPE: %-10s\n",
                         col.getName(), col.getId().toString().substring(0,4), col.getType());
@@ -139,11 +137,11 @@ class ERDToRelationalIntegrationTest {
                 col.getConstraints().forEach(c -> {
                     if (c.getType() == ConstraintType.FOREIGN_KEY) {
                         // FK인 경우 참조 테이블/컬럼 정보 추출
-                        Table refTable = relationalRepository.getTable(UUID.fromString(c.getValue().get(0)));
-                        Column refColumn = refTable.getColumn(UUID.fromString(c.getValue().get(1)));
+                        SchemaTable refSchemaTable = relationalRepository.getTable(UUID.fromString(c.getValue().get(0)));
+                        SchemaColumn refSchemaColumn = refSchemaTable.getColumn(UUID.fromString(c.getValue().get(1)));
 
                         System.out.printf("      ├── [CONSTR] %-12s | VAL: %-15s | ➔ REF: %s.%s\n",
-                                c.getType(), "FOREIGN_KEY_REF", refTable.getTableName(), refColumn.getName());
+                                c.getType(), "FOREIGN_KEY_REF", refSchemaTable.getTableName(), refSchemaColumn.getName());
                     } else {
                         // 일반 제약조건인 경우 (값 포함)
                         String values = (c.getValue() != null && !c.getValue().isEmpty())
@@ -188,14 +186,14 @@ class ERDToRelationalIntegrationTest {
             writer.printf("%-20s | %-36s | %-15s\n", "구성 요소", "ID (UUID)", "상세 정보");
             writer.println("==========================================================================================");
 
-            List<Table> list = relationalRepository.getTables();
-            list.sort(Comparator.comparing(Table::getTableName));
+            List<SchemaTable> list = relationalRepository.getTables();
+            list.sort(Comparator.comparing(SchemaTable::getTableName));
             list.forEach(table -> {
                 // 1. 테이블 출력
                 writer.printf("TABLE: [%s] | %-36s |\n",
                         table.getTableName(), table.getId().toString().substring(0, 4));
 
-                table.getColumns().forEach(col -> {
+                table.getSchemaColumns().forEach(col -> {
                     // 2. 컬럼 출력
                     writer.printf("  └── COL: %-10s | %-7s | TYPE: %-10s\n",
                             col.getName(), col.getId().toString().substring(0, 4), col.getType());
@@ -203,11 +201,11 @@ class ERDToRelationalIntegrationTest {
                     // 3. 제약조건 출력
                     col.getConstraints().forEach(c -> {
                         if (c.getType() == ConstraintType.FOREIGN_KEY) {
-                            Table refTable = relationalRepository.getTable(UUID.fromString(c.getValue().get(0)));
-                            Column refColumn = refTable.getColumn(UUID.fromString(c.getValue().get(1)));
+                            SchemaTable refSchemaTable = relationalRepository.getTable(UUID.fromString(c.getValue().get(0)));
+                            SchemaColumn refSchemaColumn = refSchemaTable.getColumn(UUID.fromString(c.getValue().get(1)));
 
                             writer.printf("      ├── [CONSTR] %-12s | VAL: %-15s | ➔ REF: %s.%s\n",
-                                    c.getType(), "FOREIGN_KEY_REF", refTable.getTableName(), refColumn.getName());
+                                    c.getType(), "FOREIGN_KEY_REF", refSchemaTable.getTableName(), refSchemaColumn.getName());
                         } else {
                             String values = (c.getValue() != null && !c.getValue().isEmpty())
                                     ? String.join(", ", c.getValue()) : "N/A";

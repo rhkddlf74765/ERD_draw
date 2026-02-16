@@ -9,11 +9,11 @@ import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.Sc
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.Participation;
+import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.springframework.stereotype.Component;
-import com.example.ERD_generator.relationalModel.Column;
-import com.example.ERD_generator.relationalModel.RelationalRepository;
-import com.example.ERD_generator.relationalModel.RelationalService;
-import com.example.ERD_generator.relationalModel.Table;
+import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
+import com.example.ERD_generator.relationalModel.service.RelationalService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,15 +50,15 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
     }
 
     private void createTable(EntityExportDTO dto){
-        service.createTable(dto.getName(), dto.getId());
+        service.createTable(dto.getName());
     }
 
     private void updateTable(EntityExportDTO dto){
 
     }
 
-    private void deleteTable(UUID dtoId){
-        service.deleteTable(dtoId);
+    private void deleteTable(String tableName){
+        service.deleteTableByName(tableName);
     }
 
     private void handleAttribute(AttributeExportDTO dto) {
@@ -70,7 +70,7 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
     }
 
     private void createColumn(AttributeExportDTO dto) {
-        Column col = service.createColumn(dto.getName(), dto.getType(), dto.getId());
+        SchemaColumn col = service.createColumn(dto.getName(), dto.getType());
         for (ConstraintExportDTO conDTO : dto.getConstraints()){
             Constraint con = handleConstraint(conDTO);
             service.addConstraintToColumn(con, col);
@@ -102,13 +102,13 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
         RelationMappingType type = dto.getType();
         if (type.isNeedsJuctionTable()){
             // 새롭게 생성되는 테이블의 id는 관계 id를 그대로 이용
-            Table juctionTable = service.createJunctionTable(dto.getName(), dto.getId());
+            SchemaTable juctionSchemaTable = service.createJunctionTable(dto.getName(), dto.getId());
 
             List<UUID> parentIds = new ArrayList<>();
             dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
             parentIds.add(dto.getSubordinate().getId());
 
-            service.relationshipMapping(parentIds, juctionTable.getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
+            service.relationshipMapping(parentIds, juctionSchemaTable.getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
         }
         else {
             List<UUID> parentIds = new ArrayList<>();

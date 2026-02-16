@@ -10,7 +10,7 @@ public class ParticipantExportDTO extends SchemaExportDTO {
 
     private final Cardinality cardi;
     private final Participation parti;
-    public ParticipantExportDTO(UUID entityId, Action action, Cardinality cardi, Participation parti ) {
+    public ParticipantExportDTO(Long entityId, Action action, Cardinality cardi, Participation parti ) {
         super(action, entityId);
         this.cardi = cardi;
         this.parti = parti;

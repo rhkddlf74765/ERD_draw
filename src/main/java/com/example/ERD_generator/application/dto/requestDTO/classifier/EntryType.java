@@ -5,5 +5,7 @@ public enum EntryType {
     RELATIONSHIP,
     ATTRIBUTE,
     CONSTRAINT,
-    PARTICIPANT
+    PARTICIPANT,
+
+    ATTRIBUTETRANSFER
 }

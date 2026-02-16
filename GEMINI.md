@@ -4,7 +4,7 @@
 
 This project is a Java-based web application built with the Spring Boot framework. Its primary purpose is to function as an **ERD (Entity-Relationship Diagram) and Relational Model generator**.
 
-The application receives a custom textual language as input, which defines the components of an ERD. It then parses this input to construct an internal ERD model. This model can subsequently be transformed into a standard relational database schema (tables and columns). The system also includes functionality to visualize both the ERD and the final relational model.
+The application receives a custom textual language as input, which defines the components of an ERD. It then parses this input to construct an internal ERD model. This model can subsequently be transformed into a standard relational database schema (schemaTables and columns). The system also includes functionality to visualize both the ERD and the final relational model.
 
 The architecture is modular, with distinct components for handling web requests, parsing the input language, managing the core ERD engine, transforming the ERD into a relational model, and generating visualizations.
 

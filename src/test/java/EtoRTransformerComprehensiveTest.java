@@ -12,9 +12,9 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingTy
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.example.ERD_generator.relationalModel.RelationalRepository;
-import com.example.ERD_generator.relationalModel.RelationalService;
-import com.example.ERD_generator.relationalModel.Table;
+import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
+import com.example.ERD_generator.relationalModel.service.RelationalService;
+import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -111,8 +111,8 @@ class EtoRTransformerComprehensiveTest {
 
         // 참조 관계가 남아있는 테이블(Table_3 -> Table_8)에 대한 무결성 확인
         // Table_3을 지우려 하면 IllegalArgumentException이 발생해야 함
-        Table table1 = repo.getTable(tableIds.get(1));
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> repo.delete(table1));
+        SchemaTable schemaTable1 = repo.getTable(tableIds.get(1));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> repo.delete(schemaTable1));
 
         System.out.println("=== 30개 DTO 변환 테스트 완료 및 검증 성공 ===");
     }

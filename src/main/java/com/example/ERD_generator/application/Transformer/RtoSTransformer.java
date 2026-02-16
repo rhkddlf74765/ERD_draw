@@ -2,12 +2,10 @@ package com.example.ERD_generator.application.Transformer;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.common.type.ConstraintType;
-import com.example.ERD_generator.relationalModel.Column;
-import com.example.ERD_generator.relationalModel.RelationalRepository;
-import com.example.ERD_generator.relationalModel.Table;
+import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
 import com.example.ERD_generator.sqlService.SqlDialect;
-import com.example.ERD_generator.sqlService.SqlRepository;
-import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -27,15 +25,15 @@ public String transform(RelationalRepository relationalRepository) {
     Objects.requireNonNull(relationalRepository);
 
     // 1) CREATE TABLE들 생성
-    List<Table> tables = new ArrayList<>(relationalRepository.getTables());
-    tables.sort(Comparator.comparing(Table::getTableName, String.CASE_INSENSITIVE_ORDER));
+    List<SchemaTable> schemaTables = new ArrayList<>(relationalRepository.getTables());
+    schemaTables.sort(Comparator.comparing(SchemaTable::getTableName, String.CASE_INSENSITIVE_ORDER));
 
     List<String> createTableStmts = new ArrayList<>();
     List<String> alterFkStmts = new ArrayList<>();
     List<String> indexStmts = new ArrayList<>();
 
-    for (Table table : tables) {
-        createTableStmts.add(buildCreateTable(relationalRepository, table, alterFkStmts, indexStmts));
+    for (SchemaTable schemaTable : schemaTables) {
+        createTableStmts.add(buildCreateTable(relationalRepository, schemaTable, alterFkStmts, indexStmts));
     }
 
     // 2) 결과 합치기 (원하면 BEGIN/COMMIT, schema 등 추가 가능)
@@ -50,18 +48,18 @@ public String transform(RelationalRepository relationalRepository) {
 }
 
     private String buildCreateTable(RelationalRepository repo,
-                                    Table table,
+                                    SchemaTable schemaTable,
                                     List<String> alterFkStmtsOut,
                                     List<String> indexStmtsOut) {
 
-        String tableName = dialect.quoteIdentifier(table.getTableName());
+        String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
 
         // 컬럼 정의 + 테이블 레벨 PK/UNIQUE 수집
         List<String> colDefs = new ArrayList<>();
         List<String> pkCols = new ArrayList<>();
         List<List<String>> uniqueGroups = new ArrayList<>(); // (확장용) 복합 unique를 넣고 싶으면 여기에
 
-        for (Column col : table.getColumns()) {
+        for (SchemaColumn col : schemaTable.getSchemaColumns()) {
             String colName = dialect.quoteIdentifier(col.getName());
             String sqlType = dialect.mapType(col.getType());
             StringBuilder colDef = new StringBuilder();
@@ -85,9 +83,9 @@ public String transform(RelationalRepository relationalRepository) {
                     }
                 } else if (ct == ConstraintType.FOREIGN_KEY) {
                     // FK는 CREATE TABLE 밖에서 ALTER로 붙임
-                    alterFkStmtsOut.add(buildAlterAddFk(repo, table, col, c));
+                    alterFkStmtsOut.add(buildAlterAddFk(repo, schemaTable, col, c));
                     // FK 컬럼에 인덱스(권장) - 필요 없으면 제거
-                    indexStmtsOut.add(buildIndexForFk(table, col));
+                    indexStmtsOut.add(buildIndexForFk(schemaTable, col));
                 }
             }
 
@@ -128,7 +126,7 @@ public String transform(RelationalRepository relationalRepository) {
         return ddl.toString();
     }
 
-    private String buildAlterAddFk(RelationalRepository repo, Table table, Column fkCol, Constraint fkConstraint) {
+    private String buildAlterAddFk(RelationalRepository repo, SchemaTable schemaTable, SchemaColumn fkCol, Constraint fkConstraint) {
         // fkConstraint.getValue() = [refTableUUID, refColumnUUID] 가정
         if (fkConstraint.getValue() == null || fkConstraint.getValue().size() < 2) {
             throw new IllegalStateException("FOREIGN_KEY constraint value must include [refTableId, refColumnId]");
@@ -137,18 +135,18 @@ public String transform(RelationalRepository relationalRepository) {
         UUID refTableId = UUID.fromString(fkConstraint.getValue().get(0));
         UUID refColumnId = UUID.fromString(fkConstraint.getValue().get(1));
 
-        Table refTable = repo.getTable(refTableId);
-        Column refColumn = refTable.getColumn(refColumnId);
+        SchemaTable refSchemaTable = repo.getTable(refTableId);
+        SchemaColumn refSchemaColumn = refSchemaTable.getColumn(refColumnId);
 
-        String tableName = dialect.quoteIdentifier(table.getTableName());
+        String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
         String fkColumnName = dialect.quoteIdentifier(fkCol.getName());
-        String refTableName = dialect.quoteIdentifier(refTable.getTableName());
-        String refColumnName = dialect.quoteIdentifier(refColumn.getName());
+        String refTableName = dialect.quoteIdentifier(refSchemaTable.getTableName());
+        String refColumnName = dialect.quoteIdentifier(refSchemaColumn.getName());
 
         // 제약 이름 규칙 (원하면 네 규칙으로 교체)
         // 예: fk_{table}_{column}
         String constraintName = dialect.quoteIdentifier(
-                "fk_" + table.getTableName().toLowerCase(Locale.ROOT) + "_" + fkCol.getName().toLowerCase(Locale.ROOT)
+                "fk_" + schemaTable.getTableName().toLowerCase(Locale.ROOT) + "_" + fkCol.getName().toLowerCase(Locale.ROOT)
         );
 
         return "ALTER TABLE " + tableName +
@@ -157,12 +155,12 @@ public String transform(RelationalRepository relationalRepository) {
                 " REFERENCES " + refTableName + " (" + refColumnName + ");";
     }
 
-    private String buildIndexForFk(Table table, Column fkCol) {
-        String tableNameRaw = table.getTableName().toLowerCase(Locale.ROOT);
+    private String buildIndexForFk(SchemaTable schemaTable, SchemaColumn fkCol) {
+        String tableNameRaw = schemaTable.getTableName().toLowerCase(Locale.ROOT);
         String colRaw = fkCol.getName().toLowerCase(Locale.ROOT);
 
         String indexName = dialect.quoteIdentifier("idx_" + tableNameRaw + "_" + colRaw);
-        String tableName = dialect.quoteIdentifier(table.getTableName());
+        String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
         String colName = dialect.quoteIdentifier(fkCol.getName());
 
         return "CREATE INDEX " + indexName + " ON " + tableName + " (" + colName + ");";

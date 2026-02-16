@@ -1,5 +1,6 @@
-package com.example.ERD_generator.relationalModel;
+package com.example.ERD_generator.relationalModel.repository;
 
+import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
@@ -8,16 +9,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository
 public class RelationalRepository {
 
-    private final Map<UUID, Table> tables = new ConcurrentHashMap<>();
+    private final Map<UUID, SchemaTable> tables = new ConcurrentHashMap<>();
     // key = referenced table (have PK), value = referencing table (have Fk)
     private final Map<UUID, Set<UUID>> referenceTable = new ConcurrentHashMap<>();
 
     private final Map<UUID, UUID> columnToTableMap = new ConcurrentHashMap<>();
     // save table
-    public void save(Table t) {tables.put(t.getId(), t);}
+    public void save(SchemaTable t) {tables.put(t.getId(), t);}
 
     // delete table. if there are referencing tables toward if, throw error
-    public void delete(Table t) {
+    public void delete(SchemaTable t) {
         if (isReferenced(t.getId())) {
             throw new IllegalArgumentException("Cannot delete referenced table " + t.getId());
         }
@@ -37,11 +38,11 @@ public class RelationalRepository {
     }
 
     // search Table by ID
-    public Table getTable(UUID id) {return tables.get(id);}
+    public SchemaTable getTable(UUID id) {return tables.get(id);}
 
-    public Table getTableByName(String name) {
-        for (Table table : tables.values()) {
-            if (table.getTableName().equals(name)) {return table;}
+    public SchemaTable getTableByName(String name) {
+        for (SchemaTable schemaTable : tables.values()) {
+            if (schemaTable.getTableName().equals(name)) {return schemaTable;}
         }
         return null;
     }
@@ -67,7 +68,7 @@ public class RelationalRepository {
         return references != null && !references.isEmpty();
     }
 
-    public List<Table> getTables() {
+    public List<SchemaTable> getTables() {
         return new ArrayList<>(tables.values());
     }
 

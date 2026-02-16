@@ -146,6 +146,10 @@ public class RelationshipType extends SchemaElement {
         updateMappingType();
     }
 
+    public List<RelationshipParticipant> getParticipants() {
+        return participants;
+    }
+
     public List<RelationshipParticipant> getDominants(){
 
         return participants.stream()
@@ -171,6 +175,7 @@ public class RelationshipType extends SchemaElement {
         }
         return false;
     }
+
 
 
     @Override

@@ -19,6 +19,6 @@ public enum TokenType {
     STRING_LITERAL,
     TRUE, FALSE,
     LBRACKET, RBRACKET,
-    ARROW, PLUS,
+    CONNECTION, PLUS,
     EOF
 }

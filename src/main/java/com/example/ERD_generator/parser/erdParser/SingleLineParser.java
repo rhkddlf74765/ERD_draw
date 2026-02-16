@@ -154,19 +154,20 @@ public class SingleLineParser implements Parser {
         String name = consume(TokenType.IDENTIFIER).getLexeme();
 
         // Parsing LHS
-        List<ParsedParticipantDTO> dominants = new ArrayList<>();
+        List<ParsedParticipantDTO> participants = new ArrayList<>();
         do {
-            dominants.add(parseParticipant());
+            participants.add(parseParticipant());
         }   // For N_Ary
         while (match(TokenType.PLUS));
 
-        consume(TokenType.ARROW);
+        consume(TokenType.CONNECTION);
 
         // Parsing RHS
-        ParsedParticipantDTO subordinate = parseParticipant();
+        participants.add(parseParticipant());
+
         consume(TokenType.EOF);
 
-        return new ParsedRelationshipDTO(name, dominants, subordinate);
+        return new ParsedRelationshipDTO(name, participants);
     }
 
     private ParsedParticipantDTO parseParticipant() throws ParseException {

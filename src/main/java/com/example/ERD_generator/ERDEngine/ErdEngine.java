@@ -136,6 +136,10 @@ public class ErdEngine {
         return relationshipService.createRelationship(dto.getName(), participants);
     }
 
+    public SchemaElement getParentForAttribute(Long attributeId){
+        return attributeService.getParent(attributeId);
+    }
+
     public RelationshipParticipant createParticipant(ParsedParticipantDTO dto) {
 
         // check if ParticipantDTO is pointing EntityType
