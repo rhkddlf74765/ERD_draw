@@ -7,6 +7,7 @@ import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.common.type.RelationRoleType;
 import jakarta.persistence.*;
+import lombok.Getter;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
 @PrimaryKeyJoinColumn(name = "id")
 public class RelationshipType extends SchemaElement {
 
+    @Getter
     @Enumerated(EnumType.STRING)
     @Column(name = "mapping_type")
     private RelationMappingType mappingType;
@@ -24,6 +26,7 @@ public class RelationshipType extends SchemaElement {
     @OneToMany(mappedBy = "relationship", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RelationshipParticipant> participants;
 
+    @Getter
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "owner_id")
     private List<Attribute> attributes = new ArrayList<>();
@@ -115,8 +118,7 @@ public class RelationshipType extends SchemaElement {
         attributes.add(attr);
     }
 
-    public void deleteAttribute(UUID attrId){
-        Attribute attr = getAttribute(attrId);
+    public void deleteAttribute(Attribute attr){
         if (attr == null) {
             throw new IllegalArgumentException("attribute not found");
         }
@@ -124,17 +126,13 @@ public class RelationshipType extends SchemaElement {
         attributes.remove(attr);
     }
 
-    private Attribute getAttribute(UUID attrId){
-        for (int i = 0; i < attributes.size(); i++){
-            Attribute attr = attributes.get(i);
-            if (attr.getId().equals(attrId)){}
+    private Attribute getAttribute(Long attrId){
+        for (Attribute attr : attributes) {
+            if (attr.getId().equals(attrId)) {
                 return attr;
+            }
         }
         return null;
-    }
-
-    public List<Attribute> getAttributes() {
-        return attributes;
     }
 
     //
@@ -163,10 +161,6 @@ public class RelationshipType extends SchemaElement {
     }
     //
     //
-
-    public RelationMappingType getMappingType() {
-        return mappingType;
-    }
 
     private boolean isNameDuplicate(String attrName){
         for (int i = 0; i < attributes.size(); i++){

@@ -5,9 +5,13 @@ import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.List;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "attribute_element")
 public class Attribute extends SchemaElement{
@@ -22,10 +26,11 @@ public class Attribute extends SchemaElement{
 
     public Attribute() {}
 
-    public Attribute(String name, Long userId, AttributeType type) {
+    public Attribute(String name, Long userId, AttributeType type, List<Constraint> constraints) {
         super(name, EntryType.ATTRIBUTE, userId);
         this.name = name;
         this.type = type;
+        this.constraints = constraints;
     }
 
 
@@ -65,20 +70,5 @@ public class Attribute extends SchemaElement{
         return false;
     }
 
-    public AttributeType getType() {
-        return type;
-    }
-
-    public void setType(String s) {
-        this.type = AttributeType.fromString(s);
-    }
-
-    public List<Constraint> getConstraints() {
-        return constraints;
-    }
-
-    public void setConstraints(List<Constraint> constraints) {
-        this.constraints = constraints;
-    }
 
 }

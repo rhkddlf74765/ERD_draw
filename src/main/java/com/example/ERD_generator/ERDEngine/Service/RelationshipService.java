@@ -1,13 +1,18 @@
 package com.example.ERD_generator.ERDEngine.Service;
 
+import com.example.ERD_generator.ERDEngine.Domain.Attribute;
+import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Repository.RelationshipRepository;
+import com.example.ERD_generator.common.type.Cardinality;
+import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class RelationshipService {
@@ -60,4 +65,7 @@ public class RelationshipService {
         }
     }
 
+    public void addAttributeToRelationship(RelationshipType rel, Attribute attr) {
+
+    }
 }

@@ -1,40 +1,27 @@
 package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import lombok.Getter;
 
 import java.util.List;
 
+@Getter
 public class ParsedRelationshipDTO implements ParsedDTO {
 
     private final String name;
-    private final List<ParsedParticipantDTO> dominants;
-    private final ParsedParticipantDTO subordinate;
+    private final List<ParsedParticipantDTO> participantDTOS;
 
-    public ParsedRelationshipDTO(String name, List<ParsedParticipantDTO> dominants, ParsedParticipantDTO subordinate) {
+    public ParsedRelationshipDTO(String name, List<ParsedParticipantDTO> participantDTOS) {
         this.name = name;
-        this.dominants = dominants;
-        this.subordinate = subordinate;
-    }
-
-
-    public List<ParsedParticipantDTO> getDominants() {
-        return dominants;
-    }
-
-    public ParsedParticipantDTO getSubordinate() {
-        return subordinate;
-    }
-
-    public String getName(){
-        return name;
+        this.participantDTOS = participantDTOS;
     }
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("[RelationshipDTO] name = ").append(name)
-                .append("\ndominants : \n    ").append(dominants).append("\n").append("subordinate : \n    ").append(subordinate).append("\n");
-        return sb.toString();
+        return "ParsedRelationshipDTO{" +
+                "name='" + name + '\'' +
+                ", participantDTOS=" + participantDTOS +
+                '}';
     }
 
     @Override

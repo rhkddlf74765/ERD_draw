@@ -8,20 +8,20 @@ import java.util.List;
 
 public class ParsedAttributeDTO implements ParsedDTO {
 
-    private final int entityLineNum;
+    private final int parentLineNum;
     private final String name;
     private final AttributeType attributeType;
     private final List<ParsedConstraintDTO> constraints;
 
-    public ParsedAttributeDTO(int entityLineNum, String name, AttributeType attributeType, List<ParsedConstraintDTO> constraints) {
-        this.entityLineNum = entityLineNum;
+    public ParsedAttributeDTO(int parentLineNum, String name, AttributeType attributeType, List<ParsedConstraintDTO> constraints) {
+        this.parentLineNum = parentLineNum;
         this.name = name;
         this.attributeType = attributeType;
         this.constraints = constraints;
     }
 
-    public int getEntityLineNum() {
-        return entityLineNum;
+    public int getParentLineNum() {
+        return parentLineNum;
     }
 
     public String getName() {
@@ -42,9 +42,12 @@ public class ParsedAttributeDTO implements ParsedDTO {
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("[AttributeDTO] \nEntityLineNum = ").append(entityLineNum).append("\nattrName = ").append(name).append("\ntype = ").append(attributeType).append("\nconstraints = ").append(constraints).append("\n");
-        return sb.toString();
+        return "ParsedAttributeDTO{" +
+                "parentLineNum=" + parentLineNum +
+                ", name='" + name + '\'' +
+                ", attributeType=" + attributeType +
+                ", constraints=" + constraints +
+                '}';
     }
 
     @Override
