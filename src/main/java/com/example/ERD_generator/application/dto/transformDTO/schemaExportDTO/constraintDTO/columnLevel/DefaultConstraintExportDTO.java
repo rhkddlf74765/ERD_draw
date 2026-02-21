@@ -6,7 +6,7 @@ import com.example.ERD_generator.common.type.ConstraintType;
 import java.util.List;
 
 public class DefaultConstraintExportDTO implements ConstraintExportDTO {
-    private String value;
+    private final String value;
     public DefaultConstraintExportDTO(String value) {
         this.value = value;
     }

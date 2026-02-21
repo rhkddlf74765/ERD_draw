@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 public class RelationshipExportDTO extends SchemaExportDTO {
-    private String name;
+    private final String name;
     private final List<ParticipantExportDTO> dominants;
     private final ParticipantExportDTO subordinate;
     private final RelationMappingType type;

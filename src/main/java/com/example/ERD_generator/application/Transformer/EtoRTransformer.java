@@ -10,6 +10,9 @@ import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.co
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.repository.SchemaColumnRepository;
+import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
@@ -20,15 +23,17 @@ import java.util.List;
 import java.util.UUID;
 
 @Component
-public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalRepository> {
+public class EtoRTransformer implements Transformer <SchemaExportDTO> {
     private final RelationalService service;
+    private final SchemaColumnRepository columnRepository;
 
-    public EtoRTransformer(RelationalService service) {
+    public EtoRTransformer(RelationalService service, SchemaColumnRepository columnRepository) {
         this.service = service;
+        this.columnRepository = columnRepository;
     }
 
     @Override
-    public RelationalRepository transform(SchemaExportDTO dto) {
+    public void transform(SchemaExportDTO dto) {
         if (dto instanceof EntityExportDTO){
             handleEntity((EntityExportDTO) dto);
         }
@@ -38,7 +43,6 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
         else {
             handleRelationship((RelationshipExportDTO) dto);
         }
-        return service.getRepository();
     }
 
     private void handleEntity(EntityExportDTO dto) {
@@ -57,8 +61,8 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
 
     }
 
-    private void deleteTable(String tableName){
-        service.deleteTableByName(tableName);
+    private void deleteTable(Long tableId){
+        service.deleteTable(tableId);
     }
 
     private void handleAttribute(AttributeExportDTO dto) {
@@ -82,14 +86,29 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
 
     }
 
-    private void deleteColumn(UUID colId){
-        service.deleteColumn(colId);
+    /**
+     * 컬럼 ID만을 이용해 해당 컬럼을 삭제한다.
+     * @param colId: 삭제할 컬럼의 ID
+     * @throws IllegalArgumentException {@link #getColumn(Long)}: 컬럼이 존재하지 않음
+     */
+    @Transactional
+    protected void deleteColumn(Long colId){
+        columnRepository.deleteById(colId);
     }
 
+    /**
+     * Constraint 객체를 생성하여 반환한다.
+     * @param dto: 제약 조건 정보가 담긴 객체
+     * @return 생성된 {@link Constraint} 객체
+     */
     private Constraint handleConstraint(ConstraintExportDTO dto) {
         return ConstraintFactory.createConstraint(dto.getType(), dto.getValue());
     }
 
+    /**
+     * relational model에 관계에 대한 생성/수정/삭제 로직을 수행한다.
+     * @param dto: 관계 정보가 담긴 객체
+     */
     private void handleRelationship(RelationshipExportDTO dto) {
         switch (dto.getAction()){
             case ADD -> createRelationship(dto);
@@ -98,17 +117,22 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
         }
     }
 
+    /**
+     * 관계를 relational model에 매핑한다.
+     * @param dto: 관계 정보가 담긴 객체
+     */
     private void createRelationship(RelationshipExportDTO dto) {
         RelationMappingType type = dto.getType();
         if (type.isNeedsJuctionTable()){
-            // 새롭게 생성되는 테이블의 id는 관계 id를 그대로 이용
-            SchemaTable juctionSchemaTable = service.createJunctionTable(dto.getName(), dto.getId());
+            // M : N, N_Ary 관계를 매핑하기 위해 새로운 테이블을 생성한다.
+            SchemaTable juctionSchemaTable = service.createJunctionTable(dto.getName());
 
-            List<UUID> parentIds = new ArrayList<>();
+            // M : N과 N_ary 관계에서는 관련된 모든 entity들이 dominant로 참여한다.
+            List<Long> parentIds = new ArrayList<>();
             dto.getDominants().forEach(pto -> parentIds.add(pto.getId()));
-            parentIds.add(dto.getSubordinate().getId());
 
-            service.relationshipMapping(parentIds, juctionSchemaTable.getId(), type, dto.getSubordinate().getParti()== Participation.TOTAL);
+            // 관계 테이블에 생성되는 FK는 기본적으로 NOT NULL을 가진다.
+            service.relationshipMapping(parentIds, juctionSchemaTable.getId(), type, true);
         }
         else {
             List<UUID> parentIds = new ArrayList<>();
@@ -150,6 +174,14 @@ public class EtoRTransformer implements Transformer <SchemaExportDTO,RelationalR
         for (UUID pId : parentIds) {
             service.getRepository().removeReference(pId, fkTableId);
         }
+    }
+
+    private SchemaColumn getColumn(Long columnId) {
+
+        Long userId = SecurityUtil.getCurrentUserId();
+
+        return columnRepository.findById(columnId)
+                .orElseThrow(() -> new IllegalArgumentException("COLUMN NOT FOUND"));
     }
 
 }

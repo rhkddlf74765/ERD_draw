@@ -35,16 +35,29 @@ public class SchemaColumn {
     @JoinColumn(name = "column_id")
     private List<Constraint> constraints = new ArrayList<>();
 
+    @Column(name = "is_primary_key", nullable = false)
+    private boolean isPrimaryKey = false;
+
     public SchemaColumn(String name, AttributeType type) {
         this.name = name;
         this.type = type;
     }
 
     public void addConstraint(Constraint constraint) {
+
+        if (constraint.getType() == ConstraintType.PRIMARY_KEY) {
+            if (isPrimaryKey){
+                throw new IllegalArgumentException("이미 PK 제약 조건이 존재함");
+            }
+            isPrimaryKey = true;
+        }
         constraints.add(constraint);
     }
 
     public void deleteConstraint(ConstraintType type){
+        if (type == ConstraintType.PRIMARY_KEY && isPrimaryKey) {
+            isPrimaryKey = false;
+        }
         constraints.removeIf(c -> c.getType() == type);
     }
 

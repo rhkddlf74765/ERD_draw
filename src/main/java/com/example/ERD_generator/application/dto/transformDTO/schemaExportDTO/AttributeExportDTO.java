@@ -3,15 +3,17 @@ package com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import com.example.ERD_generator.common.type.AttributeType;
+import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Getter
 public class AttributeExportDTO extends SchemaExportDTO {
-    private String name;
-    private AttributeType type;
-    private Long parentId;
+    private final String name;
+    private final AttributeType type;
+    private final Long parentId;
     private List<ConstraintExportDTO> constraints = new ArrayList<>();
 
     public AttributeExportDTO(Action action, Long id, String name, AttributeType type, Long parentId) {
@@ -29,24 +31,9 @@ public class AttributeExportDTO extends SchemaExportDTO {
 
     public void deleteConstraint(ConstraintExportDTO constraint) {
         constraints.remove(constraint);
-        if (constraints.size() == 0) {
+        if (constraints.isEmpty()) {
             constraints = null;
         }
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public AttributeType getType() {
-        return type;
-    }
-
-    public Long getParentId() {
-        return parentId;
-    }
-
-    public List<ConstraintExportDTO> getConstraints() {
-        return constraints;
-    }
 }

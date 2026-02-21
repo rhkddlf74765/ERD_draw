@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +32,6 @@ public class SchemaTable {
     @JoinColumn(name = "table_id") // 컬럼들과의 연결
     private List<SchemaColumn> schemaColumns = new ArrayList<>();
 
-    @ElementCollection
-    @CollectionTable(
-            name = "table_pks",
-            joinColumns = @JoinColumn(name = "table_id")
-    )
-    @Column(name = "column_id")
-    private List<Long> primaryKeys;
-
-
     public SchemaTable(String tableName, Long userId) {
         this.tableName = tableName;
         this.userId = userId;
@@ -49,10 +41,6 @@ public class SchemaTable {
 
         if (isNameDuplicated(schemaColumn.getName())) {throw new IllegalArgumentException("Column already exists");}
 
-        if (schemaColumn.hasConstraint(ConstraintType.PRIMARY_KEY)) {
-            addPk(schemaColumn.getId());
-        }
-
         schemaColumns.add(schemaColumn);
     }
 
@@ -61,10 +49,6 @@ public class SchemaTable {
         SchemaColumn col = getColumn(columnId);
 
         if (col == null) {throw new IllegalArgumentException("Column does not exist");}
-
-        if (col.hasConstraint(ConstraintType.PRIMARY_KEY)) {
-            removePk(columnId);
-        }
 
         schemaColumns.remove(col);
     }
@@ -79,16 +63,5 @@ public class SchemaTable {
 
     private boolean isNameDuplicated(String name){
         return schemaColumns.stream().anyMatch(c -> c.getName().equals(name));
-    }
-
-    public void addPk(Long columnId){
-        if (primaryKeys.contains(columnId)) {
-            throw new IllegalArgumentException("Primary key already exists");
-        }
-        primaryKeys.add(columnId);
-    }
-
-    public void removePk(Long columnId){
-        primaryKeys.remove(columnId);
     }
 }

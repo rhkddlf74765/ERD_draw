@@ -163,8 +163,6 @@ public class RelationshipType extends SchemaElement {
                 .filter(p -> p.getRoleType().equals(RelationRoleType.SUBORDINATE))
                 .findFirst().orElse(null);
     }
-    //
-    //
 
     private boolean isNameDuplicate(String attrName){
         for (int i = 0; i < attributes.size(); i++){

@@ -3,9 +3,11 @@ package com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
+import lombok.Getter;
 
 import java.util.UUID;
 
+@Getter
 public class ParticipantExportDTO extends SchemaExportDTO {
 
     private final Cardinality cardi;
@@ -16,11 +18,4 @@ public class ParticipantExportDTO extends SchemaExportDTO {
         this.parti = parti;
     }
 
-    public Cardinality getCardi() {
-        return cardi;
-    }
-
-    public Participation getParti() {
-        return parti;
-    }
 }
