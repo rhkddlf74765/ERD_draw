@@ -5,9 +5,12 @@ import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.common.type.RelationRoleType;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "relationship_participant")
+@Getter @Setter
 public class RelationshipParticipant {
 
     @Id

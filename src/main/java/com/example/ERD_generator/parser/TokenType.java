@@ -12,13 +12,14 @@ public enum TokenType {
     // Participation
     TOTAL, PARTIAL,
 
-
+    DOT,
     IDENTIFIER,
     NUMBER,
     DECIMAL,
     STRING_LITERAL,
     TRUE, FALSE,
     LBRACKET, RBRACKET,
+    ARRAY_BRACKET,
     CONNECTION, PLUS,
     EOF
 }

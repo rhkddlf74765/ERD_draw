@@ -1,6 +1,6 @@
 package com.example.ERD_generator.ERDEngine.Domain.Relationship;
 
-import com.example.ERD_generator.ERDEngine.Domain.Attribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.common.type.Cardinality;
@@ -8,16 +8,17 @@ import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.common.type.RelationRoleType;
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "relation_element")
-@PrimaryKeyJoinColumn(name = "id")
+@DiscriminatorValue("RELATIONSHIP")
+@Getter @Setter
 public class RelationshipType extends SchemaElement {
 
-    @Getter
     @Enumerated(EnumType.STRING)
     @Column(name = "mapping_type")
     private RelationMappingType mappingType;
@@ -26,9 +27,11 @@ public class RelationshipType extends SchemaElement {
     @OneToMany(mappedBy = "relationship", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RelationshipParticipant> participants;
 
-    @Getter
+    /**
+     * EntityType에도 Attribute가 들어갈 수 있으므로 JPA가 FK로 설정하지 않도록 한다.
+     */
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "owner_id")
+    @JoinColumn(name = "owner_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private List<Attribute> attributes = new ArrayList<>();
 
 
@@ -112,18 +115,18 @@ public class RelationshipType extends SchemaElement {
     //
     public void addAttribute(Attribute attr){
         if (isNameDuplicate(attr.getName())){
-            throw new IllegalArgumentException("Duplicate attribute name");
+            throw new IllegalArgumentException("attribute already exists in the RelationshipType : " + getName());
         }
 
         attributes.add(attr);
     }
 
-    public void deleteAttribute(Attribute attr){
+    public boolean deleteAttribute(Attribute attr){
         if (attr == null) {
             throw new IllegalArgumentException("attribute not found");
         }
 
-        attributes.remove(attr);
+        return attributes.remove(attr);
     }
 
     private Attribute getAttribute(Long attrId){
@@ -174,6 +177,12 @@ public class RelationshipType extends SchemaElement {
         return false;
     }
 
+    public Attribute getAttributeByName(String name) {
+        return attributes.stream()
+                .filter(attr -> attr.getName().equals(name))
+                .findFirst()
+                .orElse(null);
+    }
 
 
     @Override
@@ -184,4 +193,5 @@ public class RelationshipType extends SchemaElement {
                 ", attributes=" + attributes +
                 '}';
     }
+
 }

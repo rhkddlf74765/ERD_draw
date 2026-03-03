@@ -1,8 +1,7 @@
 package com.example.ERD_generator.ERDEngine.Domain;
 
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
-
-import java.util.UUID;
 
 public class AttributeTransfer extends SchemaElement{
     private final Attribute attribute;

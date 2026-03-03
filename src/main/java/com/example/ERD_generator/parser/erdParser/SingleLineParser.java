@@ -1,5 +1,6 @@
 package com.example.ERD_generator.parser.erdParser;
 
+import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedDefaultConstraintDTO;
@@ -62,31 +63,61 @@ public class SingleLineParser implements Parser {
     }
 
     private ParsedAttributeDTO parseAttribute() throws ParseException {
+
+        // use builder pattern
+        ParsedAttributeDTO.ParsedAttributeDTOBuilder result = ParsedAttributeDTO.builder();
+
         // get Entity
         int parentLineNum = repository.getActiveParentLineNum();
         if (parentLineNum < 0) throw new ParseException("속성이 들어갈 엔트리를 찾을 수 없음",0);
 
         // Set Name
         String attrName = consume(TokenType.IDENTIFIER).getLexeme();
+        result.name(attrName);
+
+        /*
+            composite attribute
+            부모 이름 및 자식 이름을 DTO에 저장한 후 kind를 설정
+         */
+        if (lexer.peek().getType() == TokenType.DOT) {
+            consume(TokenType.DOT);
+            String childName = consume(TokenType.IDENTIFIER).getLexeme();
+            result.childName(childName);
+            result.attributeKind(AttributeKind.COMPOSITE);
+        }
 
         Token t = lexer.next();
 
-        AttributeType type;
+        // set Kind
+        AttributeKind kind = AttributeKind.SINGLEVALUED;
+
+        if (lexer.peek().getType() == TokenType.ARRAY_BRACKET) {
+            consume(TokenType.ARRAY_BRACKET);
+            kind = AttributeKind.MULTIVALUED;
+        }
+
+        result.attributeKind(kind);
+
         // Set Type
+        AttributeType type;
         try {
             type = AttributeType.valueOf(t.getLexeme().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new ParseException("잘못된 데이터 타입 : "+t.getLexeme(), 0);
         }
 
+        // set constraints
         List<ParsedConstraintDTO> constraints = new ArrayList<>();
         while (lexer.peek().getType() != TokenType.EOF){
             constraints.add(parseConstraint(type));
         }
 
+        result.constraints(constraints);
+
+        // end
         consume(TokenType.EOF);
 
-        return new ParsedAttributeDTO(parentLineNum, attrName, type, constraints);
+        return result.build();
     }
 
     private ParsedConstraintDTO parseConstraint(AttributeType attrType) throws ParseException {

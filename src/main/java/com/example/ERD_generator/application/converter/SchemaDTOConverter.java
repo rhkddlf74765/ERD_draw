@@ -1,6 +1,6 @@
 package com.example.ERD_generator.application.converter;
 
-import com.example.ERD_generator.ERDEngine.Domain.Attribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.AttributeTransfer;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Component
 public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaExportDTO> {

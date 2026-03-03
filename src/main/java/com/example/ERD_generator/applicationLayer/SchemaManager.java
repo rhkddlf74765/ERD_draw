@@ -1,8 +1,7 @@
 package com.example.ERD_generator.applicationLayer;
 
-import com.example.ERD_generator.ERDEngine.Domain.Attribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.AttributeTransfer;
-import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.ErdEngine;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
@@ -12,8 +11,6 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.SchemaExportDTO;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
 
 @Service
 public class SchemaManager {

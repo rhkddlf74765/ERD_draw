@@ -8,4 +8,6 @@ import java.util.Optional;
 
 public interface SchemaElementRepository extends JpaRepository<SchemaElement, Long> {
 
+    Optional<SchemaElement> findByIdAndUserId(Long id, Long userId);
+
 }

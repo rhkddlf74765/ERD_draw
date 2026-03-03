@@ -1,8 +1,10 @@
 package com.example.ERD_generator.ERDEngine;
 
-import com.example.ERD_generator.ERDEngine.Domain.Attribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.ERDEngine.Service.AttributeService;
 import com.example.ERD_generator.ERDEngine.Service.EntityTypeService;
@@ -15,6 +17,8 @@ import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.common.ConstraintFactory;
+import com.example.ERD_generator.common.type.AttributeType;
+import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -33,6 +37,12 @@ public class ErdEngine {
     private final QueryLineResolver resolver;
 
 
+    /**
+     * 새로운 entry를 생성하고 DB에 저장한다. (auto-increment)
+     * @param dto: 파싱된 dto
+     * @return 생성된 {@link SchemaElement}
+     * @throws IllegalArgumentException: 잘못된 엔트리 타입
+     */
     @Transactional
     public SchemaElement add(ParsedDTO dto){
 
@@ -50,6 +60,12 @@ public class ErdEngine {
         return element;
     }
 
+    /**
+     * 이전에 입력했던 줄에서 생성한 객체를 새로 받은 dto로 생성되는 객체로 교체한다.
+     * @param dto: 파싱된 dto
+     * @param lineNum: 변경하고자 하는 입력 줄
+     * @throws IllegalArgumentException: 변경하고자 하는 엔트리의 타입이 전달된 dto의 타입과 다를 경우
+     */
     @Transactional
     public void update(ParsedDTO dto, int lineNum){
 
@@ -67,15 +83,21 @@ public class ErdEngine {
         // service 계층을 호출하여 update 로직 실행
 
         switch (existing.getEntryType()){
-            case ENTITY -> entityTypeService.updateEntityType(existingId, ((ParsedEntityDTO) dto).getName());
+            // Entity는 단순히 이름을 변경한다.
+            case ENTITY -> entityTypeService.updateEntityTypeName(existingId, ((ParsedEntityDTO) dto).getName());
+
+            // Relationship의 경우 데이터 무결성을 위해 삭제한 후 새롭게 생성한다.
             case RELATIONSHIP -> {
                 // delete and create
                 relationshipService.deleteRelationship(existingId);
+
 
                 RelationshipType rel = addRelationship((ParsedRelationshipDTO) dto);
 
                 resolver.updateMapping(lineNum, rel.getId());
             }
+
+            // attribute의 경우
             case ATTRIBUTE -> {
 
                 // get existing parent
@@ -89,8 +111,8 @@ public class ErdEngine {
                         .toList();
 
                 // change the field values
-                attributeService.updateAttribute(existingId, newParent,
-                        ((ParsedAttributeDTO) dto).getName(), ((ParsedAttributeDTO) dto).getAttributeType(), constraints);
+//                attributeService.updateAttribute(existingId, newParent,
+//                        ((ParsedAttributeDTO) dto).getName(), ((ParsedAttributeDTO) dto).getAttributeType(), constraints);
             }
         }
     }
@@ -163,18 +185,80 @@ public class ErdEngine {
     @Transactional
     protected Attribute addAttribute(ParsedAttributeDTO dto){
 
+        // resolve parent
+        Long parentId = resolver.resolve(dto.getParentLineNum());
+        SchemaElement parent = getEntry(parentId);
+
+        // attribute 종류 확인
+        AttributeKind kind = dto.getAttributeKind();
+
+        Attribute newAttr;
+
+        // Composite Attribute로 단독으로 선언됐을 경우
+        // 속성을 만들고 부모와 연결해준 후 제약조건 부여 없이 바로 반환한다.
+        if (kind == AttributeKind.COMPOSITE) {
+            // Composite attribute의 이름
+            newAttr = attributeService.createCompositeAttribute(dto.getName());
+            attributeService.injectAttributeToParent(parent, newAttr);
+            return newAttr;
+        }
+
+        boolean needparentAttribute = (dto.getChildName() != null);
+
+        String attrName = needparentAttribute ? dto.getChildName() : dto.getName();
+
         // create constraints
         List<Constraint> constraints = dto.getConstraints().stream()
                 .map(this::createConstraint)
                 .toList();
 
+        // Composite가 아닌 Attribute 객체 생성
+        newAttr = createNonCompositeAttribute(attrName, dto.getAttributeType(), kind);
 
-        // resolve parent
-        Long parentId = resolver.resolve(dto.getParentLineNum());
-        SchemaElement parent = getEntry(parentId);
+        // 속성 객체에 제약 조건 주입
+        attributeService.injectConstraintsToAttribute(newAttr, constraints);
 
-        // create attribute
-        return attributeService.createAttribute(parent, dto.getName(), dto.getAttributeType(), constraints);
+        // Composite 속성의 자식으로 설정한다.
+        // 분기 조건 설정
+        // DOT 토큰을 이용해서 Composite Attribute의 자식으로 설정되는 속성일 경우
+        if (needparentAttribute) {
+            // Composite 속성이 있는지 확인하고 없으면 새로 생성한다. (바로 위의 로직과 일치하므로 헬퍼 함수를 생성한다.)
+            Attribute comp = attributeService.getAttributeByNameFromParent(dto.getName(), parent);
+
+            if (comp == null) {
+                comp = attributeService.createCompositeAttribute(dto.getName());
+            }
+
+            attributeService.addChildAttributeToComposite(comp, newAttr);
+
+            attributeService.injectAttributeToParent(parent, comp);
+
+            // 자식 속성이 저장된 Composite Attribute로 반환된다.
+            return comp;
+        }
+
+        // 부모 SchemaElement에 attribute 추가
+        attributeService.injectAttributeToParent(parent, newAttr);
+
+        // return new attribute object
+        return newAttr;
+    }
+
+    private Attribute createNonCompositeAttribute(String attrName, AttributeType attributeType, AttributeKind kind) {
+
+        Attribute newAttr;
+
+        if (kind == AttributeKind.MULTIVALUED) {
+            newAttr = attributeService.createMultiAttribute(attrName, attributeType);
+        }
+        else if (kind == AttributeKind.SINGLEVALUED) {
+            newAttr = attributeService.createSingleAttribute(attrName, attributeType);
+        }
+        else {
+            throw new IllegalArgumentException("알 수 없는 attributeKind: "+kind);
+        }
+
+        return newAttr;
     }
 
     private Constraint createConstraint(ParsedConstraintDTO dto){

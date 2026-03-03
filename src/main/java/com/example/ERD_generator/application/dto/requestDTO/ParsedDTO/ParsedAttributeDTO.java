@@ -1,40 +1,30 @@
 package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
+import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.common.type.AttributeType;
+import lombok.Builder;
+import lombok.Getter;
 
 import java.util.List;
 
+@Getter
+@Builder
 public class ParsedAttributeDTO implements ParsedDTO {
 
     private final int parentLineNum;
     private final String name;
+
+    // composite attribute일 경우 필요
+    private final String childName;
+
     private final AttributeType attributeType;
+
+    // attribute의 종류를 구분
+    private final AttributeKind attributeKind;
+
     private final List<ParsedConstraintDTO> constraints;
-
-    public ParsedAttributeDTO(int parentLineNum, String name, AttributeType attributeType, List<ParsedConstraintDTO> constraints) {
-        this.parentLineNum = parentLineNum;
-        this.name = name;
-        this.attributeType = attributeType;
-        this.constraints = constraints;
-    }
-
-    public int getParentLineNum() {
-        return parentLineNum;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public AttributeType getAttributeType() {
-        return attributeType;
-    }
-
-    public List<ParsedConstraintDTO> getConstraints() {
-        return constraints;
-    }
 
     public AttributeType getType(){
         return attributeType;

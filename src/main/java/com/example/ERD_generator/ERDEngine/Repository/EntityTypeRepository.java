@@ -12,7 +12,12 @@ import java.util.Optional;
 @Repository
 public interface EntityTypeRepository extends JpaRepository<EntityType, Long> {
 
-    // entity의 id와 userId를 전달하고 fetch join을 사용하여 entityType을 얻음
+    /**
+     * entity의 id와 userId를 전달하고 fetch join을 사용하여 entityType을 얻는다.
+     * @param id 엔티티 ID
+     * @param userId 유저 ID
+     * @return 조회된 {@link EntityType} 객체; 조회되지 않을 시 {@link Optional} 반환
+     */
     @Query("select e from EntityType e " +
             "left join fetch e.attributes " +
             "where e.id = :entity_id "+

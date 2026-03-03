@@ -1,18 +1,14 @@
 package com.example.ERD_generator.ERDEngine.Service;
 
-import com.example.ERD_generator.ERDEngine.Domain.Attribute;
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Repository.RelationshipRepository;
-import com.example.ERD_generator.common.type.Cardinality;
-import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class RelationshipService {
@@ -54,6 +50,9 @@ public class RelationshipService {
 
         // 관계를 지우면 관련된 모든 participant들도 삭제된다.
         relationshipRepository.delete(relationship);
+
+        // 상위 계층에서 update 할 때 유니크 충돌이 발생하는 것을 방지하기 위해 관계 삭제가 바로 반영되도록 한다.
+        relationshipRepository.flush();
     }
 
     // 상위 계층에서 entity를 삭제할 때 호출되어 관련된 모든 관계 및 참여자 데이터 삭제

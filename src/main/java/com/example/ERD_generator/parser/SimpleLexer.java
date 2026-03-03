@@ -75,10 +75,22 @@ public class SimpleLexer implements Lexer {
                 continue;
             }
 
+            // 3.5️⃣ DOT . (추가된 부분)
+            if (c == '.') {
+                tokens.add(new Token(TokenType.DOT, ".")); // TokenType.DOT 추가 필요
+                i++;
+                continue;
+            }
+
             // 4️⃣ BRACKETS
             if (c == '[') {
-                tokens.add(new Token(TokenType.LBRACKET, "["));
-                i++;
+                if (i + 1 < length && input.charAt(i + 1) == ']') {
+                    tokens.add(new Token(TokenType.ARRAY_BRACKET, "[]")); // TokenType에 ARRAY_BRACKETS 추가 필요
+                    i += 2;
+                } else {
+                    tokens.add(new Token(TokenType.LBRACKET, "["));
+                    i++;
+                }
                 continue;
             }
             if (c == ']') {

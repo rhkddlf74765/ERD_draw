@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 
-public class RtoSTransformer implements Transformer<RelationalRepository, String> {
+public class RtoSTransformer implements Transformer<RelationalRepository> {
 
     private SqlDialect dialect;
 
@@ -21,7 +21,7 @@ public class RtoSTransformer implements Transformer<RelationalRepository, String
 
 
 @Override
-public String transform(RelationalRepository relationalRepository) {
+public void transform(RelationalRepository relationalRepository) {
     Objects.requireNonNull(relationalRepository);
 
     // 1) CREATE TABLE들 생성
@@ -42,9 +42,9 @@ public String transform(RelationalRepository relationalRepository) {
     all.addAll(alterFkStmts);
     all.addAll(indexStmts);
 
-    return all.stream()
-            .filter(s -> s != null && !s.isBlank())
-            .collect(Collectors.joining("\n\n")) + "\n";
+//    return all.stream()
+//            .filter(s -> s != null && !s.isBlank())
+//            .collect(Collectors.joining("\n\n")) + "\n";
 }
 
     private String buildCreateTable(RelationalRepository repo,
@@ -136,7 +136,8 @@ public String transform(RelationalRepository relationalRepository) {
         UUID refColumnId = UUID.fromString(fkConstraint.getValue().get(1));
 
         SchemaTable refSchemaTable = repo.getTable(refTableId);
-        SchemaColumn refSchemaColumn = refSchemaTable.getColumn(refColumnId);
+//        SchemaColumn refSchemaColumn = refSchemaTable.getColumn(refColumnId);
+        SchemaColumn refSchemaColumn = refSchemaTable.getColumn(0L);
 
         String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
         String fkColumnName = dialect.quoteIdentifier(fkCol.getName());
