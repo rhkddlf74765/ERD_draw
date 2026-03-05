@@ -8,7 +8,8 @@ import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Repository.AttributeRepository;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.exception.ErrorCode;
+import com.example.ERD_generator.exception.schemaException.AttributeNotFoundException;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -86,11 +87,8 @@ public class AttributeService {
      * {@link SchemaElement} 부모 객체를 조회한 후 부모에서 속성을 제거한다.
      * <p>Cascading에 의해 속성을 삭제하면 연관된 제약 조건들이 삭제 되고 자식 속성들도 자동으로 삭제된다.</p>
      * @param attrId 제거하고자 하는 속성의 ID
-     * @throws IllegalArgumentException
-     * <ul>
-     * <li>{@link Attribute} 객체가 존재하지 않으면 발생 {@link #getAttribute(Long)}
-     * <li>부모인 {@link SchemaElement}가 존재하지 않으면 발생 {@link #getParent(Long)}
-     * </ul>
+     * @throws ParentNotFountException 부모인 {@link SchemaElement}가 존재하지 않으면 발생 {@link #getParent(Long)}
+     * @throws AttributeNotFoundException {@link Attribute} 객체가 존재하지 않으면 발생 {@link #getAttribute(Long)}
      */
     @Transactional
     public void deleteAttribute(Long attrId) {
@@ -150,7 +148,7 @@ public class AttributeService {
      * 속성의 ID를 받아서 속성 객체를 반환한다.
      * @param attrId 속성 ID
      * @return 이전에 생성된 적 있는 {@link Attribute} 객체
-     * @throws IllegalArgumentException 속성을 찾을 수 없으면 발생
+     * @throws AttributeNotFoundException 속성을 찾을 수 없으면 발생
      */
     public Attribute getAttribute(Long attrId){
 
@@ -159,9 +157,15 @@ public class AttributeService {
 
         // 유저 ID와 attrId로 Attribute 객체 반환
         return attributeRepository.findByIdAndUserId(attrId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("attribute not found"));
+                .orElseThrow(() -> new AttributeNotFoundException(ErrorCode.ATTRIBUTE_NOT_FOUND));
     }
 
+    /**
+     * 부모인 {@link SchemaElement}로부터 입력된 이름을 가진 속성을 반환한다.
+     * @param name Attribute의 이름
+     * @param parent 부모 {@link SchemaElement}
+     * @return 부모인 {@link SchemaElement}가 가지고 있던 자식 {@link Attribute} 객체
+     */
     public Attribute getAttributeByNameFromParent(String name, SchemaElement parent) {
         if (parent instanceof EntityType entity){
             return entity.getAttributeByName(name);
