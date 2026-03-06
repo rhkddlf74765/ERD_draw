@@ -11,9 +11,9 @@ public enum ErrorCode {
     PARENT_NOT_FOUND(HttpStatus.NOT_FOUND, "S002", "parent not found"),
     CHILD_NOT_FOUND(HttpStatus.NOT_FOUND, "S003", "child not found"),
     ATTRIBUTE_NOT_FOUND(HttpStatus.NOT_FOUND, "S004", "attribute not found"),
-    DUPLICATE_ATTRIBUTE_NAME,
-    DUPLICATE_ENTITYTYPE_NAME,
-    DUPLICATE_RELATIONSHIPTYPE_NAME,
+    DUPLICATE_ATTRIBUTE_NAME(HttpStatus.NOT_FOUND, "S005", "attribute name duplicated"),
+    DUPLICATE_ENTITYTYPE_NAME(HttpStatus.NOT_FOUND, "S006", "entity name duplicated"),
+    DUPLICATE_RELATIONSHIPTYPE_NAME(HttpStatus.NOT_FOUND, "S007", "relationshipType name duplicated"),
 
 
 

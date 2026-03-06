@@ -4,7 +4,6 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
 import com.example.ERD_generator.ERDEngine.Service.AttributeService;
 import com.example.ERD_generator.ERDEngine.Service.EntityTypeService;
@@ -18,7 +17,6 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -182,6 +180,11 @@ public class ErdEngine {
 
     }
 
+    /**
+     * 파서로부터 생성된 dto의 데이터를 이용하여 {@link Attribute} 객체를 생성한다.
+     * @param dto
+     * @return
+     */
     @Transactional
     protected Attribute addAttribute(ParsedAttributeDTO dto){
 
@@ -223,7 +226,7 @@ public class ErdEngine {
         // DOT 토큰을 이용해서 Composite Attribute의 자식으로 설정되는 속성일 경우
         if (needparentAttribute) {
             // Composite 속성이 있는지 확인하고 없으면 새로 생성한다. (바로 위의 로직과 일치하므로 헬퍼 함수를 생성한다.)
-            Attribute comp = attributeService.getAttributeByNameFromParent(dto.getName(), parent);
+            Attribute comp = attributeService.getAttributeFromParentByName(dto.getName(), parent);
 
             if (comp == null) {
                 comp = attributeService.createCompositeAttribute(dto.getName());
@@ -244,6 +247,14 @@ public class ErdEngine {
         return newAttr;
     }
 
+    /**
+     * Multivalued, Singlevalue Attribute 객체를 생성하여 반환한다.
+     * @param attrName 속성 이름
+     * @param attributeType 속성의 데이터 타입
+     * @param kind 속성 종류 {@link AttributeKind}
+     * @return 생성된 {@link Attribute} 객체
+     * @throws IllegalArgumentException
+     */
     private Attribute createNonCompositeAttribute(String attrName, AttributeType attributeType, AttributeKind kind) {
 
         Attribute newAttr;
@@ -261,6 +272,12 @@ public class ErdEngine {
         return newAttr;
     }
 
+    /**
+     * Constraint 객체를 factory pattern으로 생성
+     * @param dto
+     * @return
+     * @throws IllegalArgumentException
+     */
     private Constraint createConstraint(ParsedConstraintDTO dto){
         return ConstraintFactory.createConstraint(dto.getType(), dto.getValues());
     }

@@ -15,4 +15,9 @@ public class AttributeNotFoundException extends BusinessException {
       super("Attribute ID: " + attrId, ErrorCode.ATTRIBUTE_NOT_FOUND);
     }
 
+    // 이름을 통해 찾지 못할 경우
+    public AttributeNotFoundException(String attrName) {
+        super("Attribute Name: " + attrName, ErrorCode.ATTRIBUTE_NOT_FOUND);
+    }
+
 }

@@ -19,6 +19,12 @@ public class RelationshipService {
         this.relationshipRepository = relationshipRepository;
     }
 
+    /**
+     * RelationshipType 객체를 생성하여 DB에 저장한다.
+     * @param relname
+     * @param participants
+     * @return 생성된 {@link RelationshipType} 객체
+     */
     @Transactional
     public RelationshipType createRelationship(String relname, List<RelationshipParticipant> participants) {
 
@@ -37,7 +43,11 @@ public class RelationshipService {
         return relationshipRepository.save(relationship);
     }
 
-    // 관계를 삭제하면 연쇄적으로 참여자들도 삭제
+    /**
+     * RelationshipType 객체를 삭제한다. 관계에 참여하는 참여자들도 cascading에 따라 연쇄적으로 삭제된다.
+     * @param relId 삭제하고자 하는 RelationshipType ID
+     *
+     */
     @Transactional
     public void deleteRelationship(Long relId){
 
@@ -55,10 +65,13 @@ public class RelationshipService {
         relationshipRepository.flush();
     }
 
-    // 상위 계층에서 entity를 삭제할 때 호출되어 관련된 모든 관계 및 참여자 데이터 삭제
+    /**
+     * entity가 participant로 존재하는 모든 관계 삭제
+     * @param entityId 참여자로 속한 EntityId
+     */
     @Transactional
     public void deleteRelationshipByEntity(Long entityId){
-        List<Long> relatedIds = relationshipRepository.findIdsByEntityId(entityId);
+        List<Long> relatedIds = relationshipRepository.findRelationIdsByEntityId(entityId);
         if (!relatedIds.isEmpty()) {
             relationshipRepository.deleteAllByIdInBatch(relatedIds);
         }

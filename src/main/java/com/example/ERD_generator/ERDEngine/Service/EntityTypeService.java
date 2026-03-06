@@ -4,6 +4,7 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Repository.EntityTypeRepository;
 import com.example.ERD_generator.security.SecurityUtil;
+import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -75,7 +76,7 @@ public class EntityTypeService {
      * <p>
      *     <b>[반드시]</b>
      *     <p>cascading 설정에 의해 EntityType을 삭제하기 전에 이를 참조하고 있는
-     *     {@link com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant}
+     *     {@link RelationshipParticipant}
      *     객체부터 삭제되어야 한다.
      * </p>
      * @param eId EntityID
