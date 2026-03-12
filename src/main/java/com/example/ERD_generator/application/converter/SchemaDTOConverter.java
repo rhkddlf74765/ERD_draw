@@ -1,14 +1,20 @@
 package com.example.ERD_generator.application.converter;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.Domain.AttributeTransfer;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.*;
+import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.attributeExportDTO.AttributeExportDTO;
+import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.attributeExportDTO.CompositeAttributeExportDTO;
+import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.attributeExportDTO.MultivaluedAttributeExportDTO;
+import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.attributeExportDTO.SingleAttributeExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.constraintDTO.ConstraintExportDTOFactory;
 import org.springframework.stereotype.Component;
@@ -85,16 +91,57 @@ public class SchemaDTOConverter implements DTOConverter <SchemaElement, SchemaEx
                 p.getParticipation()
         );
     }
-    private AttributeExportDTO handleAttribute(Attribute attribute, Action action, Long refId) {
-        AttributeExportDTO result = new AttributeExportDTO(
-                action,
-                attribute.getId(),
-                attribute.getName(),
-                attribute.getType(),
-                refId
-        );
-        attribute.getConstraints().forEach(con -> result.addConstraint(handleConstraint(con)));
-        return result;
+    private AttributeExportDTO handleAttribute(Attribute attribute, Action action, Long parentId) {
+
+        if (attribute instanceof CompositeAttribute compositeAttr) {
+
+            CompositeAttributeExportDTO result = new CompositeAttributeExportDTO(
+                    action,
+                    compositeAttr.getId(),
+                    compositeAttr.getName(),
+                    parentId
+                    );
+
+            List<AttributeExportDTO> childs = new ArrayList<>();
+            compositeAttr.getChildAttributes().forEach(child -> childs.add(handleAttribute(child, action, parentId)));
+            result.setChilds(childs);
+            return result;
+        }
+        else if (attribute instanceof MultiAttribute multiAttr) {
+            MultivaluedAttributeExportDTO result = new MultivaluedAttributeExportDTO(
+                    action,
+                    multiAttr.getId(),
+                    multiAttr.getName(),
+                    multiAttr.getDataType(),
+                    parentId
+                    );
+            List<ConstraintExportDTO> constraints = new ArrayList<>();
+
+            multiAttr.getConstraints()
+                    .forEach(con -> constraints.add(handleConstraint(con)));
+            result.setConstraints(constraints);
+            return result;
+        }
+        else if (attribute instanceof SingleAttribute singleAttr){
+
+            SingleAttributeExportDTO result = new SingleAttributeExportDTO(
+                    action,
+                    singleAttr.getId(),
+                    singleAttr.getName(),
+                    singleAttr.getDataType(),
+                    parentId
+            );
+
+            List<ConstraintExportDTO> constraints = new ArrayList<>();
+
+            singleAttr.getConstraints()
+                    .forEach(con -> constraints.add(handleConstraint(con)));
+            result.setConstraints(constraints);
+            return result;
+        }
+        else {
+            throw new IllegalArgumentException("Unsupported attribute type: " + attribute.getClass());
+        }
     }
     private ConstraintExportDTO handleConstraint(Constraint constraint){
         return ConstraintExportDTOFactory.createConstraintDTO(constraint);

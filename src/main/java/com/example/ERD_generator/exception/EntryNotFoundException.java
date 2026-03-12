@@ -6,7 +6,7 @@ public class EntryNotFoundException extends BusinessException {
         super(errorCode);
     }
 
-    public EntryNotFoundException(String message, ErrorCode errorCode) {
-        super(String.format("값 [%s]이(가) 유효하지 않음. (원인: %s)", value, errorCode.getMessage()), errorCode);
-    }
+//    public EntryNotFoundException(String message, ErrorCode errorCode) {
+//        super(String.format("값 [%s]이(가) 유효하지 않음. (원인: %s)", value, errorCode.getMessage()), errorCode);
+//    }
 }

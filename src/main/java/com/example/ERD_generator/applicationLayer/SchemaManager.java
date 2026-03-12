@@ -1,7 +1,6 @@
 package com.example.ERD_generator.applicationLayer;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.Domain.AttributeTransfer;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.ErdEngine;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;

@@ -1,7 +1,6 @@
 package com.example.ERD_generator.relationalModel.service;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
-import com.example.ERD_generator.ERDEngine.Domain.Constraints.FlagConstraint;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.ForeignKeyConstraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.common.ConstraintFactory;
@@ -9,17 +8,13 @@ import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
-import com.example.ERD_generator.relationalModel.repository.RelationalRepository;
 import com.example.ERD_generator.relationalModel.repository.SchemaColumnRepository;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
-import lombok.NoArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class RelationalService {

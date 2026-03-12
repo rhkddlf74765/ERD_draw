@@ -14,8 +14,8 @@ public class SqlController {
         this.sqlApplicationService = sqlApplicationService;
     }
 
-    @PostMapping("/convert")
-    public void getSql(@RequestBody SqlDialectType sqlDialectType){
-        sqlApplicationService.convertToSql(sqlDialectType);
-    }
+//    @PostMapping("/convert")
+//    public void getSql(@RequestBody SqlDialectType sqlDialectType){
+//        sqlApplicationService.convertToSql(sqlDialectType);
+//    }
 }
