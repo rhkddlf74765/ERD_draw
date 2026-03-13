@@ -31,6 +31,8 @@ public class RelationalService {
         this.tableRepository = schemaTableRepository;
     }
 
+    public void save()
+
     /**
      * 테이블 이름을 전달받아 테이블 객체를 생성한다.
      * 내부적으로 userId를 가져와서 사용한다.

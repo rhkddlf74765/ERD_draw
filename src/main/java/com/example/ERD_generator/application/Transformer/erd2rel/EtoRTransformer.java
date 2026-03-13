@@ -4,20 +4,31 @@ import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.Transformer.Transformer;
+import lombok.RequiredArgsConstructor;
 
-public class real implements Transformer<SchemaElement, RelationalMappingResult> {
+@RequiredArgsConstructor
+public class EtoRTransformer implements Transformer<SchemaElement, RelationalDraft> {
 
     private EntityTypeToRelationalConverter entityTypeToRelationalConverter;
     private RelationshipTypeToRelationalConverter relationshipTypeToRelationalConverter;
 
-
+    /**
+     * {@link SchemaElement}를 Relational Model 매핑을 위한 객체로 변환하여 {@link RelationalDraft}에 저장한다.
+     * <p><주의 사항></p>
+     * <li>단독 {@linkplain  "Attribute"}는 변환 불가능
+     * @param source {@link SchemaElement}
+     * @return {@link RelationalDraft} 객체
+     */
     @Override
-    public RelationalMappingResult transform(SchemaElement source, RelationalMappingResult mappingResult) {
+    public RelationalDraft transform(SchemaElement source) {
+
+        RelationalDraft mappingResult = new RelationalDraft();
+
         if (source instanceof EntityType e) {
-            mappingResult.add(entityTypeToRelationalConverter.convert(e));
+            mappingResult.addAll(entityTypeToRelationalConverter.convert(e));
         }
         else if (source instanceof RelationshipType r) {
-            mappingResult.add(relationshipTypeToRelationalConverter.convert(r));
+            mappingResult.addAll(relationshipTypeToRelationalConverter.convert(r));
         }
         else
             throw new IllegalArgumentException("Unsupported source type: " + source.getClass());

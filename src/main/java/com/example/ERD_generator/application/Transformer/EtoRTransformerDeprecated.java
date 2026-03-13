@@ -2,7 +2,7 @@ package com.example.ERD_generator.application.Transformer;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
-import com.example.ERD_generator.application.Transformer.erd2rel.RelationalMappingResult;
+import com.example.ERD_generator.application.Transformer.erd2rel.RelationalDraft;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.attributeExportDTO.AttributeExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.EntityExportDTO;
 import com.example.ERD_generator.application.dto.transformDTO.schemaExportDTO.RelationshipExportDTO;
@@ -17,17 +17,17 @@ import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.service.RelationalService;
 
 @Component
-public class EtoRTransformer implements Transformer <SchemaElement, RelationalMappingResult> {
+public class EtoRTransformerDeprecated implements Transformer <SchemaElement, RelationalDraft> {
     private final RelationalService service;
     private final SchemaColumnRepository columnRepository;
 
-    public EtoRTransformer(RelationalService service, SchemaColumnRepository columnRepository) {
+    public EtoRTransformerDeprecated(RelationalService service, SchemaColumnRepository columnRepository) {
         this.service = service;
         this.columnRepository = columnRepository;
     }
 
     @Override
-    public RelationalMappingResult transform(SchemaExportDTO dto) {
+    public RelationalDraft transform(SchemaExportDTO dto) {
         if (dto instanceof EntityExportDTO){
             handleEntity((EntityExportDTO) dto);
         }

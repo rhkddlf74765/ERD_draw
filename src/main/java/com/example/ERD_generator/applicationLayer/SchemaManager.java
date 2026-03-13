@@ -4,7 +4,7 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.ErdEngine;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
-import com.example.ERD_generator.application.Transformer.EtoRTransformer;
+import com.example.ERD_generator.application.Transformer.EtoRTransformerDeprecated;
 import com.example.ERD_generator.application.converter.SchemaDTOConverter;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.Action;
@@ -16,14 +16,14 @@ public class SchemaManager {
     private final ErdEngine erdEngine;
     private final SchemaElementRepository schemaElementRepository;
     private final SchemaDTOConverter schemaDTOConverter;
-    private final EtoRTransformer etoRTransformer;
+    private final EtoRTransformerDeprecated etoRTransformerDeprecated;
 
     public SchemaManager(ErdEngine erdEngine, SchemaElementRepository schemaElementRepository,SchemaDTOConverter schemaDTOConverter,
-                         EtoRTransformer etoRTransformer) {
+                         EtoRTransformerDeprecated etoRTransformerDeprecated) {
         this.erdEngine = erdEngine;
         this.schemaElementRepository = schemaElementRepository;
         this.schemaDTOConverter = schemaDTOConverter;
-        this.etoRTransformer = etoRTransformer;
+        this.etoRTransformerDeprecated = etoRTransformerDeprecated;
     }
     public void handleSchemaCreation(ParsedDTO parsedDTO, int lineNumber){
         SchemaElement schema = erdEngine.add(parsedDTO);
@@ -36,7 +36,7 @@ public class SchemaManager {
         }
 
         SchemaExportDTO schemaDTO = schemaDTOConverter.convert(schema, Action.ADD);
-        etoRTransformer.transform(schemaDTO);
+        etoRTransformerDeprecated.transform(schemaDTO);
     }
 
     public void handleSchemaUpdate(ParsedDTO parsedDTO, int lineNumber){
@@ -52,7 +52,7 @@ public class SchemaManager {
         }
         SchemaExportDTO schemaDTO = schemaDTOConverter.convert(schema, Action.DELETE);
 
-        etoRTransformer.transform(schemaDTO);
+        etoRTransformerDeprecated.transform(schemaDTO);
     }
 
 //    public void executeInternalLogic(ParsedDTO parsedDTO, Action action, int lineNumber) {

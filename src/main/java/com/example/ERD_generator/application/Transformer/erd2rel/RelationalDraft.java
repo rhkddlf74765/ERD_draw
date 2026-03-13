@@ -8,22 +8,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-public class RelationalMappingResult {
+public class RelationalDraft {
 
     private final List<SchemaTable> tables = new ArrayList<>();
-    private final List<SchemaColumn> columns = new ArrayList<>();
+    private final List<SchemaColumnSpec> columns = new ArrayList<>();
+    private final List<KeySpec> keySpec = new ArrayList<>();
 
     public void addTable(SchemaTable table) {
         this.tables.add(table);
     }
 
-    public void addColumn(SchemaColumn column) {
+    public void addColumn(SchemaColumnSpec column) {
         this.columns.add(column);
     }
 
-    public void addAll(RelationalMappingResult other) {
+    public void addKeySpec(KeySpec keySpec) {
+        this.keySpec.add(keySpec);
+    }
+
+    public void addAll(RelationalDraft other) {
         this.tables.addAll(other.tables);
         this.columns.addAll(other.columns);
+        this.keySpec.addAll(other.keySpec);
     }
 
 }
