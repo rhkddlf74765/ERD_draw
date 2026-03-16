@@ -1,37 +1,48 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
-import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.Transformer.Transformer;
+import com.example.ERD_generator.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class EtoRTransformer implements Transformer<SchemaElement, RelationalDraft> {
+public class EtoRTransformer implements Transformer<SchemaElement, RelationalMappingResult> {
 
-    private EntityTypeToRelationalConverter entityTypeToRelationalConverter;
-    private RelationshipTypeToRelationalConverter relationshipTypeToRelationalConverter;
+    private RelationalMappingSpecifier relationalMappingSpecifier;
+    private RelationalAssembler relationalAssembler;
+    private RelationalContextLoader relationalContextLoader;
+    private RelationalValidator relationalValidator;
+
 
     /**
-     * {@link SchemaElement}를 Relational Model 매핑을 위한 객체로 변환하여 {@link RelationalDraft}에 저장한다.
-     * <p><주의 사항></p>
-     * <li>단독 {@linkplain  "Attribute"}는 변환 불가능
-     * @param source {@link SchemaElement}
-     * @return {@link RelationalDraft} 객체
+     * {@link SchemaElement}를 relational model로 매핑하기 위한 파이프라인 구성
+     * @param source
+     * @return
      */
     @Override
-    public RelationalDraft transform(SchemaElement source) {
+    public RelationalMappingResult transform(SchemaElement source) {
 
-        RelationalDraft mappingResult = new RelationalDraft();
+        // get userId
+        Long userId = SecurityUtil.getCurrentUserId();
 
-        if (source instanceof EntityType e) {
-            mappingResult.addAll(entityTypeToRelationalConverter.convert(e));
-        }
-        else if (source instanceof RelationshipType r) {
-            mappingResult.addAll(relationshipTypeToRelationalConverter.convert(r));
-        }
-        else
-            throw new IllegalArgumentException("Unsupported source type: " + source.getClass());
-        return mappingResult;
+        // mapping request 생성
+        MappingRequest<SchemaElement> request = new MappingRequest<>(source, userId);
+
+        // 전달받은 SchemaElement에 대해 수행해야 하는 작업 명령 정의
+        RelationalMappingBlueprint blueprint = relationalMappingSpecifier.convert(request);
+
+        // 명령을 수행하기 위해 필요한 객체 탐색하여 반환
+        RelationalMappingContext context = relationalContextLoader.load(blueprint, userId);
+
+        // 실제 명령 수행
+        RelationalMappingResult result = relationalAssembler.assemble(blueprint, context);
+
+        // 유효성 검증
+        relationalValidator.validate(result);
+
+        // DB 저장
+        save(result);
+
+        return result;
     }
 }

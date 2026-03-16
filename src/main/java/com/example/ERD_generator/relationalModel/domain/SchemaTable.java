@@ -10,6 +10,7 @@ import org.hibernate.annotations.SQLRestriction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Setter
 @Getter
@@ -59,6 +60,11 @@ public class SchemaTable {
                 .filter(col -> col.getId().equals(colId))
                 .findFirst()
                 .orElse(null);
+    }
+
+    public List<SchemaColumn> getPrimaryKeys() {
+        return schemaColumns.stream().filter(SchemaColumn::isPrimaryKey)
+                .toList();
     }
 
     private boolean isNameDuplicated(String name){

@@ -1,8 +1,8 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
+import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import lombok.RequiredArgsConstructor;
@@ -11,19 +11,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
-public class RelationshipTypeToRelationalConverter implements SchemaElementConverter<RelationshipType, RelationalDraft> {
+public class RelationshipTypeToRelationalConverter implements BaseConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint> {
 
     private final AttributeToRelationalConverter attributeToRelationalConverter;
 
     /**
      * {@link RelationshipType}을 Relational model로 매핑하기 위한 작업을 수행한다.
-     * @param source
+     * @param request
      * @return
      */
     @Override
-    public RelationalDraft convert(RelationshipType source) {
+    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request) {
 
-        RelationalDraft result = new RelationalDraft();
+        Long userId = request.userId();
+        RelationshipType source = request.source();
+
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(userId);
 
         // get dominants
         List<RelationshipParticipant> dominants = source.getDominants();
@@ -38,17 +41,17 @@ public class RelationshipTypeToRelationalConverter implements SchemaElementConve
         // create junction table if Rel has M : N or N_Ary mappingType
         if (source.getMappingType().isNeedsJuctionTable()) {
 
-            SchemaTable junctionTable = new SchemaTable(source.getName(), source.getUserId());
-            result.addTable(junctionTable);
+            SchemaTableSpec junction = new SchemaTableSpec(source.getName(), SchemaTableSpec.TableOrigin.JUNCTION);
+            result.addTableSpec(junction);
 
-            subordinateName = junctionTable.getTableName();
+            subordinateName = junction.tableName();
         }
 
         final String finalSubordinateName = subordinateName;
 
         // handle Attribute
         source.getAttributes().forEach(a -> {
-            AttributeConversionInput context = new AttributeConversionInput(finalSubordinateName, a);
+            AttributeConversionInput context = new AttributeConversionInput(finalSubordinateName, a, userId);
             result.addAll(attributeToRelationalConverter.convert(context));
         });
 

@@ -6,6 +6,7 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 
 public record AttributeConversionInput (
         String ownerName,
-        Attribute attribute
+        Attribute attribute,
+        Long userId
 ) {}
 

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,4 +33,14 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
         "where t.id = :tableId and t.userId = :userId and c.isPrimaryKey = true"
     )
     List<SchemaColumn> findPrimaryKeysByTableId(@Param("tableId") Long tableId, @Param("userId") Long userId);
+
+
+    @Query(
+        "SELECT DISTINCT t FROM SchemaTable t "+
+        "LEFT JOIN fetch t.schemaColumns "+
+        "WHERE t.userId = :userId AND t.tableName IN :tableNames"
+    )
+    Optional<SchemaTable> findByTableNameAndUserIdIn(@Param("tableName") Collection<String> tableName,
+                                                   @Param("userId") Long userId);
+
 }

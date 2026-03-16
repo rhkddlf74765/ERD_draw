@@ -8,10 +8,8 @@ import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 
-import java.util.List;
 
-
-public class AttributeToRelationalConverter implements BaseConverter<AttributeConversionInput, RelationalDraft> {
+public class AttributeToRelationalConverter implements BaseConverter<AttributeConversionInput, RelationalMappingBlueprint> {
 
     /**
      * Attribute를 Relational model로 변환한다.
@@ -24,13 +22,15 @@ public class AttributeToRelationalConverter implements BaseConverter<AttributeCo
      * </ol>
      */
     @Override
-    public RelationalDraft convert(AttributeConversionInput input) {
+    public RelationalMappingBlueprint convert(AttributeConversionInput input) {
 
-        RelationalDraft result = new RelationalDraft();
 
         // Extract data in VO
+        Long userId = input.userId();
         Attribute attr = input.attribute();
         String ownerSchemaName = input.ownerName();
+
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(userId);
 
         // MultiValued일 경우 새로운 테이블 생성
         // 테이블을 생성하기만 할 뿐 테이블 내부에 컬럼을 추가하는 작업은 하지 않는다.
@@ -38,11 +38,11 @@ public class AttributeToRelationalConverter implements BaseConverter<AttributeCo
 
             // 테이블 이름 = "부모 스키마 이름+속성의 이름"
             String junctionTableName = ownerSchemaName+"_"+multiAttr.getName();
-            SchemaTable junctionTable = new SchemaTable(junctionTableName, multiAttr.getUserId());
+            SchemaTableSpec junctionTableSpec = new SchemaTableSpec(junctionTableName, SchemaTableSpec.TableOrigin.JUNCTION);
 
             // create column
             SchemaColumn junctionColumn = new SchemaColumn(multiAttr.getName(), multiAttr.getDataType());
-            SchemaColumnSpec column = new SchemaColumnSpec(junctionColumn, ownerSchemaName);
+            SchemaColumnSpec columnSpec = new SchemaColumnSpec(junctionColumn, ownerSchemaName);
 
             // constraints는 동일하게 붙여줌
             multiAttr.getConstraints()
@@ -52,14 +52,14 @@ public class AttributeToRelationalConverter implements BaseConverter<AttributeCo
             KeySpec keySpec = KeySpecFactory.createForMultiAttribute(ownerSchemaName, junctionTableName);
 
             // 생성된 테이블, 컬럼과 관계 저장
-            result.addTable(junctionTable);
+            result.addTableSpec(junctionTableSpec);
             result.addKeySpec(keySpec);
-            result.addColumn(column);
+            result.addColumnSpec(columnSpec);
         }
         else if (attr instanceof CompositeAttribute compAttr) {
             compAttr.getChildAttributes()
                     .forEach(child -> {
-                        AttributeConversionInput childInput = new AttributeConversionInput(null, child);
+                        AttributeConversionInput childInput = new AttributeConversionInput(null, child, userId);
                         result.addAll(this.convert(childInput));
                     });
         }
@@ -70,8 +70,8 @@ public class AttributeToRelationalConverter implements BaseConverter<AttributeCo
             singleAttr.getConstraints()
                     .forEach(schemaColumn::addConstraint);
 
-            SchemaColumnSpec column = new SchemaColumnSpec(schemaColumn, ownerSchemaName);
-            result.addColumn(column);
+            SchemaColumnSpec columnSpec = new SchemaColumnSpec(schemaColumn, ownerSchemaName);
+            result.addColumnSpec(columnSpec);
         }
         else
             throw new IllegalArgumentException("Unsupported attribute type: " + attr.getClass());
