@@ -2,7 +2,9 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.application.converter.BaseConverter;
+import com.example.ERD_generator.application.converter.PolicyInformedConverter;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
+import com.example.ERD_generator.application.policy.MappingPolicyPackage;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import lombok.RequiredArgsConstructor;
 
@@ -13,7 +15,7 @@ import lombok.RequiredArgsConstructor;
  * 저장되는 것이 아닌 새로운 테이블을 생성해야 하므로 {@link SchemaTable}로 변환하는 것이 아닌 {@link RelationalMappingBlueprint}로 변환하도록 한다.
  */
 @RequiredArgsConstructor
-public class EntityTypeToRelationalConverter implements BaseConverter<MappingRequest<EntityType>, RelationalMappingBlueprint> {
+public class EntityTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<EntityType>, RelationalMappingBlueprint, MappingPolicyPackage> {
 
     /**
      * EntityType이 내부적으로 저장하고 있는 Attribute들에 대해서도 연쇄적으로 변환해준다.
@@ -26,7 +28,7 @@ public class EntityTypeToRelationalConverter implements BaseConverter<MappingReq
      * @return {@link SchemaTable}
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<EntityType> request) {
+    public RelationalMappingBlueprint convert(MappingRequest<EntityType> request, MappingPolicyPackage userPolicy) {
 
         EntityType source = request.source();
         Long userId = request.userId();
@@ -46,7 +48,7 @@ public class EntityTypeToRelationalConverter implements BaseConverter<MappingReq
         source.getAttributes()
                 .forEach(a -> {
                     AttributeConversionInput context = new AttributeConversionInput(source.getName(), a, userId);
-                    result.addAll(attributeToRelationalConverter.convert(context));
+                    result.addAll(attributeToRelationalConverter.convert(context, userPolicy));
                 });
 
         return result;

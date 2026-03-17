@@ -15,22 +15,40 @@ public class KeySpecFactory {
 
         Participation parti = keySpecRequest.subordinateparti();
 
-        KeySpecConstraint constraint = switch (keySpecRequest.mappingType()) {
+        KeyIdentifyingPolicy policy;
 
-            case ONE_TO_ONE ->
-                    new KeySpecConstraint(parti == Participation.TOTAL, true);
+        KeySpecConstraint constraint;
 
-            case ONE_TO_MANY ->
-                    new KeySpecConstraint(parti == Participation.TOTAL, false);
+        switch (keySpecRequest.mappingType()) {
 
-            case MANY_TO_MANY, N_ARY ->
-                    new KeySpecConstraint(true, false); // 교차 테이블은 보통 필수+중복허용
+            case ONE_TO_ONE -> {
+                    constraint = new KeySpecConstraint(parti == Participation.TOTAL, true);
+                    policy = KeyIdentifyingPolicy.NON_IDENTIFY_INDEPENDENT;
+            }
+
+            case ONE_TO_MANY -> {
+                    constraint = new KeySpecConstraint(parti == Participation.TOTAL, false);
+                    policy = KeyIdentifyingPolicy.NON_IDENTIFY_INDEPENDENT;
+            }
+
+            case MANY_TO_MANY, N_ARY -> {
+                    constraint = new KeySpecConstraint(true, false);
+                    policy = KeyIdentifyingPolicy.NON_IDENTIFY_COMPOSITE;
+            } // 교차 테이블은 보통 필수+중복허용
+            default -> {
+                throw new IllegalArgumentException("Invalid mapping type: " + keySpecRequest.mappingType());
+            }
         };
+
+        // Custom Policy를 최우선으로 적용한다.
+        if (keySpecRequest.keyIdentifyingPolicy() != null) {
+            policy = keySpecRequest.keyIdentifyingPolicy();
+        }
 
         return new KeySpec(
                 keySpecRequest.dominanteTableNames(),
                 keySpecRequest.subordinateTableName(),
-                keySpecRequest.keyIdentifyingPolicy(),
+                policy,
                 constraint
         );
 

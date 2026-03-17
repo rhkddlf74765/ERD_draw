@@ -5,11 +5,13 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
 import com.example.ERD_generator.application.converter.BaseConverter;
+import com.example.ERD_generator.application.converter.PolicyInformedConverter;
+import com.example.ERD_generator.application.policy.MappingPolicyPackage;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 
 
-public class AttributeToRelationalConverter implements BaseConverter<AttributeConversionInput, RelationalMappingBlueprint> {
+public class AttributeToRelationalConverter implements PolicyInformedConverter<AttributeConversionInput, RelationalMappingBlueprint, MappingPolicyPackage> {
 
     /**
      * Attribute를 Relational model로 변환한다.
@@ -22,7 +24,7 @@ public class AttributeToRelationalConverter implements BaseConverter<AttributeCo
      * </ol>
      */
     @Override
-    public RelationalMappingBlueprint convert(AttributeConversionInput input) {
+    public RelationalMappingBlueprint convert(AttributeConversionInput input, MappingPolicyPackage userPolicy) {
 
 
         // Extract data in VO
@@ -60,7 +62,7 @@ public class AttributeToRelationalConverter implements BaseConverter<AttributeCo
             compAttr.getChildAttributes()
                     .forEach(child -> {
                         AttributeConversionInput childInput = new AttributeConversionInput(null, child, userId);
-                        result.addAll(this.convert(childInput));
+                        result.addAll(this.convert(childInput, userPolicy));
                     });
         }
         // 테이블의 컬럼으로 연결하는 것은 caller의 역할

@@ -3,7 +3,9 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.application.converter.BaseConverter;
+import com.example.ERD_generator.application.converter.PolicyInformedConverter;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
+import com.example.ERD_generator.application.policy.MappingPolicyPackage;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import lombok.RequiredArgsConstructor;
 
@@ -11,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
-public class RelationshipTypeToRelationalConverter implements BaseConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint> {
+public class RelationshipTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint, MappingPolicyPackage> {
 
     private final AttributeToRelationalConverter attributeToRelationalConverter;
 
@@ -21,7 +23,7 @@ public class RelationshipTypeToRelationalConverter implements BaseConverter<Mapp
      * @return
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request) {
+    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request, MappingPolicyPackage userPolicy) {
 
         Long userId = request.userId();
         RelationshipType source = request.source();
@@ -36,15 +38,20 @@ public class RelationshipTypeToRelationalConverter implements BaseConverter<Mapp
 
         // get subordinate name
         RelationshipParticipant subordinate = source.getSubordinate();
-        String subordinateName = subordinate.getEntity().getName();
+
+        String subordinateName;
 
         // create junction table if Rel has M : N or N_Ary mappingType
         if (source.getMappingType().isNeedsJuctionTable()) {
 
+            // add junction table spec into SchemaTableSpec
             SchemaTableSpec junction = new SchemaTableSpec(source.getName(), SchemaTableSpec.TableOrigin.JUNCTION);
             result.addTableSpec(junction);
 
             subordinateName = junction.tableName();
+        }
+        else {
+            subordinateName = subordinate.getEntity().getName();
         }
 
         final String finalSubordinateName = subordinateName;
@@ -52,7 +59,7 @@ public class RelationshipTypeToRelationalConverter implements BaseConverter<Mapp
         // handle Attribute
         source.getAttributes().forEach(a -> {
             AttributeConversionInput context = new AttributeConversionInput(finalSubordinateName, a, userId);
-            result.addAll(attributeToRelationalConverter.convert(context));
+            result.addAll(attributeToRelationalConverter.convert(context, userPolicy));
         });
 
         // handle Relationship Mapping
@@ -62,7 +69,7 @@ public class RelationshipTypeToRelationalConverter implements BaseConverter<Mapp
                                             .dominanteTableNames(dominantNames)
                                             .subordinateTableName(subordinateName)
                                             .subordinateparti(subordinate.getParticipation())
-                                            .keyIdentifyingPolicy(PolicyContainer.getPolicyFor(source.getId()))
+                                            .keyIdentifyingPolicy(userPolicy.getPolicyFor(source.getId()))
                                             .build();
 
         KeySpec keySpec = KeySpecFactory.createForRelationshipType(keySpecRequest);

@@ -4,13 +4,15 @@ import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.converter.BaseConverter;
+import com.example.ERD_generator.application.converter.PolicyInformedConverter;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
+import com.example.ERD_generator.application.policy.MappingPolicyPackage;
 import lombok.RequiredArgsConstructor;
 
 import javax.swing.text.html.parser.Entity;
 
 @RequiredArgsConstructor
-public class RelationalMappingSpecifier implements BaseConverter<MappingRequest<SchemaElement>, RelationalMappingBlueprint> {
+public class RelationalMappingSpecifier implements PolicyInformedConverter<MappingRequest<SchemaElement>, RelationalMappingBlueprint, MappingPolicyPackage> {
 
     private EntityTypeToRelationalConverter entityTypeToRelationalConverter;
     private RelationshipTypeToRelationalConverter relationshipTypeToRelationalConverter;
@@ -23,7 +25,7 @@ public class RelationalMappingSpecifier implements BaseConverter<MappingRequest<
      * @return {@link RelationalMappingBlueprint} 객체
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<SchemaElement> request) {
+    public RelationalMappingBlueprint convert(MappingRequest<SchemaElement> request, MappingPolicyPackage userPolicy) {
 
         SchemaElement source = request.source();
         Long userId = request.userId();
@@ -37,11 +39,11 @@ public class RelationalMappingSpecifier implements BaseConverter<MappingRequest<
         if (source instanceof EntityType e) {
 
             MappingRequest<EntityType> childRequest = new MappingRequest<>(e, userId);
-            mappingResult.addAll(entityTypeToRelationalConverter.convert(childRequest));
+            mappingResult.addAll(entityTypeToRelationalConverter.convert(childRequest, userPolicy));
         }
         else if (source instanceof RelationshipType r) {
             MappingRequest<RelationshipType> childRequest = new MappingRequest<>(r, userId);
-            mappingResult.addAll(relationshipTypeToRelationalConverter.convert(childRequest));
+            mappingResult.addAll(relationshipTypeToRelationalConverter.convert(childRequest, userPolicy));
         }
         else
             throw new IllegalArgumentException("Unsupported source type: " + source.getClass());
