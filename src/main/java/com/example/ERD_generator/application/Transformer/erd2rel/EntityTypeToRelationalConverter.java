@@ -5,8 +5,10 @@ import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.application.converter.PolicyInformedConverter;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.policy.MappingPolicyPackage;
+import com.example.ERD_generator.application.policy.PolicyContainer;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /**
  * Relational model에서 사용할 수 있도록 {@link EntityType}을 변환한다.
@@ -14,8 +16,9 @@ import lombok.RequiredArgsConstructor;
  * 가질 수 있다. 이 경우 생성된 {@link SchemaTable}의 내부에 {@link com.example.ERD_generator.relationalModel.domain.SchemaColumn SchemaColumn}으로
  * 저장되는 것이 아닌 새로운 테이블을 생성해야 하므로 {@link SchemaTable}로 변환하는 것이 아닌 {@link RelationalMappingBlueprint}로 변환하도록 한다.
  */
+@Component
 @RequiredArgsConstructor
-public class EntityTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<EntityType>, RelationalMappingBlueprint, MappingPolicyPackage> {
+public class EntityTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<EntityType>, RelationalMappingBlueprint, PolicyContainer> {
 
     /**
      * EntityType이 내부적으로 저장하고 있는 Attribute들에 대해서도 연쇄적으로 변환해준다.
@@ -28,29 +31,22 @@ public class EntityTypeToRelationalConverter implements PolicyInformedConverter<
      * @return {@link SchemaTable}
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<EntityType> request, MappingPolicyPackage userPolicy) {
+    public RelationalMappingBlueprint convert(MappingRequest<EntityType> request, PolicyContainer policyContainer) {
 
-        EntityType source = request.source();
-        Long userId = request.userId();
-
-        RelationalMappingBlueprint result = new RelationalMappingBlueprint(userId);
-
-        // create table spec
-        SchemaTableSpec tableSpec = new SchemaTableSpec(
-                source.getName(),
-                SchemaTableSpec.TableOrigin.GENERAL
-        );
-
-        // add table to result
-        result.addTableSpec(tableSpec);
-
-        // create column spec
-        source.getAttributes()
-                .forEach(a -> {
-                    AttributeConversionInput context = new AttributeConversionInput(source.getName(), a, userId);
-                    result.addAll(attributeToRelationalConverter.convert(context, userPolicy));
-                });
-
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.userId());
+        fill(request, policyContainer, result);
         return result;
+    }
+
+    @Override
+    public void fill(MappingRequest<EntityType> request, PolicyContainer policy, RelationalMappingBlueprint result) {
+        EntityType source = request.source();
+
+        result.addTableSpec(new SchemaTableSpec(source.getName(), SchemaTableSpec.TableOrigin.GENERAL));
+
+        source.getAttributes().forEach(a -> {
+            AttributeConversionInput input = new AttributeConversionInput(source.getName(), a, request.userId());
+            attributeToRelationalConverter.fill(input, policy, result);
+        });
     }
 }

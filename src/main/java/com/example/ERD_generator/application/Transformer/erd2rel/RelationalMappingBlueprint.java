@@ -13,6 +13,10 @@ public class RelationalMappingBlueprint {
     private final List<SchemaTableSpec> tableSpecs = new ArrayList<>();
     private final List<SchemaColumnSpec> columnSpecs = new ArrayList<>();
     private final List<KeySpec> keySpec = new ArrayList<>();
+
+    /**
+     * 객체가 생성되는 시점에만 딱 한 번 정해지고 절대 바뀌지 않는다.
+     */
     private final Long userId;
 
     public RelationalMappingBlueprint(Long userId) {

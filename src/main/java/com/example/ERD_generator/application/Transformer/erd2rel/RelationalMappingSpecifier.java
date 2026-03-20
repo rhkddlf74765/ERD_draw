@@ -7,15 +7,21 @@ import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.application.converter.PolicyInformedConverter;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.policy.MappingPolicyPackage;
+import com.example.ERD_generator.application.policy.PolicyContainer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import javax.swing.text.html.parser.Entity;
 
+/**
+ * relational model로의 매핑 명세 {@link RelationalMappingBlueprint} 객체를 만들어서 반환한다.
+ */
+@Component
 @RequiredArgsConstructor
 public class RelationalMappingSpecifier implements PolicyInformedConverter<MappingRequest<SchemaElement>, RelationalMappingBlueprint, MappingPolicyPackage> {
 
-    private EntityTypeToRelationalConverter entityTypeToRelationalConverter;
-    private RelationshipTypeToRelationalConverter relationshipTypeToRelationalConverter;
+    private final EntityTypeToRelationalConverter entityTypeToRelationalConverter;
+    private final RelationshipTypeToRelationalConverter relationshipTypeToRelationalConverter;
 
     /**
      * {@link SchemaElement}를 Relational Model 매핑을 위한 객체로 변환하여 {@link RelationalMappingBlueprint}에 저장한다.
@@ -27,26 +33,26 @@ public class RelationalMappingSpecifier implements PolicyInformedConverter<Mappi
     @Override
     public RelationalMappingBlueprint convert(MappingRequest<SchemaElement> request, MappingPolicyPackage userPolicy) {
 
-        SchemaElement source = request.source();
+        PolicyContainer container = userPolicy.policyContainer();
         Long userId = request.userId();
+        SchemaElement source = request.source();
 
-        if (userId != source.getUserId()) {
-            throw new IllegalArgumentException("userId should be equal to Object's userId");
+        if (!userId.equals(userPolicy.userId())) {
+            throw new IllegalArgumentException("요청 유저와 정책 소유자 불일치");
         }
 
-        RelationalMappingBlueprint mappingResult = new RelationalMappingBlueprint(userId);
+        // 최상위 클래스에서 딱 한 번만 생성되고 하위 컨버터들에게 전달하여 내용을 채운다.
+        RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(userId);
 
         if (source instanceof EntityType e) {
 
-            MappingRequest<EntityType> childRequest = new MappingRequest<>(e, userId);
-            mappingResult.addAll(entityTypeToRelationalConverter.convert(childRequest, userPolicy));
+            entityTypeToRelationalConverter.fill(new MappingRequest<>(e, userId), container, blueprint);
         }
         else if (source instanceof RelationshipType r) {
-            MappingRequest<RelationshipType> childRequest = new MappingRequest<>(r, userId);
-            mappingResult.addAll(relationshipTypeToRelationalConverter.convert(childRequest, userPolicy));
+            relationshipTypeToRelationalConverter.fill(new MappingRequest<>(r, userId), container, blueprint);
         }
         else
             throw new IllegalArgumentException("Unsupported source type: " + source.getClass());
-        return mappingResult;
+        return blueprint;
     }
 }

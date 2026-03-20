@@ -6,9 +6,11 @@ package com.example.ERD_generator.application.policy;
  */
 public record MappingPolicyPackage(
     Long userId,
-    List<>
-) {
-    getPolicyFor(Long SchemaId) {
+    PolicyContainer policyContainer
 
-    }
+    // fk naming policy 추가
+) {
+//    getPolicyFor(Long SchemaId) {
+//
+//    }
 }

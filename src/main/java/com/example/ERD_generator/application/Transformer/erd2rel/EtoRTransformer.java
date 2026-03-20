@@ -29,7 +29,7 @@ public class EtoRTransformer implements Transformer<SchemaElement, RelationalMap
         MappingRequest<SchemaElement> request = new MappingRequest<>(source, userId);
 
         // 전달받은 SchemaElement에 대해 수행해야 하는 작업 명령 정의
-        RelationalMappingBlueprint blueprint = relationalMappingSpecifier.convert(request);
+        RelationalMappingBlueprint blueprint = relationalMappingSpecifier.convert(request, null);
 
         // 명령을 수행하기 위해 필요한 객체 탐색하여 반환
         RelationalMappingContext context = relationalContextLoader.load(blueprint, userId);
@@ -38,10 +38,10 @@ public class EtoRTransformer implements Transformer<SchemaElement, RelationalMap
         RelationalMappingResult result = relationalAssembler.assemble(blueprint, context);
 
         // 유효성 검증
-        relationalValidator.validate(result);
-
-        // DB 저장
-        save(result);
+//        relationalValidator.validate(result);
+//
+//        // DB 저장
+//        save(result);
 
         return result;
     }

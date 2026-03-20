@@ -6,6 +6,9 @@ import java.util.Optional;
 
 /**
  * Relational model로의 매핑을 위해 사용자가 지정한 custom policy
+ * <p>
+ *     개별 관계 하나하나에 대한 세부 설정
+ * </p>
  * @param targetRelationId
  * @param customIdentifyingPolicy
  * @param forceJunction

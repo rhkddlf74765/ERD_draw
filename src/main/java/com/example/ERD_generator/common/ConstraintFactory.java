@@ -19,4 +19,14 @@ public class ConstraintFactory {
             default -> new FlagConstraint(type);
         };
     }
+
+    public static Constraint createCopy(Constraint original) {
+        return switch (original.getType()) {
+            case ConstraintType.DEFAULT -> new DefaultConstraint(original.getValue().get(0));
+            case ConstraintType.FOREIGN_KEY -> new ForeignKeyConstraint(
+                    Long.parseLong(original.getValue().get(0)), Long.parseLong(original.getValue().get(1))
+            );
+            default -> new FlagConstraint(original.getType());
+        };
+    }
 }

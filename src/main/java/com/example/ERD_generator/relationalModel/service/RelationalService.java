@@ -12,11 +12,14 @@ import com.example.ERD_generator.relationalModel.repository.SchemaColumnReposito
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class RelationalService {
 
     /**
@@ -25,13 +28,13 @@ public class RelationalService {
      */
     int iterCount = 0;
 
+    private final SchemaColumnRepository schemaColumnRepository;
     private final SchemaTableRepository tableRepository;
 
-    public RelationalService(SchemaColumnRepository schemaColumnRepository, SchemaTableRepository schemaTableRepository) {
-        this.tableRepository = schemaTableRepository;
-    }
 
-    public void save()
+    public void save(){
+
+    }
 
     /**
      * 테이블 이름을 전달받아 테이블 객체를 생성한다.
@@ -94,7 +97,7 @@ public class RelationalService {
 
     /**
      * 테이블에 컬럼을 추가한 후 DB에 반영한다.
-     * @param tableId: 컬럼을 추가하고자 하는 테이블 ID
+     * @param table: 컬럼을 추가하고자 하는 테이블
      * @param schemaColumn: 테이블에 추가하고자 하는 컬럼 객체
      * @throws IllegalArgumentException
      * <ul>
@@ -103,11 +106,12 @@ public class RelationalService {
      * </ul>
      */
     @Transactional
-    public void addColumnToTable(Long tableId, SchemaColumn schemaColumn) {
+    public void addColumnToTable(SchemaTable table, SchemaColumn schemaColumn) {
 
-        SchemaTable owner = getTable(tableId);
+        if (table.getId() != schemaColumn.getId())
+            throw new IllegalArgumentException("userID가 다름");
 
-        owner.addColumn(schemaColumn);
+        table.addColumn(schemaColumn);
     }
 
 

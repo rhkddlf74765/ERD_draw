@@ -2,18 +2,16 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
-import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.application.converter.PolicyInformedConverter;
-import com.example.ERD_generator.application.converter.SchemaElementConverter;
-import com.example.ERD_generator.application.policy.MappingPolicyPackage;
-import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.application.policy.PolicyContainer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
+@Component
 @RequiredArgsConstructor
-public class RelationshipTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint, MappingPolicyPackage> {
+public class RelationshipTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint, PolicyContainer> {
 
     private final AttributeToRelationalConverter attributeToRelationalConverter;
 
@@ -23,58 +21,54 @@ public class RelationshipTypeToRelationalConverter implements PolicyInformedConv
      * @return
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request, MappingPolicyPackage userPolicy) {
+    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request, PolicyContainer policyContainer) {
 
-        Long userId = request.userId();
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.userId());
+        fill(request, policyContainer, result);
+        return result;
+    }
+
+    @Override
+    public void fill(MappingRequest<RelationshipType> request, PolicyContainer policyContainer, RelationalMappingBlueprint result) {
         RelationshipType source = request.source();
+        Long userId = request.userId();
 
-        RelationalMappingBlueprint result = new RelationalMappingBlueprint(userId);
+        // Dominant 이름 추출
+        List<String> dominantNames = source.getDominants().stream()
+                .map(d -> d.getEntity().getName())
+                .toList();
 
-        // get dominants
-        List<RelationshipParticipant> dominants = source.getDominants();
-
-        List<String> dominantNames = new ArrayList<>();
-        dominants.forEach(dominant -> {dominantNames.add(dominant.getEntity().getName());});
-
-        // get subordinate name
+        // Subordinate 추출
         RelationshipParticipant subordinate = source.getSubordinate();
+        String targetTableName;
 
-        String subordinateName;
-
-        // create junction table if Rel has M : N or N_Ary mappingType
         if (source.getMappingType().isNeedsJuctionTable()) {
-
-            // add junction table spec into SchemaTableSpec
-            SchemaTableSpec junction = new SchemaTableSpec(source.getName(), SchemaTableSpec.TableOrigin.JUNCTION);
-            result.addTableSpec(junction);
-
-            subordinateName = junction.tableName();
+            String junctionName = source.getName();
+            result.addTableSpec(new SchemaTableSpec(junctionName, SchemaTableSpec.TableOrigin.JUNCTION));
+            targetTableName = junctionName;
         }
         else {
-            subordinateName = subordinate.getEntity().getName();
+            targetTableName = subordinate.getEntity().getName();
         }
 
-        final String finalSubordinateName = subordinateName;
-
-        // handle Attribute
+        // Attribute 명세 생성
         source.getAttributes().forEach(a -> {
-            AttributeConversionInput context = new AttributeConversionInput(finalSubordinateName, a, userId);
-            result.addAll(attributeToRelationalConverter.convert(context, userPolicy));
+            attributeToRelationalConverter.fill(new AttributeConversionInput(targetTableName, a, userId), policyContainer, result);
         });
 
-        // handle Relationship Mapping
+        // 사용자 정책 반환
+        // 사용자가 설정하지 않았을 경우 매핑 타입에 따른 디폴트 정책 반환
+        KeyIdentifyingPolicy policy = policyContainer.getKeyIdentifyingPolicy(source.getId(), source.getMappingType());
 
+        // 관계 매핑 명세 생성
         KeySpecRequest keySpecRequest = KeySpecRequest.builder()
-                                            .mappingType(source.getMappingType())
-                                            .dominanteTableNames(dominantNames)
-                                            .subordinateTableName(subordinateName)
-                                            .subordinateparti(subordinate.getParticipation())
-                                            .keyIdentifyingPolicy(userPolicy.getPolicyFor(source.getId()))
-                                            .build();
+                .mappingType(source.getMappingType())
+                .dominanteTableNames(dominantNames)
+                .subordinateTableName(targetTableName)
+                .subordinateparti(subordinate.getParticipation())
+                .keyIdentifyingPolicy(policy)
+                .build();
 
-        KeySpec keySpec = KeySpecFactory.createForRelationshipType(keySpecRequest);
-        result.addKeySpec(keySpec);
-
-        return result;
+        result.addKeySpec(KeySpecFactory.createForRelationshipType(keySpecRequest));
     }
 }
