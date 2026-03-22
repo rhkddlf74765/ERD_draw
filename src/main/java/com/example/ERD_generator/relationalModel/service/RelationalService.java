@@ -22,13 +22,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RelationalService {
 
-    /**
-     * FK Name 생성기에 사용된다.
-     * 나중에 생성 알고리즘을 교체하여 해당 필드를 제거할 예정
-     */
-    int iterCount = 0;
-
-    private final SchemaColumnRepository schemaColumnRepository;
     private final SchemaTableRepository tableRepository;
 
 
@@ -66,38 +59,7 @@ public class RelationalService {
     }
 
     /**
-     * DB에 저장하지 않고 단순히 새로운 컬럼 객체를 만들어서 반환하는 메서드
-     * @param columnName: 생성할 컬럼 이름
-     * @param type: 컬럼의 타입으로 AttributeType을 재사용한다.
-     * @return 생성된 {@link SchemaColumn} 객체
-     */
-    public SchemaColumn createColumn(String columnName, AttributeType type) {
-        return new SchemaColumn(columnName, type);
-    }
-
-    /**
-     * 테이블에서 입력받은 컬럼 ID에 해당하는 특정 컬럼을 제거하고 DB에 반영한다.
-     * @param tableId: 테이블 ID
-     * @param columnId: 삭제하고자 하는 컬럼 ID
-     * @throws IllegalArgumentException
-     * <ul>
-     * <li> {@link #getTable(Long)}: 테이블이 존재하지 않으면 발생
-     * <li> {@link SchemaTable#removeColumn(Long)}: 테이블에 컬럼이 존재하지 않으면 발생
-     * </ul>
-     */
-    @Transactional
-    public void deleteColumnFromTable(Long tableId, Long columnId) {
-
-        // find owner table
-        SchemaTable owner = getTable(tableId);
-
-        // remove column from owner table
-        owner.removeColumn(columnId);
-    }
-
-    /**
      * 테이블에 컬럼을 추가한 후 DB에 반영한다.
-     * @param table: 컬럼을 추가하고자 하는 테이블
      * @param schemaColumn: 테이블에 추가하고자 하는 컬럼 객체
      * @throws IllegalArgumentException
      * <ul>
@@ -106,12 +68,21 @@ public class RelationalService {
      * </ul>
      */
     @Transactional
-    public void addColumnToTable(SchemaTable table, SchemaColumn schemaColumn) {
+    public void addColumnToTable(Long tableId, SchemaColumn schemaColumn) {
 
-        if (table.getId() != schemaColumn.getId())
-            throw new IllegalArgumentException("userID가 다름");
+        SchemaTable table = getTable(tableId);
 
         table.addColumn(schemaColumn);
+    }
+
+    @Transactional
+    public void deleteColumnFromTable(Long tableId, String colName) {
+        SchemaTable table = getTable(tableId);
+
+        table.getColumns().stream()
+                .filter(c -> c.getName().equals(colName))
+                .findFirst()
+                .ifPresent(table::removeColumn);
     }
 
 

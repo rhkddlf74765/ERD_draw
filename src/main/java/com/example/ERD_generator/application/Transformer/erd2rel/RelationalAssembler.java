@@ -51,7 +51,7 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
                 throw new IllegalStateException("컬럼을 추가할 테이블이 존재하지 않음: "+tableName);
             }
 
-            relationalService.addColumnToTable(ownerTable, colSpec.column());
+            ownerTable.addColumn(colSpec.column());
         });
 
         // 관계 연결

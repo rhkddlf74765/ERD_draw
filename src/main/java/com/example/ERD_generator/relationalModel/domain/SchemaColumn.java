@@ -11,10 +11,10 @@ import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 
-@Getter
-@Setter
+@Getter @Setter
 @NoArgsConstructor
 @Entity
 @Table(name = "schema_column")
@@ -35,40 +35,28 @@ public class SchemaColumn {
     @JoinColumn(name = "column_id")
     private List<Constraint> constraints = new ArrayList<>();
 
-    @Column(name = "is_primary_key", nullable = false)
-    private boolean isPrimaryKey = false;
-
     public SchemaColumn(String name, AttributeType type) {
         this.name = name;
         this.type = type;
     }
 
     public void addConstraint(Constraint constraint) {
-
-        if (constraint.getType() == ConstraintType.PRIMARY_KEY) {
-            if (isPrimaryKey){
-                throw new IllegalArgumentException("이미 PK 제약 조건이 존재함");
-            }
-            isPrimaryKey = true;
-        }
+        constraints.removeIf(c -> c.getType() == constraint.getType());
         constraints.add(constraint);
     }
 
-    public void deleteConstraint(ConstraintType type){
-        if (type == ConstraintType.PRIMARY_KEY && isPrimaryKey) {
-            isPrimaryKey = false;
-        }
-        constraints.removeIf(c -> c.getType() == type);
-    }
-
-    public Constraint getConstraint(ConstraintType type) {
-        return constraints.stream()
-                .filter(c -> c.getType() == type)
-                .findFirst()
-                .orElse(null);
+    public void removeConstraint(Constraint constraint) {
+        constraints.removeIf(c -> c.getType() == constraint.getType());
     }
 
     public boolean hasConstraint(ConstraintType type){
         return constraints.stream().anyMatch(c -> c.getType().equals(type));
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof SchemaColumn that)) return false;
+        return Objects.equals(name, that.name);
     }
 }

@@ -16,7 +16,8 @@ import java.util.Map;
 public class PolicyContainer {
 
     private final DefaultMappingPolicy defaults;
-    private final Map<Long, RelationMappingPolicy> overridePolicies = new HashMap<>();
+    private final Map<Long, RelationMappingPolicy> relationPolicies = new HashMap<>();
+    private final Map<Long, GroupingPolicy> groupingPolicies = new HashMap<>();
 
     public PolicyContainer(DefaultMappingPolicy defaults) {
         this.defaults = defaults;
@@ -27,7 +28,7 @@ public class PolicyContainer {
      * @param policy
      */
     public void setRelationPolicy(RelationMappingPolicy policy) {
-        overridePolicies.put(policy.targetRelationId(), policy);
+        relationPolicies.put(policy.targetRelationId(), policy);
     }
 
     /**
@@ -35,7 +36,7 @@ public class PolicyContainer {
      * @param relationId
      */
     public void removeRelationPolicy(Long relationId) {
-        overridePolicies.remove(relationId);
+        relationPolicies.remove(relationId);
     }
 
     /**
@@ -47,11 +48,19 @@ public class PolicyContainer {
      * @return
      */
     public KeyIdentifyingPolicy getKeyIdentifyingPolicy(Long relationId, RelationMappingType mappingType) {
-        if (overridePolicies.containsKey(relationId)) {
-            return overridePolicies.get(relationId).customIdentifyingPolicy();
+        if (relationPolicies.containsKey(relationId)) {
+            return relationPolicies.get(relationId).customIdentifyingPolicy();
         }
 
         return defaults.getFor(mappingType);
+    }
+
+    public void setGroupingPolicy(GroupingPolicy policy) {
+        groupingPolicies.put(policy.getTargetEntityTypeId(), policy);
+    }
+
+    public GroupingPolicy getGroupingPolicy(Long entityId) {
+        return groupingPolicies.getOrDefault(entityId, new GroupingPolicy(entityId));
     }
 
 

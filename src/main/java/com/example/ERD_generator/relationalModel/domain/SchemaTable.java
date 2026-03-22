@@ -5,15 +5,10 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.SQLRestriction;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.*;
 
-@Setter
-@Getter
+@Setter @Getter
 @NoArgsConstructor
 @Entity
 @Table(name = "schema_table")
@@ -31,43 +26,76 @@ public class SchemaTable {
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "table_id") // 컬럼들과의 연결
-    private List<SchemaColumn> schemaColumns = new ArrayList<>();
+    private List<SchemaColumn> columns = new ArrayList<>();
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "table_id")
+    private List<ConstraintBundle> constraintBundles = new ArrayList<>();
 
     public SchemaTable(String tableName, Long userId) {
         this.tableName = tableName;
         this.userId = userId;
     }
 
-    public void addColumn(SchemaColumn schemaColumn){
+    public void addColumn(SchemaColumn column){
 
-        if (isNameDuplicated(schemaColumn.getName())) {throw new IllegalArgumentException("Column already exists");}
+        if (columns.stream().anyMatch(c -> c.getName().equals(column.getName()))) {
+            throw new IllegalArgumentException("Duplicate column name: " + column.getName());
+        }
 
-        schemaColumns.add(schemaColumn);
+        columns.add(column);
+
+
     }
 
-    public void removeColumn(Long columnId) {
-//        if (col.hasConstraint(ConstraintType.PRIMARY_KEY)){removePk(columnId);}
-        SchemaColumn col = getColumn(columnId);
+    public void removeColumn(SchemaColumn columnToRemove) {
 
-        if (col == null) {throw new IllegalArgumentException("Column does not exist");}
+        if (!columns.contains(columnToRemove)) return;
 
-        schemaColumns.remove(col);
+        columns.remove(columnToRemove);
+
+        // 해당 컬럼을 포함하는 테이블 레벨 제약조건들 수정/삭제
+        Iterator<ConstraintBundle> it = constraintBundles.iterator();
+        while (it.hasNext()) {
+            ConstraintBundle tc = it.next();
+            tc.getColumns().remove(columnToRemove);
+
+            // 제약 조건 내에 남은 컬럼이 없거나, pk인데 컬럼이 비었으면 제약 조건 자체를 삭제
+            if (tc.getColumns().isEmpty()) {
+                it.remove();
+            }
+        }
     }
 
     public SchemaColumn getColumn(Long colId){
 
-        return schemaColumns.stream()
+        return columns.stream()
                 .filter(col -> col.getId().equals(colId))
                 .findFirst()
                 .orElse(null);
     }
 
     public List<SchemaColumn> getPrimaryKeys() {
-        return schemaColumns.stream().filter(SchemaColumn::isPrimaryKey)
-                .toList();
+        return constraintBundles.stream()
+                .filter(tc -> tc.getType() == ConstraintType.PRIMARY_KEY)
+                .findFirst()
+                .map(ConstraintBundle::getColumns)
+                .orElse(Collections.emptyList());
     }
 
-    private boolean isNameDuplicated(String name){
-        return schemaColumns.stream().anyMatch(c -> c.getName().equals(name));
+    public boolean isPrimaryKey(SchemaColumn column){
+        return constraintBundles.stream()
+                .filter(tc -> tc.getType() == ConstraintType.PRIMARY_KEY)
+                .anyMatch(tc -> tc.getColumns().contains(column));
     }
+
+    public void addTableConstraint(ConstraintBundle constraintBundle){
+        for (SchemaColumn col : constraintBundle.getColumns()) {
+            if (!columns.contains(col)) {
+                throw new IllegalArgumentException("테이블에 존재하지 않는 컬럼이 테이블 제약조건에 포함됨: "+col.getName());
+            }
+        }
+        constraintBundles.add(constraintBundle);
+    }
+
 }
