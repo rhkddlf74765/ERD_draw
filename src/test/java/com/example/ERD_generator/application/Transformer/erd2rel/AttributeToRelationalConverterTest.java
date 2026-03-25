@@ -3,14 +3,14 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
+import com.example.ERD_generator.application.Transformer.erd2rel.converter.AttributeToRelationalConverter;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
 import com.example.ERD_generator.common.type.AttributeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;

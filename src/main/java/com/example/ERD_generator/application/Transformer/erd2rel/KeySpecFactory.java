@@ -1,7 +1,10 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import com.example.ERD_generator.common.type.Cardinality;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpec;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecConstraint;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecRequest;
 import com.example.ERD_generator.common.type.Participation;
 
 import java.util.List;

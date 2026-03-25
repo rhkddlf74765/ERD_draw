@@ -1,11 +1,14 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpec;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecConstraint;
+import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationshipLinker;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
-import com.example.ERD_generator.relationalModel.domain.ConstraintColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.junit.jupiter.api.BeforeEach;

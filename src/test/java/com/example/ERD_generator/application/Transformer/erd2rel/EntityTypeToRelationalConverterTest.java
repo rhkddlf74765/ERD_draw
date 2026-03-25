@@ -2,6 +2,12 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
+import com.example.ERD_generator.application.Transformer.erd2rel.converter.AttributeToRelationalConverter;
+import com.example.ERD_generator.application.Transformer.erd2rel.converter.EntityTypeToRelationalConverter;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.AttributeConversionInput;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.MappingRequest;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingBlueprint;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaTableSpec;
 import com.example.ERD_generator.common.type.AttributeType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

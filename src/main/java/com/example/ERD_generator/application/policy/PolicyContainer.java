@@ -1,7 +1,7 @@
 package com.example.ERD_generator.application.policy;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import com.example.ERD_generator.application.Transformer.erd2rel.KeyIdentifyingPolicy;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
 
 import java.util.HashMap;
 import java.util.Map;

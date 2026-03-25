@@ -1,7 +1,7 @@
 package com.example.ERD_generator.application.policy;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import com.example.ERD_generator.application.Transformer.erd2rel.KeyIdentifyingPolicy;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
 
 /**
  * 관계 종류별 기본 매핑 정책을 저장한 값 객체

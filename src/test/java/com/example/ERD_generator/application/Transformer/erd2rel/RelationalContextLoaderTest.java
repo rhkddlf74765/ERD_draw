@@ -1,5 +1,7 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
+import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationalContextLoader;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import jakarta.persistence.EntityNotFoundException;

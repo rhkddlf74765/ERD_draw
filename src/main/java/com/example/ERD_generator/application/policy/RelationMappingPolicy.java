@@ -1,6 +1,6 @@
 package com.example.ERD_generator.application.policy;
 
-import com.example.ERD_generator.application.Transformer.erd2rel.KeyIdentifyingPolicy;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
 
 import java.util.Optional;
 
