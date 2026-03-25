@@ -20,6 +20,11 @@ public class ConstraintFactory {
         };
     }
 
+    /**
+     * Deep copy
+     * @param original
+     * @return
+     */
     public static Constraint createCopy(Constraint original) {
         return switch (original.getType()) {
             case ConstraintType.DEFAULT -> new DefaultConstraint(original.getValue().get(0));

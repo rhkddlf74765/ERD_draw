@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> {
 
     @Query("select t from SchemaTable t " +
-            "left join fetch t.schemaColumns " +
+            "left join fetch t.columns " +
             "where t.id = :table_id "+
             "and t.userId = :userId")
     Optional<SchemaTable> findByIdAndUserIdWithColumns(@Param("table_id") Long tableId, @Param("user_id") Long userId);
@@ -29,7 +29,7 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
      */
     @Query(
         "SELECT c FROM SchemaTable t "+
-        "JOIN t.schemaColumns c "+
+        "JOIN t.columns c "+
         "where t.id = :tableId and t.userId = :userId and c.isPrimaryKey = true"
     )
     List<SchemaColumn> findPrimaryKeysByTableId(@Param("tableId") Long tableId, @Param("userId") Long userId);
@@ -37,10 +37,10 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
 
     @Query(
         "SELECT DISTINCT t FROM SchemaTable t "+
-        "LEFT JOIN fetch t.schemaColumns "+
+        "LEFT JOIN fetch t.columns "+
         "WHERE t.userId = :userId AND t.tableName IN :tableNames"
     )
-    Optional<SchemaTable> findByTableNameAndUserIdIn(@Param("tableName") Collection<String> tableName,
+    List<SchemaTable> findByTableNameAndUserIdIn(@Param("tableName") Collection<String> tableName,
                                                    @Param("userId") Long userId);
 
 }

@@ -52,7 +52,7 @@ public class RelationalMappingTest {
         MappingPolicyPackage policyPackage = new MappingPolicyPackage(userId, policyContainer);
         MappingRequest<SchemaElement> request = new MappingRequest<>(entity, userId);
 
-        RelationalMappingBlueprint blueprint = specifier.convert(request, policyPackage);
+        RelationalMappingBlueprint blueprint = specifier.convert(request);
 
         assertThat(blueprint.getTableSpecs()).hasSize(1);
         assertThat(blueprint.getTableSpecs().get(0).tableName()).isEqualTo("User");
@@ -69,7 +69,7 @@ public class RelationalMappingTest {
         MappingPolicyPackage policyPackage = new MappingPolicyPackage(userId, policyContainer);
         MappingRequest<SchemaElement> request = new MappingRequest<>(entity, userId);
 
-        RelationalMappingBlueprint blueprint = specifier.convert(request, policyPackage);
+        RelationalMappingBlueprint blueprint = specifier.convert(request);
         assertThat(blueprint.getTableSpecs()).hasSize(2);
         assertThat(blueprint.getTableSpecs().stream()
                 .anyMatch(t -> t.tableName().equals("Member_hobbies"))).isTrue();
@@ -88,7 +88,7 @@ public class RelationalMappingTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             MappingRequest<SchemaElement> request = new MappingRequest<>(entity, userId);
-            specifier.convert(request, policyPackage);});
+            specifier.convert(request);});
     }
 
     @Test
@@ -127,7 +127,7 @@ public class RelationalMappingTest {
         MappingRequest<SchemaElement> request = new MappingRequest<>(rel, userId);
 
         // specifier 실행
-        RelationalMappingBlueprint blueprint = specifier.convert(request, policyPackage);
+        RelationalMappingBlueprint blueprint = specifier.convert(request);
 
         assertThat(blueprint.getKeySpec().get(0).keyIdentifyingPolicy()).isEqualTo(KeyIdentifyingPolicy.IDENTIFY);
         assertThat(blueprint.getKeySpec().get(0).subordinateTableName()).isEqualTo("Car");

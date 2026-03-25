@@ -2,7 +2,9 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
+import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.application.converter.PolicyInformedConverter;
+import com.example.ERD_generator.application.policy.DefaultMappingPolicy;
 import com.example.ERD_generator.application.policy.PolicyContainer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -11,7 +13,7 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
-public class RelationshipTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint, PolicyContainer> {
+public class RelationshipTypeToRelationalConverter implements RelationalConverter<MappingRequest<RelationshipType>, RelationalMappingBlueprint> {
 
     private final AttributeToRelationalConverter attributeToRelationalConverter;
 
@@ -21,15 +23,15 @@ public class RelationshipTypeToRelationalConverter implements PolicyInformedConv
      * @return
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request, PolicyContainer policyContainer) {
+    public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request) {
 
         RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.userId());
-        fill(request, policyContainer, result);
+        fill(request, result);
         return result;
     }
 
     @Override
-    public void fill(MappingRequest<RelationshipType> request, PolicyContainer policyContainer, RelationalMappingBlueprint result) {
+    public void fill(MappingRequest<RelationshipType> request,  RelationalMappingBlueprint result) {
         RelationshipType source = request.source();
         Long userId = request.userId();
 
@@ -40,33 +42,31 @@ public class RelationshipTypeToRelationalConverter implements PolicyInformedConv
 
         // Subordinate 추출
         RelationshipParticipant subordinate = source.getSubordinate();
-        String targetTableName;
+        String subordinateName;
 
         if (source.getMappingType().isNeedsJuctionTable()) {
+            // junction table 생성을 위한 tableSpec 추가
             String junctionName = source.getName();
             result.addTableSpec(new SchemaTableSpec(junctionName, SchemaTableSpec.TableOrigin.JUNCTION));
-            targetTableName = junctionName;
+            subordinateName = junctionName;
         }
         else {
-            targetTableName = subordinate.getEntity().getName();
+            subordinateName = subordinate.getEntity().getName();
         }
 
         // Attribute 명세 생성
+        // 생성된 column들은 subordinate 테이블에 추가된다.
         source.getAttributes().forEach(a -> {
-            attributeToRelationalConverter.fill(new AttributeConversionInput(targetTableName, a, userId), policyContainer, result);
+            attributeToRelationalConverter.fill(new AttributeConversionInput(subordinateName, a, userId), result);
         });
-
-        // 사용자 정책 반환
-        // 사용자가 설정하지 않았을 경우 매핑 타입에 따른 디폴트 정책 반환
-        KeyIdentifyingPolicy policy = policyContainer.getKeyIdentifyingPolicy(source.getId(), source.getMappingType());
 
         // 관계 매핑 명세 생성
         KeySpecRequest keySpecRequest = KeySpecRequest.builder()
                 .mappingType(source.getMappingType())
-                .dominanteTableNames(dominantNames)
-                .subordinateTableName(targetTableName)
+                .dominantTableNames(dominantNames)
+                .subordinateTableName(subordinateName)
                 .subordinateparti(subordinate.getParticipation())
-                .keyIdentifyingPolicy(policy)
+                .keyIdentifyingPolicy(DefaultMappingPolicy.createStandard().getFor(source.getMappingType()))
                 .build();
 
         result.addKeySpec(KeySpecFactory.createForRelationshipType(keySpecRequest));

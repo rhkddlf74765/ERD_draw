@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class EntityTypeToRelationalConverter implements PolicyInformedConverter<MappingRequest<EntityType>, RelationalMappingBlueprint, PolicyContainer> {
+public class EntityTypeToRelationalConverter implements RelationalConverter<MappingRequest<EntityType>, RelationalMappingBlueprint> {
 
     /**
      * EntityType이 내부적으로 저장하고 있는 Attribute들에 대해서도 연쇄적으로 변환해준다.
@@ -31,22 +31,24 @@ public class EntityTypeToRelationalConverter implements PolicyInformedConverter<
      * @return {@link SchemaTable}
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<EntityType> request, PolicyContainer policyContainer) {
+    public RelationalMappingBlueprint convert(MappingRequest<EntityType> request) {
 
         RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.userId());
-        fill(request, policyContainer, result);
+        fill(request, result);
         return result;
     }
 
     @Override
-    public void fill(MappingRequest<EntityType> request, PolicyContainer policy, RelationalMappingBlueprint result) {
+    public void fill(MappingRequest<EntityType> request, RelationalMappingBlueprint result) {
         EntityType source = request.source();
 
+        // 새로운 테이블 생성을 위한 tableSpec 생성
         result.addTableSpec(new SchemaTableSpec(source.getName(), SchemaTableSpec.TableOrigin.GENERAL));
 
+        // 컬럼 생성을 위한 ColumnSpec 생성
         source.getAttributes().forEach(a -> {
             AttributeConversionInput input = new AttributeConversionInput(source.getName(), a, request.userId());
-            attributeToRelationalConverter.fill(input, policy, result);
+            attributeToRelationalConverter.fill(input, result);
         });
     }
 }

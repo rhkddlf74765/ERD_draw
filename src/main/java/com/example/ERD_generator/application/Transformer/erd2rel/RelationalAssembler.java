@@ -1,6 +1,9 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
 
+import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
+import com.example.ERD_generator.relationalModel.domain.ConstraintColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.service.RelationalService;
@@ -12,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 @RequiredArgsConstructor
@@ -62,6 +66,37 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
                             .toList();
             relationshipLinker.link(subordinate, doms, keySpec);
         });
+
+        // TableConstraint 연결
+//        for (TableConstraintSpec tableConstraintSpec : input.getTableConstraintSpecs()) {
+//            SchemaTable ownerTable = tableRegistry.get(tableConstraintSpec.targetTableName());
+//
+//            List<ConstraintColumn> constraintColumns  = new ArrayList<>();
+//
+//            AtomicInteger positionCounter = new AtomicInteger(0);
+//
+//            for (String colName : tableConstraintSpec.columnNames()) {
+//                ownerTable.getColumns().stream()
+//                        .filter(col -> col.getName().equals(colName))
+//                        .findFirst()
+//                        .ifPresent(c -> {
+//                            constraintColumns.add(new ConstraintColumn(c, positionCounter.getAndIncrement()));
+//                        });
+//            }
+//
+//            if (!constraintColumns.isEmpty()) {
+//                ConstraintBundle constraintBundle = new ConstraintBundle(
+//                        tableConstraintSpec.constraintName(),
+//                        constraintColumns
+//                );
+//
+//                constraintBundle.addType(ConstraintType.FOREIGN_KEY);
+//
+//
+//                ownerTable.addTableConstraint(constraintBundle);
+//            }
+//
+//        }
 
         return new RelationalMappingResult(userId, new ArrayList<>(tableRegistry.values()));
     }

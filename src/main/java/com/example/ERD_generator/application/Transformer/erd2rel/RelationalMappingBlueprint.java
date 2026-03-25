@@ -13,11 +13,16 @@ public class RelationalMappingBlueprint {
     private final List<SchemaTableSpec> tableSpecs = new ArrayList<>();
     private final List<SchemaColumnSpec> columnSpecs = new ArrayList<>();
     private final List<KeySpec> keySpec = new ArrayList<>();
+    private final List<TableConstraintSpec> tableConstraintSpecs = new ArrayList<>();
 
     /**
      * 객체가 생성되는 시점에만 딱 한 번 정해지고 절대 바뀌지 않는다.
      */
     private final Long userId;
+
+    public void addTableConstraintSpec(TableConstraintSpec spec) {
+        tableConstraintSpecs.add(spec);
+    }
 
     public RelationalMappingBlueprint(Long userId) {
         this.userId = userId;
@@ -42,6 +47,7 @@ public class RelationalMappingBlueprint {
         this.tableSpecs.addAll(other.tableSpecs);
         this.columnSpecs.addAll(other.columnSpecs);
         this.keySpec.addAll(other.keySpec);
+        this.tableConstraintSpecs.addAll(other.tableConstraintSpecs);
     }
 
 }

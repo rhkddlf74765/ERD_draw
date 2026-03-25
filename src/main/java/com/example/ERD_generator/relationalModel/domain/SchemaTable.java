@@ -43,8 +43,14 @@ public class SchemaTable {
             throw new IllegalArgumentException("Duplicate column name: " + column.getName());
         }
 
+
         columns.add(column);
 
+        if (column.hasConstraint(ConstraintType.PRIMARY_KEY)) {
+            ConstraintBundle pkBundle = new ConstraintBundle("PK", List.of(new ConstraintColumn(column, 0)));
+            pkBundle.addType(ConstraintType.PRIMARY_KEY);
+            addTableConstraint(pkBundle);
+        }
 
     }
 
@@ -77,7 +83,7 @@ public class SchemaTable {
 
     public List<SchemaColumn> getPrimaryKeys() {
         return constraintBundles.stream()
-                .filter(tc -> tc.getType() == ConstraintType.PRIMARY_KEY)
+                .filter(tc -> tc.hasType(ConstraintType.PRIMARY_KEY))
                 .findFirst()
                 .map(ConstraintBundle::getColumns)
                 .orElse(Collections.emptyList());
@@ -85,7 +91,7 @@ public class SchemaTable {
 
     public boolean isPrimaryKey(SchemaColumn column){
         return constraintBundles.stream()
-                .filter(tc -> tc.getType() == ConstraintType.PRIMARY_KEY)
+                .filter(tc -> tc.hasType(ConstraintType.PRIMARY_KEY))
                 .anyMatch(tc -> tc.getColumns().contains(column));
     }
 
@@ -95,6 +101,7 @@ public class SchemaTable {
                 throw new IllegalArgumentException("테이블에 존재하지 않는 컬럼이 테이블 제약조건에 포함됨: "+col.getName());
             }
         }
+        constraintBundle.setReferencedTable(this);
         constraintBundles.add(constraintBundle);
     }
 

@@ -25,6 +25,12 @@ public class GroupingPolicy {
         this.targetEntityTypeId = targetEntityTypeId;
     }
 
+    /**
+     * 특정 제약조건 타입에 대해 여러 속성들을 하나의 그룹으로 묶는다.
+     * @param type
+     * @param groupId
+     * @param columnNames
+     */
     public void bindColumns(ConstraintType type, String groupId, String... columnNames) {
         groupsByType.computeIfAbsent(type, k -> new HashMap<>());
         for (String name : columnNames) {
@@ -32,9 +38,16 @@ public class GroupingPolicy {
         }
     }
 
+    /**
+     * 속성의 그룹 ID를 반환한다.
+     * 정책이 존재하지 않으면 속성명 자체를 반환하여 독립된 그룹으로 취급한다.
+     * @param type
+     * @param columnName
+     * @return
+     */
     public String getGroupId(ConstraintType type, String columnName) {
         return Optional.ofNullable(groupsByType.get(type))
-                .map(mapp -> mapp.get(columnName))
+            .map(mapp -> mapp.get(columnName))
                 .orElse(columnName);
     }
 

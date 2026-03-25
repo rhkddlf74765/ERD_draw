@@ -18,7 +18,7 @@ import javax.swing.text.html.parser.Entity;
  */
 @Component
 @RequiredArgsConstructor
-public class RelationalMappingSpecifier implements PolicyInformedConverter<MappingRequest<SchemaElement>, RelationalMappingBlueprint, MappingPolicyPackage> {
+public class RelationalMappingSpecifier implements BaseConverter<MappingRequest<SchemaElement>, RelationalMappingBlueprint> {
 
     private final EntityTypeToRelationalConverter entityTypeToRelationalConverter;
     private final RelationshipTypeToRelationalConverter relationshipTypeToRelationalConverter;
@@ -31,14 +31,14 @@ public class RelationalMappingSpecifier implements PolicyInformedConverter<Mappi
      * @return {@link RelationalMappingBlueprint} 객체
      */
     @Override
-    public RelationalMappingBlueprint convert(MappingRequest<SchemaElement> request, MappingPolicyPackage userPolicy) {
+    public RelationalMappingBlueprint convert(MappingRequest<SchemaElement> request) {
 
-        PolicyContainer container = userPolicy.policyContainer();
+
         Long userId = request.userId();
         SchemaElement source = request.source();
 
-        if (!userId.equals(userPolicy.userId())) {
-            throw new IllegalArgumentException("요청 유저와 정책 소유자 불일치");
+        if (!userId.equals(source.getUserId())) {
+            throw new IllegalArgumentException("요청 유저와 스키마 소유자 불일치");
         }
 
         // 최상위 클래스에서 딱 한 번만 생성되고 하위 컨버터들에게 전달하여 내용을 채운다.
@@ -46,10 +46,10 @@ public class RelationalMappingSpecifier implements PolicyInformedConverter<Mappi
 
         if (source instanceof EntityType e) {
 
-            entityTypeToRelationalConverter.fill(new MappingRequest<>(e, userId), container, blueprint);
+            entityTypeToRelationalConverter.fill(new MappingRequest<>(e, userId), blueprint);
         }
         else if (source instanceof RelationshipType r) {
-            relationshipTypeToRelationalConverter.fill(new MappingRequest<>(r, userId), container, blueprint);
+            relationshipTypeToRelationalConverter.fill(new MappingRequest<>(r, userId), blueprint);
         }
         else
             throw new IllegalArgumentException("Unsupported source type: " + source.getClass());

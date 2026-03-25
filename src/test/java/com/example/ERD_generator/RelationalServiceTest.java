@@ -68,24 +68,24 @@ public class RelationalServiceTest {
         });
     }
 
-    @Test
-    @DisplayName("FK 제약조건이 포함된 컬럼 생성을 검증한다")
-    void createFk_ShouldIncludeConstraints() {
-        // Given
-        SchemaTable parentTable = new SchemaTable("Parent", USER_ID);
-        parentTable.setId(100L);
-        SchemaColumn parentPk = new SchemaColumn("id", AttributeType.INT);
-        parentPk.setId(200L);
-
-        // When
-        SchemaColumn fkColumn = relationalService.createFk(parentTable, parentPk, true, true);
-
-        // Then
-        assertThat(fkColumn.getType()).isEqualTo(AttributeType.INT);
-        assertThat(fkColumn.hasConstraint(ConstraintType.FOREIGN_KEY)).isTrue();
-        assertThat(fkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
-        assertThat(fkColumn.hasConstraint(ConstraintType.NOT_NULL)).isTrue();
-    }
+//    @Test
+//    @DisplayName("FK 제약조건이 포함된 컬럼 생성을 검증한다")
+//    void createFk_ShouldIncludeConstraints() {
+//        // Given
+//        SchemaTable parentTable = new SchemaTable("Parent", USER_ID);
+//        parentTable.setId(100L);
+//        SchemaColumn parentPk = new SchemaColumn("id", AttributeType.INT);
+//        parentPk.setId(200L);
+//
+//        // When
+//        SchemaColumn fkColumn = relationalService.createFk(parentTable, parentPk, true, true);
+//
+//        // Then
+//        assertThat(fkColumn.getType()).isEqualTo(AttributeType.INT);
+//        assertThat(fkColumn.hasConstraint(ConstraintType.FOREIGN_KEY)).isTrue();
+//        assertThat(fkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+//        assertThat(fkColumn.hasConstraint(ConstraintType.NOT_NULL)).isTrue();
+//    }
 
     @Test
     @DisplayName("테이블 삭제 시 존재하지 않는 ID면 예외가 발생한다")

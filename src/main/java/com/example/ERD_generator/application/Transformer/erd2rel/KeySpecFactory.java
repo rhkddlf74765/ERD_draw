@@ -46,8 +46,9 @@ public class KeySpecFactory {
         }
 
         return new KeySpec(
-                keySpecRequest.dominanteTableNames(),
+                keySpecRequest.dominantTableNames(),
                 keySpecRequest.subordinateTableName(),
+                keySpecRequest.mappingType(),
                 policy,
                 constraint
         );
@@ -61,6 +62,7 @@ public class KeySpecFactory {
         return new KeySpec(
                 List.of(ownerName),
                 subordinateName,
+                RelationMappingType.ONE_TO_MANY,
                 KeyIdentifyingPolicy.NON_IDENTIFY_COMPOSITE,
                 new KeySpecConstraint(true,true)
         );

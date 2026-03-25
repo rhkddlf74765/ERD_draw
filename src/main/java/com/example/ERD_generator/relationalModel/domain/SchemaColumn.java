@@ -53,6 +53,10 @@ public class SchemaColumn {
         return constraints.stream().anyMatch(c -> c.getType().equals(type));
     }
 
+    public Constraint getConstraint(ConstraintType type){
+        return constraints.stream().filter(c -> c.getType().equals(type)).findFirst().orElse(null);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
