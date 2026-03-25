@@ -3,15 +3,19 @@ package com.example.ERD_generator.application.Transformer.erd2rel;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.Transformer.Transformer;
 import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
+@Component
 @RequiredArgsConstructor
 public class EtoRTransformer implements Transformer<SchemaElement, RelationalMappingResult> {
 
-    private RelationalMappingSpecifier relationalMappingSpecifier;
-    private RelationalAssembler relationalAssembler;
-    private RelationalContextLoader relationalContextLoader;
-    private RelationalValidator relationalValidator;
+    private final RelationalMappingSpecifier relationalMappingSpecifier;
+    private final RelationalAssembler relationalAssembler;
+    private final RelationalContextLoader relationalContextLoader;
+    private final RelationalValidator relationalValidator;
 
 
     /**
@@ -19,6 +23,7 @@ public class EtoRTransformer implements Transformer<SchemaElement, RelationalMap
      * @param source
      * @return
      */
+    @Transactional
     @Override
     public RelationalMappingResult transform(SchemaElement source) {
 

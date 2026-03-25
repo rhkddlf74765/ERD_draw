@@ -94,12 +94,12 @@ public class RelationshipType extends SchemaElement {
             // 참여 제약 조건(Total/Partial)에 따라 주인을 결정
             if (!p1.getParticipation().equals(p2.getParticipation())){
                 if (p1.getParticipation().equals(Participation.TOTAL)){
-                    p1.setRoleType(RelationRoleType.SUBORDINATE);
-                    p2.setRoleType(RelationRoleType.DOMINANT);
+                    p2.setRoleType(RelationRoleType.SUBORDINATE);
+                    p1.setRoleType(RelationRoleType.DOMINANT);
                 }
                 else {
-                    p1.setRoleType(RelationRoleType.DOMINANT);
-                    p2.setRoleType(RelationRoleType.SUBORDINATE);
+                    p2.setRoleType(RelationRoleType.DOMINANT);
+                    p1.setRoleType(RelationRoleType.SUBORDINATE);
                 }
             }
             else {

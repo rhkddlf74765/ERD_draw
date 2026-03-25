@@ -10,5 +10,4 @@ import java.util.Optional;
 @Repository
 public interface SchemaColumnRepository extends JpaRepository<SchemaColumn, Long> {
 
-    Optional<SchemaColumn> findByIdAndUserId(Long colId, Long userId);
 }

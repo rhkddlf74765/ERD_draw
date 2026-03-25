@@ -6,6 +6,7 @@ import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
 import com.example.ERD_generator.relationalModel.domain.ConstraintColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.relationalModel.service.RelationalService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -21,14 +22,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 @RequiredArgsConstructor
 public class RelationalAssembler implements Assembler<RelationalMappingBlueprint, RelationalMappingResult, RelationalMappingContext> {
 
-    private RelationshipLinker relationshipLinker;
-    private RelationalService relationalService;
+    private final RelationshipLinker relationshipLinker;
+    private final RelationalService relationalService;
+    private final SchemaTableRepository tableRepository;
 
     @Override
     @Transactional
     public RelationalMappingResult assemble(RelationalMappingBlueprint input, RelationalMappingContext context) {
 
         Long userId = input.getUserId();
+        List<SchemaTable> newlyCreatedTables = new ArrayList<>();
 
         // 가변 Registry 생성
         Map<String, SchemaTable> tableRegistry = new HashMap<>(context.externalTables());
@@ -42,6 +45,8 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
             if (!tableRegistry.containsKey(tableName)) {
                 SchemaTable newTable = relationalService.createTable(tableName);
                 tableRegistry.put(tableName, newTable);
+
+                newlyCreatedTables.add(newTable);
             }
 
         }
@@ -57,6 +62,9 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
 
             ownerTable.addColumn(colSpec.column());
         });
+
+        // linker에서 테이블 ID를 사용해야 하므로 불가피하게 repository를 통한 DB 저장이 필요함
+        tableRepository.saveAll(newlyCreatedTables);
 
         // 관계 연결
         input.getKeySpec().forEach(keySpec -> {

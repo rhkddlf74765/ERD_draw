@@ -6,6 +6,7 @@ import com.example.ERD_generator.application.converter.BaseConverter;
 import com.example.ERD_generator.application.converter.PolicyInformedConverter;
 import com.example.ERD_generator.application.policy.DefaultMappingPolicy;
 import com.example.ERD_generator.application.policy.PolicyContainer;
+import com.example.ERD_generator.common.type.Participation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -43,15 +44,18 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         // Subordinate 추출
         RelationshipParticipant subordinate = source.getSubordinate();
         String subordinateName;
+        Participation subordinateParticipation;
 
         if (source.getMappingType().isNeedsJuctionTable()) {
             // junction table 생성을 위한 tableSpec 추가
             String junctionName = source.getName();
             result.addTableSpec(new SchemaTableSpec(junctionName, SchemaTableSpec.TableOrigin.JUNCTION));
             subordinateName = junctionName;
+            subordinateParticipation = Participation.TOTAL;
         }
         else {
             subordinateName = subordinate.getEntity().getName();
+            subordinateParticipation = subordinate.getParticipation();
         }
 
         // Attribute 명세 생성
@@ -65,7 +69,7 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
                 .mappingType(source.getMappingType())
                 .dominantTableNames(dominantNames)
                 .subordinateTableName(subordinateName)
-                .subordinateparti(subordinate.getParticipation())
+                .subordinateparti(subordinateParticipation)
                 .keyIdentifyingPolicy(DefaultMappingPolicy.createStandard().getFor(source.getMappingType()))
                 .build();
 
