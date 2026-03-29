@@ -45,15 +45,16 @@ public class ErdEngine {
     public SchemaElement add(ParsedDTO dto){
 
         SchemaElement element;
+        EntryType entryType = dto.getEntryType();
 
-        switch(dto.getEntryType()){
+        switch(entryType){
             case ENTITY -> element = addEntity((ParsedEntityDTO) dto);
             case RELATIONSHIP -> element = addRelationship((ParsedRelationshipDTO) dto);
             case ATTRIBUTE -> element = addAttribute((ParsedAttributeDTO) dto);
             default -> throw new IllegalArgumentException("Invalid EntryType: "+dto.getEntryType());
         }
 
-        resolver.autoSave(element.getId());
+        resolver.autoSave(element.getId(), entryType);
 
         return element;
     }
@@ -100,7 +101,7 @@ public class ErdEngine {
 
                 // get existing parent
                 // this is the new parent
-                Long newParentId = resolver.resolve(((ParsedAttributeDTO) dto).getParentLineNum());
+                Long newParentId = getActiveParentLineNum(lineNum);
                 SchemaElement newParent = getEntry(newParentId);
 
                 // create constraints
@@ -163,14 +164,8 @@ public class ErdEngine {
     public RelationshipParticipant createParticipant(ParsedParticipantDTO dto) {
 
         // check if ParticipantDTO is pointing EntityType
-        int entityLineNum = dto.getEntityLineNum();
-        Long entityId = resolver.resolve(entityLineNum);
-
-        SchemaElement element = getEntry(entityId);
-
-        if (!(element instanceof  EntityType entity)){
-            throw new IllegalArgumentException("participantDTO does not point to EntityType. linenum: "+entityLineNum);
-        }
+        String entityName = dto.getEntityName();
+        EntityType entity = entityTypeService.getEntityByName(entityName);
 
         return new RelationshipParticipant(
                 dto.getCardi(),
@@ -215,7 +210,7 @@ public class ErdEngine {
                 .map(this::createConstraint)
                 .toList();
 
-        // Composite가 아닌 Attribute 객체 생성
+        // Composite가 아닌 종류의 Attribute 객체 생성
         newAttr = createNonCompositeAttribute(attrName, dto.getAttributeType(), kind);
 
         // 속성 객체에 제약 조건 주입
@@ -296,4 +291,7 @@ public class ErdEngine {
         throw new IllegalArgumentException("[getDtoTargetType] Invalid EntryType: " + dto.getEntryType());
     }
 
+    private Long getActiveParentId(int attrLineNum, EntryType entryType){
+        return resolver.getParentIdByCurrentAttributeLine(attrLineNum, entryType);
+    }
 }

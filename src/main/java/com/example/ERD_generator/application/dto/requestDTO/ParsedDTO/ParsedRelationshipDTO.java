@@ -2,11 +2,13 @@ package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import lombok.Getter;
+import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
 @Getter
-public class ParsedRelationshipDTO implements ParsedDTO {
+@SuperBuilder
+public class ParsedRelationshipDTO extends ParsedDTO {
 
     private final String name;
     private final List<ParsedParticipantDTO> participantDTOS;
@@ -22,10 +24,5 @@ public class ParsedRelationshipDTO implements ParsedDTO {
                 "name='" + name + '\'' +
                 ", participantDTOS=" + participantDTOS +
                 '}';
-    }
-
-    @Override
-    public EntryType getEntryType() {
-        return EntryType.RELATIONSHIP;
     }
 }

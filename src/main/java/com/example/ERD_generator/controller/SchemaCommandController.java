@@ -1,16 +1,6 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.application.dto.requestDTO.UserRequestDTO;
-import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
-import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
-import com.example.ERD_generator.parser.ParserExecutor;
-import com.example.ERD_generator.parser.SimpleLexer;
 import com.example.ERD_generator.parser.erdParser.QueryRepository;
-import com.example.ERD_generator.parser.erdParser.SingleLineParser;
-import org.springframework.web.bind.annotation.*;
-
-import java.text.ParseException;
 
 //@RestController
 //@RequestMapping("/api/users/{userId}")

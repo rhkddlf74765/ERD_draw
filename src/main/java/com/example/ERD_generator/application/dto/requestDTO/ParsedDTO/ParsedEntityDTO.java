@@ -1,14 +1,14 @@
 package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import lombok.Getter;
+import lombok.experimental.SuperBuilder;
 
-public class ParsedEntityDTO implements ParsedDTO {
+@Getter
+@SuperBuilder
+public class ParsedEntityDTO extends ParsedDTO {
 
     private final String name;
-
-    public ParsedEntityDTO(String name) {
-        this.name = name;
-    }
 
     public String getName() {
         return name;
@@ -21,9 +21,4 @@ public class ParsedEntityDTO implements ParsedDTO {
         return sb.toString();
     }
 
-
-    @Override
-    public EntryType getEntryType() {
-        return EntryType.ENTITY;
-    }
 }

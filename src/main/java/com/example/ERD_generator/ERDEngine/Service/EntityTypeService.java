@@ -49,6 +49,14 @@ public class EntityTypeService {
         return entityTypeRepository.findByIdAndUserIdwithAttrs(id, userId).orElseThrow(() -> new IllegalArgumentException("EntityType with id " + id + " not found"));
     }
 
+    public EntityType getEntityByName(String entityName) {
+
+        Long userId = SecurityUtil.getCurrentUserId();
+
+        return entityTypeRepository.findByNameAndUserId(entityName, userId)
+                .orElseThrow(() -> new IllegalArgumentException("EntityType with name " + entityName + " not found"));
+    }
+
     /**
      * 특정 사용자가 생성한 모든 EntityType 객체들을 반환한다.
      * @param userId 유저 ID
@@ -105,4 +113,5 @@ public class EntityTypeService {
     public Attribute getAttributeFromEntityType(EntityType entity, Long attrId) {
         return entity.getAttribute(attrId);
     }
+
 }

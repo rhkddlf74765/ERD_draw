@@ -15,11 +15,10 @@ public enum ErrorCode {
     DUPLICATE_ENTITYTYPE_NAME(HttpStatus.NOT_FOUND, "S006", "entity name duplicated"),
     DUPLICATE_RELATIONSHIPTYPE_NAME(HttpStatus.NOT_FOUND, "S007", "relationshipType name duplicated"),
 
-
-
     // 일반 오류
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "C001", "Invalid Input Value"),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "C002", "Access Denied");
+
 
     private final HttpStatus status;
     private final String code;

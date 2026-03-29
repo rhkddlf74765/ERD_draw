@@ -2,19 +2,16 @@ package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
+import lombok.Getter;
+import lombok.experimental.SuperBuilder;
 
+@Getter
+@SuperBuilder
 public class ParsedParticipantDTO {
 
-    private final int entityLineNum;
+    private final String entityName;
     private final Cardinality cardi;
     private final Participation participation;
-
-    public ParsedParticipantDTO(int entityLineNum, Cardinality cardi, Participation participation) {
-        this.entityLineNum = entityLineNum;
-        this.cardi = cardi;
-        this.participation = participation;
-    }
-
 
     @Override
     public String toString(){
@@ -25,18 +22,9 @@ public class ParsedParticipantDTO {
         if (participation.equals(Participation.TOTAL)) parti = "total";
         if (participation.equals(Participation.PARTIAL)) parti = "partial";
         StringBuilder sb = new StringBuilder();
-        sb.append("[ParticipantDTO] participant EntityLine = ").append(entityLineNum).append("\n")
+        sb.append("[ParticipantDTO] participant EntityName = ").append(entityName).append("\n")
                 .append("cardi = ").append(cardin).append("\n").append("participation = ").append(parti).append("\n");
         return sb.toString();
     }
 
-    public Cardinality getCardi() {
-        return cardi;
-    }
-
-    public Participation getParticipation() {
-        return participation;
-    }
-
-    public int getEntityLineNum() {return entityLineNum;}
 }

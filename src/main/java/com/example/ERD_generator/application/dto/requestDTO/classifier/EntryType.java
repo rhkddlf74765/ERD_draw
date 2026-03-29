@@ -6,6 +6,4 @@ public enum EntryType {
     ATTRIBUTE,
     CONSTRAINT,
     PARTICIPANT,
-
-    ATTRIBUTETRANSFER
 }

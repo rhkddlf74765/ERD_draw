@@ -1,9 +1,14 @@
 package com.example.ERD_generator.applicationLayer;
 
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
@@ -11,19 +16,50 @@ public class LineMappingDAO {
 
     private final JdbcTemplate jdbcTemplate;
 
-    // 특정 유저의 특정 라인 조회
-    public Long resolve(Long userId, int lineNumber) {
+    /**
+     * 특정 유저의 특정 라인 조회
+     * @param userId
+     * @param lineNumber
+     * @return
+     */
+    public Optional<Long> resolve(Long userId, int lineNumber) {
 
         String sql = "SELECT element_id FROM query_line_mapping WHERE user_id = ? AND line_number = ?";
 
-        return jdbcTemplate.queryForObject(sql, Long.class, userId, lineNumber);
+        try {
+            return Optional.ofNullable(jdbcTemplate.queryForObject(sql, Long.class, userId, lineNumber));
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Attribute를 추가할 때 해당 속성이 포함될 수 있는 부모 스키마 객체의 Line Number를 찾는다.
+     * @param userId
+     * @param currentLine
+     * @param entryType: 찾고자 하는 부모 엔트리 타입
+     * @return
+     */
+    public Optional<Integer> findNearestParentLine(Long userId, int currentLine, EntryType entryType) {
+        // 부모가 될 수 있는 타입을 내부에서 상수로 관리하거나 직접 쿼리에 주입
+        String sql = "SELECT line_number FROM query_line_mapping " +
+                "WHERE user_id = ? " +
+                "  AND line_number < ? " +
+                "  AND element_type = ? " + // 타입을 쿼리에 고정
+                "ORDER BY line_number DESC LIMIT 1";
+
+        try {
+            return Optional.ofNullable(jdbcTemplate.queryForObject(sql, Integer.class, userId, currentLine, entryType));
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
     }
 
     // 중간 삽입을 위한 번호 밀어내기 (+1)
     public void incrementLineNumbers(Long userId, int startLineNumber) {
 
         String sql = "UPDATE query_line_mapping SET line_number = line_number + 1 " +
-                "WHERE user_id = ? AND line_number >= ?";
+                "WHERE user_id = ? AND line_number >= ? ";
 
         jdbcTemplate.update(sql, userId, startLineNumber);
     }
@@ -54,15 +90,15 @@ public class LineMappingDAO {
     }
 
     // 매핑 추가
-    public void insert(Long userId, int lineNumber, Long elementId) {
-        String sql = "INSERT INTO query_line_mapping (user_id, line_number, element_id) VALUES (?, ?, ?)";
-        jdbcTemplate.update(sql, userId, lineNumber, elementId);
+    public void insert(Long userId, int lineNumber, Long elementId, EntryType entryType) {
+        String sql = "INSERT INTO query_line_mapping (user_id, line_number, element_id, element_type) VALUES (?, ?, ?, ?)";
+        jdbcTemplate.update(sql, userId, lineNumber, elementId, entryType.name());
     }
 
     // 3. 마지막에 자동 추가하는 insert (기존 insert 활용)
-    public void insertAtEnd(Long userId, Long elementId) {
+    public void insertAtEnd(Long userId, Long elementId, EntryType entryType) {
         int nextLine = getLastLineNumber(userId) + 1;
-        insert(userId, nextLine, elementId);
+        insert(userId, nextLine, elementId, entryType);
     }
 
     // 유저의 전체 데이터 삭제 (초기화)

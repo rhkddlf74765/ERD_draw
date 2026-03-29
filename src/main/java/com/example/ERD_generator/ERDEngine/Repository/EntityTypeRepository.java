@@ -27,4 +27,6 @@ public interface EntityTypeRepository extends JpaRepository<EntityType, Long> {
     // userId에 속하는 모든 EntityType을 반환
     List<EntityType> findAllByUserId(Long userId);
 
+    Optional<EntityType> findByNameAndUserId(String name, Long userId);
+
 }

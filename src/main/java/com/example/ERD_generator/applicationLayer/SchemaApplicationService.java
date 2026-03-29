@@ -2,7 +2,7 @@
 //
 //import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 //import com.example.ERD_generator.application.dto.requestDTO.UserRequestDTO;
-//import com.example.ERD_generator.application.dto.requestDTO.classifier.ExecutionPolicy;
+//import com.example.ERD_generator.application.policy.ExecutionPolicy;
 //import com.example.ERD_generator.application.dto.responseDTO.SqlResponseDTO;
 //import com.example.ERD_generator.parser.ParserExecutor;
 //import com.example.ERD_generator.sqlService.SqlDialect;

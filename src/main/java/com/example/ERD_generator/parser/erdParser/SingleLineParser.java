@@ -20,11 +20,10 @@ import java.util.List;
 
 public class SingleLineParser implements Parser {
 
-    private final QueryRepository repository;
+    // lexer는 빈으로 등록 X
     private final Lexer lexer;
 
-    public SingleLineParser(QueryRepository repository, Lexer lexer) {
-        this.repository = repository;
+    public SingleLineParser( Lexer lexer) {
         this.lexer = lexer;
     }
 
@@ -48,16 +47,12 @@ public class SingleLineParser implements Parser {
             result = parseAttribute();
         }
 
-        repository.save(result);
         return result;
     }
 
     private ParsedEntityDTO parseEntity() throws ParseException {
         String name = consume(TokenType.IDENTIFIER).getLexeme();
 
-        if (repository.existsEntity(name)){
-            throw new ParseException("이미 존재하는 엔티티 이름: "+name, 0);
-        }
         consume(TokenType.EOF);
         return new ParsedEntityDTO(name);
     }
@@ -66,10 +61,6 @@ public class SingleLineParser implements Parser {
 
         // use builder pattern
         ParsedAttributeDTO.ParsedAttributeDTOBuilder result = ParsedAttributeDTO.builder();
-
-        // get Entity
-        int parentLineNum = repository.getActiveParentLineNum();
-        if (parentLineNum < 0) throw new ParseException("속성이 들어갈 엔트리를 찾을 수 없음",0);
 
         // Set Name
         String attrName = consume(TokenType.IDENTIFIER).getLexeme();
@@ -209,7 +200,6 @@ public class SingleLineParser implements Parser {
         String entityName = consume(TokenType.IDENTIFIER).getLexeme();
 
         // Set entity
-        int entityLineNum = repository.getEntityLineNum(entityName);
         Cardinality cardinality;
         Participation participation;
 
@@ -226,7 +216,7 @@ public class SingleLineParser implements Parser {
         }
         consume(TokenType.RBRACKET);
 
-        return new ParsedParticipantDTO(entityLineNum, cardinality, participation);
+        return new ParsedParticipantDTO(entityName, cardinality, participation);
     }
 
     private Token consume(TokenType type) throws ParseException {
