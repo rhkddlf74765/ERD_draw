@@ -39,13 +39,13 @@ public class QueryLineResolver {
         return nextLine;
     }
 
-    public Long getParentIdByCurrentAttributeLine(int attributeLine, EntryType entryType) {
+    public Long getParentIdByCurrentAttributeLine(int attributeLine) {
         Long userId = SecurityUtil.getCurrentUserId();
 
-        int parentLineNum = lineMappingDAO.findNearestParentLine(userId, attributeLine, entryType)
+        int parentLineNum = lineMappingDAO.findNearestParentLine(userId, attributeLine)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("[%s] %d번 라인 위에 선언된 부모 객체가 없습니다.",
-                                entryType, attributeLine)
+                        String.format(" %d번 라인 위에 선언된 부모 객체가 없습니다.",
+                                attributeLine)
                 ));
         return resolve(parentLineNum);
     }

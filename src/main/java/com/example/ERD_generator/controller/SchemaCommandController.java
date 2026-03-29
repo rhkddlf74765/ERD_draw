@@ -1,6 +1,5 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.parser.erdParser.QueryRepository;
 
 //@RestController
 //@RequestMapping("/api/users/{userId}")

@@ -2,12 +2,13 @@ package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.experimental.SuperBuilder;
 
 @Getter
-@SuperBuilder
-public class ParsedParticipantDTO {
+@Builder
+public class ParsedParticipantDTO{
 
     private final String entityName;
     private final Cardinality cardi;

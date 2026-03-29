@@ -37,19 +37,18 @@ public class LineMappingDAO {
      * Attribute를 추가할 때 해당 속성이 포함될 수 있는 부모 스키마 객체의 Line Number를 찾는다.
      * @param userId
      * @param currentLine
-     * @param entryType: 찾고자 하는 부모 엔트리 타입
      * @return
      */
-    public Optional<Integer> findNearestParentLine(Long userId, int currentLine, EntryType entryType) {
+    public Optional<Integer> findNearestParentLine(Long userId, int currentLine) {
         // 부모가 될 수 있는 타입을 내부에서 상수로 관리하거나 직접 쿼리에 주입
         String sql = "SELECT line_number FROM query_line_mapping " +
                 "WHERE user_id = ? " +
                 "  AND line_number < ? " +
-                "  AND element_type = ? " + // 타입을 쿼리에 고정
+                "  AND element_type IN ('ENTITY', 'RELATIONSHIP') " + // 타입을 쿼리에 고정
                 "ORDER BY line_number DESC LIMIT 1";
 
         try {
-            return Optional.ofNullable(jdbcTemplate.queryForObject(sql, Integer.class, userId, currentLine, entryType));
+            return Optional.ofNullable(jdbcTemplate.queryForObject(sql, Integer.class, userId, currentLine));
         } catch (EmptyResultDataAccessException e) {
             return Optional.empty();
         }

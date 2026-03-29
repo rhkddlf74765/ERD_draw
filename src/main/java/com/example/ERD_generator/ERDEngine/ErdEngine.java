@@ -101,7 +101,7 @@ public class ErdEngine {
 
                 // get existing parent
                 // this is the new parent
-                Long newParentId = getActiveParentLineNum(lineNum);
+                Long newParentId = getActiveParentId(lineNum);
                 SchemaElement newParent = getEntry(newParentId);
 
                 // create constraints
@@ -184,7 +184,7 @@ public class ErdEngine {
     protected Attribute addAttribute(ParsedAttributeDTO dto){
 
         // resolve parent
-        Long parentId = resolver.resolve(dto.getParentLineNum());
+        Long parentId = getActiveParentId(dto.getLineNumber());
         SchemaElement parent = getEntry(parentId);
 
         // attribute 종류 확인
@@ -291,7 +291,7 @@ public class ErdEngine {
         throw new IllegalArgumentException("[getDtoTargetType] Invalid EntryType: " + dto.getEntryType());
     }
 
-    private Long getActiveParentId(int attrLineNum, EntryType entryType){
-        return resolver.getParentIdByCurrentAttributeLine(attrLineNum, entryType);
+    private Long getActiveParentId(int attrLineNum){
+        return resolver.getParentIdByCurrentAttributeLine(attrLineNum);
     }
 }

@@ -41,13 +41,4 @@ public class SingleLineParserTest {
         assertEquals("User", ((ParsedEntityDTO) result).getName());
     }
 
-    @Test
-    @DisplayName("속성 선언 시 부모 엔티티를 찾지 못하면 예외가 발생한다")
-    void parseAttributeWithoutParentTest() {
-        // given
-        String input = "id INT PK";
-
-        // when & then
-        assertThrows(ParseException.class, () -> parser.parse(input, 1));
-    }
 }

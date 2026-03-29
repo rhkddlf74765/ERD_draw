@@ -47,6 +47,8 @@ public class SingleLineParser implements Parser {
             result = parseAttribute();
         }
 
+        result.setLineNumber(lineNum);
+
         return result;
     }
 
@@ -54,13 +56,15 @@ public class SingleLineParser implements Parser {
         String name = consume(TokenType.IDENTIFIER).getLexeme();
 
         consume(TokenType.EOF);
-        return new ParsedEntityDTO(name);
+        return ParsedEntityDTO.builder()
+                .name(name)
+                .build();
     }
 
     private ParsedAttributeDTO parseAttribute() throws ParseException {
 
         // use builder pattern
-        ParsedAttributeDTO.ParsedAttributeDTOBuilder result = ParsedAttributeDTO.builder();
+        ParsedAttributeDTO.ParsedAttributeDTOBuilder<?, ?> result = ParsedAttributeDTO.builder();
 
         // Set Name
         String attrName = consume(TokenType.IDENTIFIER).getLexeme();
@@ -216,7 +220,12 @@ public class SingleLineParser implements Parser {
         }
         consume(TokenType.RBRACKET);
 
-        return new ParsedParticipantDTO(entityName, cardinality, participation);
+        return ParsedParticipantDTO.builder()
+                .entityName(entityName)
+                .cardi(cardinality)
+                .participation(participation)
+                .build();
+
     }
 
     private Token consume(TokenType type) throws ParseException {
