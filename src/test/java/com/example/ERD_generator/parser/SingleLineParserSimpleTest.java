@@ -1,0 +1,92 @@
+package com.example.ERD_generator.parser;
+
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedRelationshipDTO;
+import com.example.ERD_generator.common.type.Cardinality;
+import com.example.ERD_generator.parser.erdParser.SingleLineParser;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.text.ParseException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class SingleLineParserSimpleTest {
+
+    private SingleLineParser parser;
+
+    @BeforeEach
+    void setUp() {
+        // 실제 Lexer를 주입하여 통합 테스트 형태로 진행
+        parser = new SingleLineParser(new SimpleLexer());
+    }
+
+    @Test
+    @DisplayName("Entity 선언문 파싱 테스트")
+    void parseEntityTest() throws ParseException {
+        String input = "Entity Member";
+        ParsedDTO result = parser.parse(input, 1);
+
+        assertTrue(result instanceof ParsedEntityDTO);
+        ParsedEntityDTO entity = (ParsedEntityDTO) result;
+        assertEquals("Member", entity.getName());
+        assertEquals(1, entity.getLineNumber());
+    }
+
+    @Test
+    @DisplayName("제약조건이 포함된 Attribute 파싱 테스트")
+    void parseAttributeTest() throws ParseException {
+        String input = "age INT PK NOT NULL DEFAULT 18";
+        ParsedDTO result = parser.parse(input, 5);
+
+        assertTrue(result instanceof ParsedAttributeDTO);
+        ParsedAttributeDTO attr = (ParsedAttributeDTO) result;
+
+        assertEquals("age", attr.getName());
+        assertEquals(5, attr.getLineNumber());
+        assertEquals(3, attr.getConstraints().size()); // PK, NOT NULL, DEFAULT
+    }
+
+    @Test
+    @DisplayName("복합 속성(Composite Attribute) 파싱 테스트")
+    void parseCompositeAttributeTest() throws ParseException {
+        String input = "Address.city VARCHAR";
+        ParsedDTO result = parser.parse(input, 10);
+
+        ParsedAttributeDTO attr = (ParsedAttributeDTO) result;
+        assertEquals("Address", attr.getName());
+        assertEquals("city", attr.getChildName());
+
+        input = "COMPOSITE hello";
+        result = parser.parse(input, 10000);
+        attr = (ParsedAttributeDTO) result;
+        assertEquals("hello", attr.getName());
+        assertNull(attr.getChildName());
+    }
+
+    @Test
+    @DisplayName("Relationship 파싱 테스트 (LHS -- RHS)")
+    void parseRelationshipTest() throws ParseException {
+        String input = "Relation Order [Member MANY TOTAL] -- [Product MANY PARTIAL]";
+        ParsedDTO result = parser.parse(input, 3);
+
+        assertTrue(result instanceof ParsedRelationshipDTO);
+        ParsedRelationshipDTO rel = (ParsedRelationshipDTO) result;
+
+        assertEquals("Order", rel.getName());
+        assertEquals(2, rel.getParticipantDTOS().size());
+        assertEquals(Cardinality.MANY, rel.getParticipantDTOS().get(0).getCardi());
+        assertEquals("Product", rel.getParticipantDTOS().get(1).getEntityName());
+    }
+
+    @Test
+    @DisplayName("잘못된 데이터 타입 입력 시 예외 발생")
+    void parseInvalidTypeTest() {
+        String input = "name INVALID_TYPE PK";
+        assertThrows(ParseException.class, () -> parser.parse(input, 1));
+    }
+
+}

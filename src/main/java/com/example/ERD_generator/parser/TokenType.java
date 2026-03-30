@@ -12,6 +12,7 @@ public enum TokenType {
     // Participation
     TOTAL, PARTIAL,
 
+    COMPOSITE,
     DOT,
     IDENTIFIER,
     NUMBER,

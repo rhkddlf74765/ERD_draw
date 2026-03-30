@@ -5,10 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class SimpleLexer implements Lexer {
 
-    private List<Token> tokens;
-    private int index = 0;
+public class SimpleLexer implements Lexer {
 
     private static final Map<String, TokenType> KEYWORDS = Map.ofEntries(
             // Entry Type
@@ -21,6 +19,7 @@ public class SimpleLexer implements Lexer {
             Map.entry("NULL", TokenType.NULL),
             Map.entry("DEFAULT", TokenType.DEFAULT),
             // Attr Type
+            Map.entry("COMPOSITE", TokenType.COMPOSITE),
             // INT, VARCHAR, BIGINT, FLOAT, DOUBLE, DATE, TIME, DATETIME, TIMEZONE, TIMESTAMP, BOOLEAN
             Map.entry("INT", TokenType.INT),
             Map.entry("VARCHAR", TokenType.VARCHAR),
@@ -47,7 +46,7 @@ public class SimpleLexer implements Lexer {
     public SimpleLexer()  {}
 
     @Override
-    public List<Token> tokenize(String input) throws ParseException {
+    public TokenStream tokenize(String input) throws ParseException {
         List<Token> tokens = new ArrayList<>();
         int i = 0;
         int length = input.length();
@@ -153,26 +152,7 @@ public class SimpleLexer implements Lexer {
         }
 
         tokens.add(new Token(TokenType.EOF, ""));
-        this.tokens = tokens;
-        return tokens;
-    }
 
-    @Override
-    public Token next() {
-        return tokens.get(index++);
-    }
-
-    @Override
-    public Token peek() {
-        return tokens.get(index);
-    }
-
-    @Override
-    public String toString(){
-        StringBuilder sb = new StringBuilder();
-        for (Token token : tokens){
-            sb.append(token.toString());
-        }
-        return sb.toString();
+        return new TokenStream(tokens);
     }
 }

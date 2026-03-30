@@ -29,9 +29,11 @@ public class ParsedAttributeDTO extends ParsedDTO {
     @Override
     public String toString() {
         return "ParsedAttributeDTO{" +
-                ", name='" + name + '\'' +
+                "name='" + name + '\'' +
                 ", attributeType=" + attributeType +
+                ", attributeKind=" + attributeKind +
                 ", constraints=" + constraints +
+                ", childName='" + childName + '\'' +
                 '}';
     }
 

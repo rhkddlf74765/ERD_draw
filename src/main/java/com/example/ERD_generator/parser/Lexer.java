@@ -4,7 +4,5 @@ import java.text.ParseException;
 import java.util.List;
 
 public interface Lexer {
-    List<Token> tokenize(String input) throws ParseException;
-    Token next();
-    Token peek();
+    TokenStream tokenize(String input) throws ParseException;
 }

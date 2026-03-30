@@ -9,10 +9,7 @@ import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.common.type.Participation;
-import com.example.ERD_generator.parser.Lexer;
-import com.example.ERD_generator.parser.Parser;
-import com.example.ERD_generator.parser.Token;
-import com.example.ERD_generator.parser.TokenType;
+import com.example.ERD_generator.parser.*;
 
 import java.text.ParseException;
 import java.util.ArrayList;
@@ -20,7 +17,7 @@ import java.util.List;
 
 public class SingleLineParser implements Parser {
 
-    // lexer는 빈으로 등록 X
+    
     private final Lexer lexer;
 
     public SingleLineParser( Lexer lexer) {
@@ -29,22 +26,22 @@ public class SingleLineParser implements Parser {
 
     @Override
     public ParsedDTO parse(String input, int lineNum) throws ParseException {
-        lexer.tokenize(input);
+        TokenStream stream = lexer.tokenize(input);
 
-        Token first = lexer.peek();
+        Token first = stream.peek();
 
         ParsedDTO result;
 
         if (first.getType() == TokenType.ENTITY) {
-            lexer.next();
-            result = parseEntity();
+            stream.next();
+            result = parseEntity(stream);
         }
         else if (first.getType() == TokenType.RELATION) {
-            lexer.next();
-            result = parseRelationship();
+            stream.next();
+            result = parseRelationship(stream);
         }
         else {
-            result = parseAttribute();
+            result = parseAttribute(stream);
         }
 
         result.setLineNumber(lineNum);
@@ -52,42 +49,49 @@ public class SingleLineParser implements Parser {
         return result;
     }
 
-    private ParsedEntityDTO parseEntity() throws ParseException {
-        String name = consume(TokenType.IDENTIFIER).getLexeme();
+    private ParsedEntityDTO parseEntity(TokenStream stream) throws ParseException {
+        String name = consume(stream, TokenType.IDENTIFIER).getLexeme();
 
-        consume(TokenType.EOF);
+        consume(stream, TokenType.EOF);
         return ParsedEntityDTO.builder()
                 .name(name)
                 .build();
     }
 
-    private ParsedAttributeDTO parseAttribute() throws ParseException {
+    private ParsedAttributeDTO parseAttribute(TokenStream stream) throws ParseException {
 
         // use builder pattern
         ParsedAttributeDTO.ParsedAttributeDTOBuilder<?, ?> result = ParsedAttributeDTO.builder();
 
+        // Composite Attribute 선언
+        if (match(stream, TokenType.COMPOSITE)) {
+            String name = consume(stream, TokenType.IDENTIFIER).getLexeme();
+
+            result.attributeKind(AttributeKind.COMPOSITE);
+            result.name(name);
+            return result.build();
+        }
+
         // Set Name
-        String attrName = consume(TokenType.IDENTIFIER).getLexeme();
+        String attrName = consume(stream, TokenType.IDENTIFIER).getLexeme();
         result.name(attrName);
+
+        // set Kind
+        AttributeKind kind = AttributeKind.SINGLEVALUED;
 
         /*
             composite attribute
             부모 이름 및 자식 이름을 DTO에 저장한 후 kind를 설정
          */
-        if (lexer.peek().getType() == TokenType.DOT) {
-            consume(TokenType.DOT);
-            String childName = consume(TokenType.IDENTIFIER).getLexeme();
+        if (match(stream, TokenType.DOT)) {
+            String childName = consume(stream, TokenType.IDENTIFIER).getLexeme();
             result.childName(childName);
-            result.attributeKind(AttributeKind.COMPOSITE);
+            kind = AttributeKind.COMPOSITE;
         }
 
-        Token t = lexer.next();
+        Token t = stream.next();
 
-        // set Kind
-        AttributeKind kind = AttributeKind.SINGLEVALUED;
-
-        if (lexer.peek().getType() == TokenType.ARRAY_BRACKET) {
-            consume(TokenType.ARRAY_BRACKET);
+        if (match(stream, TokenType.ARRAY_BRACKET)) {
             kind = AttributeKind.MULTIVALUED;
         }
 
@@ -103,32 +107,32 @@ public class SingleLineParser implements Parser {
 
         // set constraints
         List<ParsedConstraintDTO> constraints = new ArrayList<>();
-        while (lexer.peek().getType() != TokenType.EOF){
-            constraints.add(parseConstraint(type));
+        while (stream.peek().getType() != TokenType.EOF){
+            constraints.add(parseConstraint(stream, type));
         }
 
         result.constraints(constraints);
 
         // end
-        consume(TokenType.EOF);
+        consume(stream, TokenType.EOF);
 
         return result.build();
     }
 
-    private ParsedConstraintDTO parseConstraint(AttributeType attrType) throws ParseException {
-        TokenType type = lexer.peek().getType();
+    private ParsedConstraintDTO parseConstraint(TokenStream stream, AttributeType attrType) throws ParseException {
+        TokenType type = stream.peek().getType();
         switch(type){
-            case PK -> {consume(TokenType.PK); return new ParsedFlagConstraintDTO(ConstraintType.PRIMARY_KEY);}
-            case UNIQUE -> { consume(TokenType.UNIQUE); return new ParsedFlagConstraintDTO(ConstraintType.UNIQUE_KEY); }
+            case PK -> {consume(stream, TokenType.PK); return new ParsedFlagConstraintDTO(ConstraintType.PRIMARY_KEY);}
+            case UNIQUE -> { consume(stream, TokenType.UNIQUE); return new ParsedFlagConstraintDTO(ConstraintType.UNIQUE_KEY); }
             case NOT -> {
-                consume(TokenType.NOT);
-                consume(TokenType.NULL);
+                consume(stream, TokenType.NOT);
+                consume(stream, TokenType.NULL);
                 return new ParsedFlagConstraintDTO(ConstraintType.NOT_NULL);
             }
             case DEFAULT -> {
-                consume(TokenType.DEFAULT);
+                consume(stream, TokenType.DEFAULT);
 
-                Token valueToken = lexer.next();
+                Token valueToken = stream.next();
 
                 validateDefaultValue(attrType, valueToken);
 
@@ -175,50 +179,50 @@ public class SingleLineParser implements Parser {
         }
     }
 
-    private ParsedRelationshipDTO parseRelationship() throws ParseException {
+    private ParsedRelationshipDTO parseRelationship(TokenStream stream) throws ParseException {
         // Set Name
-        String name = consume(TokenType.IDENTIFIER).getLexeme();
+        String name = consume(stream, TokenType.IDENTIFIER).getLexeme();
 
         // Parsing LHS
         List<ParsedParticipantDTO> participants = new ArrayList<>();
         do {
-            participants.add(parseParticipant());
+            participants.add(parseParticipant(stream));
         }   // For N_Ary
-        while (match(TokenType.PLUS));
+        while (match(stream, TokenType.PLUS));
 
-        consume(TokenType.CONNECTION);
+        consume(stream, TokenType.CONNECTION);
 
         // Parsing RHS
-        participants.add(parseParticipant());
+        participants.add(parseParticipant(stream));
 
-        consume(TokenType.EOF);
+        consume(stream, TokenType.EOF);
 
         return new ParsedRelationshipDTO(name, participants);
     }
 
-    private ParsedParticipantDTO parseParticipant() throws ParseException {
+    private ParsedParticipantDTO parseParticipant(TokenStream stream) throws ParseException {
         // [<entity name> <cardinality> <participation>]
 
-        consume(TokenType.LBRACKET);
+        consume(stream, TokenType.LBRACKET);
         // Set Name
-        String entityName = consume(TokenType.IDENTIFIER).getLexeme();
+        String entityName = consume(stream, TokenType.IDENTIFIER).getLexeme();
 
         // Set entity
         Cardinality cardinality;
         Participation participation;
 
-        switch(lexer.peek().getType()){
-            case TokenType.ONE -> {consume(TokenType.ONE); cardinality = Cardinality.ONE;}
-            case TokenType.MANY -> {consume(TokenType.MANY); cardinality = Cardinality.MANY;}
-            default -> throw new ParseException("알 수 없는 Cardinaltiy : "+lexer.peek().getLexeme(), 0);
+        switch(stream.peek().getType()){
+            case TokenType.ONE -> {consume(stream, TokenType.ONE); cardinality = Cardinality.ONE;}
+            case TokenType.MANY -> {consume(stream, TokenType.MANY); cardinality = Cardinality.MANY;}
+            default -> throw new ParseException("알 수 없는 Cardinaltiy : "+stream.peek().getLexeme(), 0);
         }
 
-        switch (lexer.peek().getType()){
-            case TokenType.TOTAL -> {consume(TokenType.TOTAL); participation = Participation.TOTAL;}
-            case TokenType.PARTIAL -> {consume(TokenType.PARTIAL); participation = Participation.PARTIAL;}
-            default -> throw new ParseException("알 수 없는 Participation : "+lexer.peek().getLexeme(), 0);
+        switch (stream.peek().getType()){
+            case TokenType.TOTAL -> {consume(stream, TokenType.TOTAL); participation = Participation.TOTAL;}
+            case TokenType.PARTIAL -> {consume(stream, TokenType.PARTIAL); participation = Participation.PARTIAL;}
+            default -> throw new ParseException("알 수 없는 Participation : "+stream.peek().getLexeme(), 0);
         }
-        consume(TokenType.RBRACKET);
+        consume(stream, TokenType.RBRACKET);
 
         return ParsedParticipantDTO.builder()
                 .entityName(entityName)
@@ -228,17 +232,17 @@ public class SingleLineParser implements Parser {
 
     }
 
-    private Token consume(TokenType type) throws ParseException {
-        Token token = lexer.next();
+    private Token consume(TokenStream stream, TokenType type) throws ParseException {
+        Token token = stream.next();
         if (token.getType() != type) {
             throw new ParseException("Invalid token type "+type, 0);
         }
         return token;
     }
 
-    private boolean match(TokenType type) {
-        if (lexer.peek().getType() == type) {
-            lexer.next();
+    private boolean match(TokenStream stream, TokenType type) {
+        if (stream.peek().getType() == type) {
+            stream.next();
             return true;
         }
         return false;
