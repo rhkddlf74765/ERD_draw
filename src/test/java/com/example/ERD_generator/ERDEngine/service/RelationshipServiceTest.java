@@ -10,6 +10,7 @@ import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
-//@Transactional
+@Transactional
 public class RelationshipServiceTest {
 
     @Autowired

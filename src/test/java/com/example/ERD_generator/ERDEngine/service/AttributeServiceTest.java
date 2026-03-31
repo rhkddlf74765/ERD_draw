@@ -9,6 +9,7 @@ import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
+@Transactional
 public class AttributeServiceTest {
 
     @Autowired
