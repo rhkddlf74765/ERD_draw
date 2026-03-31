@@ -57,6 +57,8 @@ public class LineMappingDAO {
     // 중간 삽입을 위한 번호 밀어내기 (+1)
     public void incrementLineNumbers(Long userId, int startLineNumber) {
 
+        jdbcTemplate.execute("SET CONSTRAINTS uk_user_line DEFERRED");
+
         String sql = "UPDATE query_line_mapping SET line_number = line_number + 1 " +
                 "WHERE user_id = ? AND line_number >= ? ";
 
@@ -91,7 +93,10 @@ public class LineMappingDAO {
     // 매핑 추가
     public void insert(Long userId, int lineNumber, Long elementId, EntryType entryType) {
         String sql = "INSERT INTO query_line_mapping (user_id, line_number, element_id, element_type) VALUES (?, ?, ?, ?)";
-        jdbcTemplate.update(sql, userId, lineNumber, elementId, entryType.name());
+        int result = jdbcTemplate.update(sql, userId, lineNumber, elementId, entryType.name());
+        if (result != 1) {
+            throw new RuntimeException("Insert failed");
+        }
     }
 
     // 3. 마지막에 자동 추가하는 insert (기존 insert 활용)

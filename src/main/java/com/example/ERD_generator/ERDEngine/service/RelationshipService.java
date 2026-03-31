@@ -2,7 +2,7 @@ package com.example.ERD_generator.ERDEngine.service;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
-import com.example.ERD_generator.ERDEngine.Repository.RelationshipRepository;
+import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -29,6 +29,10 @@ public class RelationshipService {
 
         // get UserId
         Long userId = SecurityUtil.getCurrentUserId();
+
+        if (relationshipRepository.findbyNameAndUserId(relname, userId) != null) {
+            throw new IllegalArgumentException("relationship name duplicated");
+        }
 
         // 부모 객체 생성
         RelationshipType relationship = new RelationshipType(relname, userId);

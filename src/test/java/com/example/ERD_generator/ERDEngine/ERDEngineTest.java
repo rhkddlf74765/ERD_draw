@@ -6,7 +6,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
-import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
+import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.applicationLayer.QueryLineResolver;
@@ -19,26 +19,29 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import org.mockito.MockedStatic;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
+@Transactional
 public class ERDEngineTest {
 
     @Autowired private ErdEngine erdEngine;
     @Autowired private SchemaElementRepository schemaElementRepository;
     @Autowired
     private QueryLineResolver queryLineResolver;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private MockedStatic<SecurityUtil> mockedSecurity;
     private final Long TEST_USER_ID = 1000L;
@@ -47,6 +50,20 @@ public class ERDEngineTest {
     void setUp() {
         mockedSecurity = mockStatic(SecurityUtil.class);
         mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+
+        jdbcTemplate.execute("SET search_path TO test_schema");
+        // 테스트용 테이블 초기화
+        jdbcTemplate.execute("DROP TABLE IF EXISTS query_line_mapping");
+        jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +
+                "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, " +
+                "user_id BIGINT NOT NULL, " +
+                "line_number INT NOT NULL, " +
+                "element_id BIGINT NOT NULL, " +
+                "element_type VARCHAR(255) NOT NULL, " +
+                // INITIALLY DEFERRED: 기본적으로 커밋 시점에 검사하도록 설정
+                "CONSTRAINT uk_user_line UNIQUE (user_id, line_number) " +
+                "DEFERRABLE INITIALLY DEFERRED" +
+                ")");
     }
 
     @AfterEach
@@ -74,6 +91,168 @@ public class ERDEngineTest {
         assertThat(result.getName()).isEqualTo("User");
         // QueryLineResolver에 매핑 정보가 저장되었는지 확인
         assertThat(queryLineResolver.resolve(1)).isEqualTo(result.getId());
+    }
+
+    @Test
+    @DisplayName("EntityType 이름 중복 테스트")
+    void entityNameDuplicateTest() {
+        ParsedEntityDTO e1Dto = ParsedEntityDTO.builder()
+                .name("e1")
+                .lineNumber(1)
+                .entryType(EntryType.ENTITY)
+                .build();
+        ParsedEntityDTO e2Dto = ParsedEntityDTO.builder()
+                .name("e2")
+                .lineNumber(2)
+                .entryType(EntryType.ENTITY)
+                .build();
+        ParsedEntityDTO e3Dto = ParsedEntityDTO.builder()
+                .name("e2")
+                .lineNumber(3)
+                .entryType(EntryType.ENTITY)
+                .build();
+
+        SchemaElement e1 = erdEngine.add(e1Dto);
+        SchemaElement e2 = erdEngine.add(e2Dto);
+
+        assertThrows(IllegalArgumentException.class, () -> erdEngine.add(e3Dto));
+
+
+        ParsedEntityDTO e4Dto = ParsedEntityDTO.builder()
+                .name("e1")
+                .lineNumber(3)
+                .entryType(EntryType.ENTITY)
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> erdEngine.update(e4Dto,2));
+    }
+
+    @Test
+    @DisplayName("Attribute 이름 중복 테스트")
+    void AttributeNameDuplicateTest() {
+        // 1. 속성이 추가될 부모 엔티티 먼저 생성 (Line 1)
+        ParsedEntityDTO parentDto1 = ParsedEntityDTO.builder()
+                .name("parent1")
+                .lineNumber(1)
+                .entryType(EntryType.ENTITY)
+                .build();
+        SchemaElement parent1 = erdEngine.add(parentDto1);
+
+        // 2. 첫 번째 속성 추가 (정상)
+        ParsedAttributeDTO attrDto1 = ParsedAttributeDTO.builder()
+                .name("email")
+                .attributeType(AttributeType.VARCHAR)
+                .attributeKind(AttributeKind.SINGLEVALUED)
+                .entryType(EntryType.ATTRIBUTE)
+                .constraints(Collections.emptyList())
+                .lineNumber(2).build();
+
+        ParsedAttributeDTO attrDto2 = ParsedAttributeDTO.builder()
+                .name("email")
+                .attributeType(AttributeType.VARCHAR)
+                .attributeKind(AttributeKind.SINGLEVALUED)
+                .entryType(EntryType.ATTRIBUTE)
+                .constraints(Collections.emptyList())
+                .lineNumber(3).build();
+
+
+        erdEngine.add(attrDto1);
+        assertThrows(IllegalArgumentException.class, () -> erdEngine.add(attrDto2));
+
+        // 3. 동일한 부모 내에 동일한 이름의 속성 추가 시도 (예외 발생 예상)
+        ParsedAttributeDTO attrDto3 = ParsedAttributeDTO.builder()
+                .name("a3")
+                .attributeType(AttributeType.VARCHAR)
+                .attributeKind(AttributeKind.SINGLEVALUED)
+                .entryType(EntryType.ATTRIBUTE)
+                .constraints(Collections.emptyList())
+                .lineNumber(4).build();
+
+        SchemaElement a3 = erdEngine.add(attrDto3);
+
+        assertEquals(parent1, erdEngine.getParentForAttribute(a3.getId()));
+
+        ParsedEntityDTO parentDto2 = ParsedEntityDTO.builder()
+                .name("parent2")
+                .lineNumber(4)
+                .entryType(EntryType.ENTITY)
+                .build();
+
+        SchemaElement parent2 = erdEngine.add(parentDto2);
+
+
+        // 4. 기존 속성(Line 3에 새로 추가하려는 속성)의 이름을
+        // 이미 존재하는 다른 속성의 이름("age")으로 업데이트 시도 (예외 발생 예상)
+        ParsedAttributeDTO attrDto4 = ParsedAttributeDTO.builder()
+                .name("a4")
+                .attributeType(AttributeType.VARCHAR)
+                .attributeKind(AttributeKind.SINGLEVALUED)
+                .entryType(EntryType.ATTRIBUTE)
+                .constraints(Collections.emptyList())
+                .lineNumber(5).build();
+
+        ParsedAttributeDTO attrDto5 = ParsedAttributeDTO.builder()
+                .name("a5")
+                .attributeType(AttributeType.VARCHAR)
+                .attributeKind(AttributeKind.SINGLEVALUED)
+                .entryType(EntryType.ATTRIBUTE)
+                .constraints(Collections.emptyList())
+                .lineNumber(6).build();
+
+        SchemaElement a4 = erdEngine.add(attrDto4);
+        SchemaElement a5 = erdEngine.add(attrDto5);
+
+        assertEquals(parent2, erdEngine.getParentForAttribute(a4.getId()));
+        assertEquals(parent2, erdEngine.getParentForAttribute(a5.getId()));
+    }
+
+    @Test
+    @DisplayName("Relationship 이름 중복 테스트")
+    void relationshipNameDuplicateTest() {
+        // 1. 준비: 관계에 참여할 엔티티들이 먼저 존재해야 함 (Line 1, 2)
+        erdEngine.add(ParsedEntityDTO.builder().name("Member").lineNumber(1).entryType(EntryType.ENTITY).build());
+        erdEngine.add(ParsedEntityDTO.builder().name("Team").lineNumber(2).entryType(EntryType.ENTITY).build());
+
+        // 2. 첫 번째 관계 추가 (정상)
+        ParsedParticipantDTO p1 = new ParsedParticipantDTO("Member", Cardinality.MANY, Participation.TOTAL);
+        ParsedParticipantDTO p2 = new ParsedParticipantDTO("Team", Cardinality.ONE, Participation.PARTIAL);
+
+        ParsedRelationshipDTO relDto1 = ParsedRelationshipDTO.builder()
+                .name("BelongsTo") // 관계 이름: BelongsTo
+                .lineNumber(3)
+                .entryType(EntryType.RELATIONSHIP)
+                .participantDTOS(List.of(p1, p2))
+                .build();
+        erdEngine.add(relDto1);
+
+        // 3. 동일한 이름("BelongsTo")으로 새로운 관계 추가 시도 (예외 발생 예상)
+        ParsedRelationshipDTO relDto2 = ParsedRelationshipDTO.builder()
+                .name("BelongsTo") // 중복 이름
+                .lineNumber(4)
+                .entryType(EntryType.RELATIONSHIP)
+                .participantDTOS(List.of(p1, p2))
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> erdEngine.add(relDto2));
+
+        // 4. 다른 이름으로 추가 후, 기존의 중복된 이름으로 업데이트 시도 (예외 발생 예상)
+        ParsedRelationshipDTO relDto3 = ParsedRelationshipDTO.builder()
+                .name("WorksIn") // 새로운 이름
+                .lineNumber(4)
+                .entryType(EntryType.RELATIONSHIP)
+                .participantDTOS(List.of(p1, p2))
+                .build();
+        erdEngine.add(relDto3);
+
+        ParsedRelationshipDTO updateDto = ParsedRelationshipDTO.builder()
+                .name("BelongsTo") // 이미 Line 3에서 사용 중인 이름
+                .lineNumber(4)
+                .entryType(EntryType.RELATIONSHIP)
+                .participantDTOS(List.of(p1, p2))
+                .build();
+
+        // Line 4의 "WorksIn"을 "BelongsTo"로 변경하려 할 때 예외 발생 확인
+        assertThrows(IllegalArgumentException.class, () -> erdEngine.update(updateDto, 4));
     }
 
     @Test
@@ -108,7 +287,7 @@ public class ERDEngineTest {
         assertThat(result).isInstanceOf(RelationshipType.class);
         RelationshipType rel = (RelationshipType) result;
         assertThat(rel.getMappingType()).isEqualTo(RelationMappingType.ONE_TO_MANY);
-        assertThat(queryLineResolver.resolve(3)).isEqualTo(rel.getId());
+        assertThat(queryLineResolver.resolve(2)).isEqualTo(rel.getId());
     }
 
     @Test

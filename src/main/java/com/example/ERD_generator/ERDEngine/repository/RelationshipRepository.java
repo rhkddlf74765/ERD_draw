@@ -1,4 +1,4 @@
-package com.example.ERD_generator.ERDEngine.Repository;
+package com.example.ERD_generator.ERDEngine.repository;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -53,4 +53,7 @@ public interface RelationshipRepository extends JpaRepository<RelationshipType, 
      */
     @Query("SELECT r FROM RelationshipType r JOIN r.participants p WHERE p.entity.id = :entityId")
     List<RelationshipType> findAllByEntityId(@Param("entityId") Long entityId);
+
+    @Query("SELECT r FROM RelationshipType r WHERE r.userId = :userId AND r.name = :relName")
+    RelationshipType findbyNameAndUserId(@Param("relName") String relName, @Param("userId") Long userId);
 }

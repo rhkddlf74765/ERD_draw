@@ -1,7 +1,7 @@
 package com.example.ERD_generator.ERDEngine;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
-import com.example.ERD_generator.ERDEngine.Repository.EntityTypeRepository;
+import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;

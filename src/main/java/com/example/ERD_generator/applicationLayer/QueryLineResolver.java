@@ -21,22 +21,19 @@ public class QueryLineResolver {
         Long userId = SecurityUtil.getCurrentUserId();
 
         return lineMappingDAO.resolve(userId, lineNumber)
-                .orElseThrow(() -> new IllegalArgumentException("해당 라인에 매핑된 데이터가 없음"));
+                .orElseThrow(() -> new IllegalArgumentException("라인 번호에 대응되는 객체가 존재하지 않음"));
     }
 
-    /*
-        사용자가 입력한 내용을 바탕으로 마지막 줄에 새로운 매핑을 자동으로 추가
-     */
     @Transactional
-    public int save(Long elementId, int lineNum, EntryType entryType){
+    public void insert(Long elementId, int lineNum, EntryType entryType){
         Long userId = SecurityUtil.getCurrentUserId();
 
-        // 현재 유저의 마지막 라인 번호를 조회하여 +1 위치에 저장
-        int lastLine = lineMappingDAO.getLastLineNumber(userId);
-        int nextLine = lastLine + 1;
-
-        lineMappingDAO.insert(userId, nextLine, elementId, entryType);
-        return nextLine;
+        if (lineMappingDAO.resolve(userId, lineNum).orElse(null) == null) {
+            lineMappingDAO.insert(userId, lineNum, elementId, entryType);
+        }
+        else {
+            insertAt(lineNum, elementId, entryType);
+        }
     }
 
     public Long getParentIdByCurrentAttributeLine(int attributeLine) {
@@ -55,7 +52,7 @@ public class QueryLineResolver {
         기존 데이터들을 한 칸씩 뒤로 밀어냄
      */
     @Transactional
-    public void insertAt(int lineNumber, Long elementId, EntryType entryType){
+    protected void insertAt(int lineNumber, Long elementId, EntryType entryType){
 
         Long userId = SecurityUtil.getCurrentUserId();
 

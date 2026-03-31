@@ -5,7 +5,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingTy
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.Repository.RelationshipRepository;
+import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;

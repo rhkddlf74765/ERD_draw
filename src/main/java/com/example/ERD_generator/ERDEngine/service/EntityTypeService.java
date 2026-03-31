@@ -2,7 +2,7 @@ package com.example.ERD_generator.ERDEngine.service;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
-import com.example.ERD_generator.ERDEngine.Repository.EntityTypeRepository;
+import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import jakarta.transaction.Transactional;
@@ -29,6 +29,8 @@ public class EntityTypeService {
 
         // get UserId
         Long userId = SecurityUtil.getCurrentUserId();
+
+        isDuplicateName(name);
 
         EntityType entityType = new EntityType(name, userId);
 
@@ -74,9 +76,17 @@ public class EntityTypeService {
     @Transactional
     public void updateEntityTypeName(Long id, String newName){
 
+        isDuplicateName(newName);
+
         EntityType entityType = getEntityType(id);
 
         entityType.setName(newName);
+    }
+
+    private void isDuplicateName(String newName) {
+        if (entityTypeRepository.findByNameAndUserId(newName, SecurityUtil.getCurrentUserId()).isPresent()) {
+            throw new IllegalArgumentException("EntityType with name " + newName + " already exists");
+        }
     }
 
     /**

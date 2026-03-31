@@ -1,6 +1,5 @@
-package com.example.ERD_generator.ERDEngine.Repository;
+package com.example.ERD_generator.ERDEngine.repository;
 
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

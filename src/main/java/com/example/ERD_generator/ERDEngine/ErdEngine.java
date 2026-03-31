@@ -4,7 +4,7 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
-import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
+import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.ERDEngine.service.AttributeService;
 import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
 import com.example.ERD_generator.ERDEngine.service.RelationshipService;
@@ -54,9 +54,7 @@ public class ErdEngine {
             default -> throw new IllegalArgumentException("Invalid EntryType: "+dto.getEntryType());
         }
 
-        System.out.println("DEBUG: elementId : "+element.getId());
-
-        resolver.save(element.getId(), entryType);
+        resolver.insert(element.getId(), dto.getLineNumber(), entryType);
 
         return element;
     }
@@ -72,6 +70,7 @@ public class ErdEngine {
 
         // get Entry by line number
         Long existingId = resolver.resolve(lineNum);
+
         SchemaElement existing = getEntry(existingId);
 
         // type checking

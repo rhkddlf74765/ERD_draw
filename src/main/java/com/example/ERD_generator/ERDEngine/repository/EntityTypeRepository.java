@@ -1,4 +1,4 @@
-package com.example.ERD_generator.ERDEngine.Repository;
+package com.example.ERD_generator.ERDEngine.repository;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import org.springframework.data.jpa.repository.JpaRepository;

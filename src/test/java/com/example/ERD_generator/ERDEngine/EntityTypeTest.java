@@ -5,7 +5,7 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
-import com.example.ERD_generator.ERDEngine.Repository.EntityTypeRepository;
+import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.security.SecurityUtil;
