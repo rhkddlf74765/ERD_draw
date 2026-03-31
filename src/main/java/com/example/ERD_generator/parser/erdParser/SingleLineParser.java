@@ -197,7 +197,10 @@ public class SingleLineParser implements Parser {
 
         consume(stream, TokenType.EOF);
 
-        return new ParsedRelationshipDTO(name, participants);
+        return ParsedRelationshipDTO.builder()
+                                    .name(name)
+                                    .participantDTOS(participants)
+                                    .build();
     }
 
     private ParsedParticipantDTO parseParticipant(TokenStream stream) throws ParseException {

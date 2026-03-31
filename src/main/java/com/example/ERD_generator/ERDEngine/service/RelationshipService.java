@@ -1,6 +1,5 @@
-package com.example.ERD_generator.ERDEngine.Service;
+package com.example.ERD_generator.ERDEngine.service;
 
-import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Repository.RelationshipRepository;
@@ -71,13 +70,9 @@ public class RelationshipService {
      */
     @Transactional
     public void deleteRelationshipByEntity(Long entityId){
-        List<Long> relatedIds = relationshipRepository.findRelationIdsByEntityId(entityId);
-        if (!relatedIds.isEmpty()) {
-            relationshipRepository.deleteAllByIdInBatch(relatedIds);
+        List<RelationshipType> relations = relationshipRepository.findAllByEntityId(entityId);
+        if (!relations.isEmpty()) {
+            relationshipRepository.deleteAll(relations);
         }
-    }
-
-    public void addAttributeToRelationship(RelationshipType rel, Attribute attr) {
-
     }
 }

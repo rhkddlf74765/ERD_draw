@@ -37,16 +37,16 @@ public interface AttributeRepository extends JpaRepository<Attribute, Long> {
      */
     @Query(value =
             "WITH RECURSIVE search_root AS (" +
-                    "    SELECT id, parent_attribute_id, owner_id " +
+                    "    SELECT id, parent_attribute_id, owner_id, 1 as depth " +
                     "    FROM attribute_element " +
                     "    WHERE id = :attrId " +
                     "    UNION ALL " +
-                    "    SELECT a.id, a.parent_attribute_id, a.owner_id " +
+                    "    SELECT a.id, a.parent_attribute_id, a.owner_id, sr.depth + 1 " +
                     "    FROM attribute_element a " +
                     "    INNER JOIN search_root sr ON a.id = sr.parent_attribute_id " +
                     "    WHERE sr.owner_id IS NULL" +
                     ") " +
-                    "SELECT owner_id FROM search_root WHERE owner_id IS NOT NULL LIMIT 1",
+                    "SELECT owner_id FROM search_root WHERE owner_id IS NOT NULL ORDER BY depth DESC LIMIT 1",
             nativeQuery = true)
     Optional<Long> findRootOwnerId(@Param("attrId") Long attrId);
 

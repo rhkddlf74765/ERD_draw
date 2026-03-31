@@ -28,7 +28,7 @@ public class QueryLineResolver {
         사용자가 입력한 내용을 바탕으로 마지막 줄에 새로운 매핑을 자동으로 추가
      */
     @Transactional
-    public int autoSave(Long elementId, EntryType entryType){
+    public int save(Long elementId, int lineNum, EntryType entryType){
         Long userId = SecurityUtil.getCurrentUserId();
 
         // 현재 유저의 마지막 라인 번호를 조회하여 +1 위치에 저장

@@ -14,16 +14,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 
-import java.util.Optional;
-
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @Transactional
@@ -88,19 +83,19 @@ public class QueryLineResolverTest {
 
     @Test
     @DisplayName("새로운 매핑 자동 저장(autoSave) 테스트")
-    void autoSaveTest() {
+    void saveTest() {
         // static 메서드 모킹 (SecurityUtil)
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
             mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
 
             // when: 첫 번째 저장
-            int firstLine = queryLineResolver.autoSave(10L, EntryType.ENTITY);
+            int firstLine = queryLineResolver.save(10L, EntryType.ENTITY);
             // then
             assertEquals(1, firstLine);
             assertEquals(10L, queryLineResolver.resolve(1));
 
             // when: 두 번째 저장 (자동으로 다음 라인인 2번에 저장되어야 함)
-            int secondLine = queryLineResolver.autoSave(20L, EntryType.ENTITY);
+            int secondLine = queryLineResolver.save(20L, EntryType.ENTITY);
             // then
             assertEquals(2, secondLine);
             assertEquals(20L, queryLineResolver.resolve(2));
@@ -114,8 +109,8 @@ public class QueryLineResolverTest {
             mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
 
             // given: 1번(ID:10), 2번(ID:20) 존재
-            queryLineResolver.autoSave(10L, EntryType.ENTITY);
-            queryLineResolver.autoSave(20L, EntryType.ENTITY);
+            queryLineResolver.save(10L, EntryType.ENTITY);
+            queryLineResolver.save(20L, EntryType.ENTITY);
 
             // when: 1번 자리에 새로운 ID:30 삽입
             queryLineResolver.insertAt(1, 30L, EntryType.ENTITY);
@@ -134,9 +129,9 @@ public class QueryLineResolverTest {
             mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
 
             // given: 1번(10), 2번(20), 3번(30) 존재
-            queryLineResolver.autoSave(10L, EntryType.ENTITY);
-            queryLineResolver.autoSave(20L, EntryType.ENTITY);
-            queryLineResolver.autoSave(30L, EntryType.ENTITY);
+            queryLineResolver.save(10L, EntryType.ENTITY);
+            queryLineResolver.save(20L, EntryType.ENTITY);
+            queryLineResolver.save(30L, EntryType.ENTITY);
 
             // when: 2번 삭제
             queryLineResolver.delete(2);

@@ -1,4 +1,4 @@
-package com.example.ERD_generator.ERDEngine.Service;
+package com.example.ERD_generator.ERDEngine.service;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.*;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
@@ -119,6 +119,7 @@ public class AttributeService {
      * @param attr 추가하고자 하는 {@link Attribute} 객체
      * @throws IllegalArgumentException 중복된 이름의 속성이 이미 존재하면 발생
      */
+    @Transactional
     public void injectAttributeToParent(SchemaElement parent, Attribute attr) {
         if (parent instanceof EntityType entity){
             entity.addAttribute(attr);
@@ -208,6 +209,10 @@ public class AttributeService {
         // dtype에 따른 다형성 객체 생성을 JPA가 처리함
         return schemaElementRepository.findByIdAndUserId(parentId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("부모 객체가 존재하지 않습니다. ID: " + parentId));
+    }
+
+    public Attribute save(Attribute attr) {
+        return attributeRepository.save(attr);
     }
 
 //    @Transactional

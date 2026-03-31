@@ -33,14 +33,6 @@ public interface RelationshipRepository extends JpaRepository<RelationshipType, 
      */
     List<RelationshipType> findAllByUserId(Long userId);
 
-    /**
-     * 특정 엔티티가 참여자로 있는 모든 관계의 ID를 조회 (연쇄 삭제용)
-     * 한 엔티티는 여러 관계에 참여자로 존재할 수 있으므로 리스트로 반환한다.
-     * @param entityId 엔티티 ID
-     * @return 저장된 {@link RelationshipType}의 {@code id}를 {@link List}형태로 반환
-     */
-    @Query("SELECT r.id FROM RelationshipType r JOIN r.participants p WHERE p.entity.id = :entityId")
-    List<Long> findRelationIdsByEntityId(@Param("entityId") Long entityId);
 
     /**
      * 특정 EntityType을 가리키는 RelationshipParticipant를 삭제한다.
@@ -52,4 +44,13 @@ public interface RelationshipRepository extends JpaRepository<RelationshipType, 
     @Modifying
     @Query("DELETE FROM RelationshipParticipant p WHERE p.entity.id = :entityId")
     void deleteParticipantByEntityId(@Param("entityId") long entityId);
+
+    /**
+     * 특정 엔티티가 참여자로 있는 모든 관계 조회 (연쇄 삭제용)
+     * 한 엔티티는 여러 관계에 참여자로 존재할 수 있으므로 리스트로 반환한다.
+     * @param entityId 엔티티 ID
+     * @return 저장된 {@link RelationshipType}를 {@link List}형태로 반환
+     */
+    @Query("SELECT r FROM RelationshipType r JOIN r.participants p WHERE p.entity.id = :entityId")
+    List<RelationshipType> findAllByEntityId(@Param("entityId") Long entityId);
 }

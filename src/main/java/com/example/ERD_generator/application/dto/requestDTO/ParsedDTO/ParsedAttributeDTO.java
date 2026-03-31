@@ -6,6 +6,7 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedCons
 import com.example.ERD_generator.common.type.AttributeType;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.util.List;

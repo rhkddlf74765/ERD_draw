@@ -1,4 +1,4 @@
-package com.example.ERD_generator.ERDEngine.Service;
+package com.example.ERD_generator.ERDEngine.service;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;

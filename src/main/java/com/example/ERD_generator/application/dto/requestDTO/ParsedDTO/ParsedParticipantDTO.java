@@ -4,10 +4,12 @@ import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 @Getter
 @Builder
+@RequiredArgsConstructor
 public class ParsedParticipantDTO{
 
     private final String entityName;

@@ -5,9 +5,9 @@ import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
 import com.example.ERD_generator.ERDEngine.Repository.SchemaElementRepository;
-import com.example.ERD_generator.ERDEngine.Service.AttributeService;
-import com.example.ERD_generator.ERDEngine.Service.EntityTypeService;
-import com.example.ERD_generator.ERDEngine.Service.RelationshipService;
+import com.example.ERD_generator.ERDEngine.service.AttributeService;
+import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
+import com.example.ERD_generator.ERDEngine.service.RelationshipService;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.applicationLayer.QueryLineResolver;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
@@ -54,7 +54,9 @@ public class ErdEngine {
             default -> throw new IllegalArgumentException("Invalid EntryType: "+dto.getEntryType());
         }
 
-        resolver.autoSave(element.getId(), entryType);
+        System.out.println("DEBUG: elementId : "+element.getId());
+
+        resolver.save(element.getId(), entryType);
 
         return element;
     }
@@ -239,7 +241,7 @@ public class ErdEngine {
         attributeService.injectAttributeToParent(parent, newAttr);
 
         // return new attribute object
-        return newAttr;
+        return attributeService.save(newAttr);
     }
 
     /**

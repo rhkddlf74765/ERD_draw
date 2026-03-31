@@ -13,11 +13,6 @@ public class ParsedRelationshipDTO extends ParsedDTO {
     private final String name;
     private final List<ParsedParticipantDTO> participantDTOS;
 
-    public ParsedRelationshipDTO(String name, List<ParsedParticipantDTO> participantDTOS) {
-        this.name = name;
-        this.participantDTOS = participantDTOS;
-    }
-
     @Override
     public String toString() {
         return "ParsedRelationshipDTO{" +

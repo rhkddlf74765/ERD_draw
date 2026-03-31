@@ -2,7 +2,7 @@ package com.example.ERD_generator.ERDEngine;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Repository.EntityTypeRepository;
-import com.example.ERD_generator.ERDEngine.Service.EntityTypeService;
+import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
@@ -12,9 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.data.jdbc.DataJdbcTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
