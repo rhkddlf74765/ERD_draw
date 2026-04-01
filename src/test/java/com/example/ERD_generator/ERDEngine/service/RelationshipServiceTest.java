@@ -84,9 +84,9 @@ public class RelationshipServiceTest extends AbstractintegrationTest {
     @DisplayName("N-ary 관계(3개 이상 엔티티) 생성 및 역할 검증 테스트")
     void createNAryRelationshipTest() {
         // 1. 3개의 엔티티 준비
-        EntityType e1 = entityTypeService.createEntityType("User");
-        EntityType e2 = entityTypeService.createEntityType("Product");
-        EntityType e3 = entityTypeService.createEntityType("Store");
+        EntityType e1 = entityTypeService.createEntityType("e1");
+        EntityType e2 = entityTypeService.createEntityType("e2");
+        EntityType e3 = entityTypeService.createEntityType("e3");
 
         // 2. 3명의 참여자 생성 (N-ary)
         RelationshipParticipant p1 = new RelationshipParticipant(Cardinality.MANY, e1, Participation.PARTIAL);
@@ -115,7 +115,7 @@ public class RelationshipServiceTest extends AbstractintegrationTest {
     @DisplayName("N-ary 관계에서 참여자가 2명 미만일 때 예외 발생 테스트")
     void nAryValidationFailTest() {
         RelationshipType invalidRel = new RelationshipType("Invalid", TEST_USER_ID);
-        EntityType e1 = entityTypeService.createEntityType("User");
+        EntityType e1 = entityTypeService.createEntityType("factory");
 
         RelationshipParticipant p1 = new RelationshipParticipant(Cardinality.ONE, e1, Participation.TOTAL);
 
