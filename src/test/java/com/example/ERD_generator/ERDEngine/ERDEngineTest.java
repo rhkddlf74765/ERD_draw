@@ -1,5 +1,6 @@
 package com.example.ERD_generator.ERDEngine;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
 @Transactional
-public class ERDEngineTest {
+public class ERDEngineTest extends AbstractintegrationTest {
 
     @Autowired private ErdEngine erdEngine;
     @Autowired private SchemaElementRepository schemaElementRepository;
@@ -51,7 +52,7 @@ public class ERDEngineTest {
         mockedSecurity = mockStatic(SecurityUtil.class);
         mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
 
-        jdbcTemplate.execute("SET search_path TO test_schema");
+//        jdbcTemplate.execute("SET search_path TO test_schema");
         // 테스트용 테이블 초기화
         jdbcTemplate.execute("DROP TABLE IF EXISTS query_line_mapping");
         jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +
