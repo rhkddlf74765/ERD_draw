@@ -1,7 +1,6 @@
-package com.example.ERD_generator;
+package com.example.ERD_generator.relationalModel;
 
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaColumnRepository;

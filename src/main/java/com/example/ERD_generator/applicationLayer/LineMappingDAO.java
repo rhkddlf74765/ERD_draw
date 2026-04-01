@@ -57,8 +57,6 @@ public class LineMappingDAO {
     // 중간 삽입을 위한 번호 밀어내기 (+1)
     public void incrementLineNumbers(Long userId, int startLineNumber) {
 
-        jdbcTemplate.execute("SET CONSTRAINTS uk_user_line DEFERRED");
-
         String sql = "UPDATE query_line_mapping SET line_number = line_number + 1 " +
                 "WHERE user_id = ? AND line_number >= ? ";
 

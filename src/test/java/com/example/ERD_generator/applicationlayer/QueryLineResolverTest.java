@@ -1,5 +1,6 @@
 package com.example.ERD_generator.applicationlayer;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.applicationLayer.LineMappingDAO;
 import com.example.ERD_generator.applicationLayer.QueryLineResolver;
@@ -14,15 +15,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
-@Rollback(value = false)
-public class QueryLineResolverTest {
+@Transactional
+public class QueryLineResolverTest extends AbstractintegrationTest {
 
     @Autowired
     private QueryLineResolver queryLineResolver;
@@ -36,7 +35,7 @@ public class QueryLineResolverTest {
     @BeforeEach
     void setup() {
 
-        jdbcTemplate.execute("SET search_path TO test_schema");
+//        jdbcTemplate.execute("SET search_path TO test_schema");
         // 테스트용 테이블 초기화
         jdbcTemplate.execute("DROP TABLE IF EXISTS query_line_mapping");
         jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +

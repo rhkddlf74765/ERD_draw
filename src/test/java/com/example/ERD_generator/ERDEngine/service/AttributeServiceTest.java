@@ -2,6 +2,7 @@ package com.example.ERD_generator.ERDEngine.service;
 
 import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
+import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
@@ -18,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
@@ -97,8 +101,10 @@ public class AttributeServiceTest extends AbstractintegrationTest {
         com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant p2 =
                 new com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant(com.example.ERD_generator.common.type.Cardinality.MANY,e2 ,com.example.ERD_generator.common.type.Participation.PARTIAL);
 
+        List<RelationshipParticipant> pList = new ArrayList<>(java.util.List.of(p1, p2));
+
         com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType relationship =
-                relationshipService.createRelationship("Buy", java.util.List.of(p1, p2));
+                relationshipService.createRelationship("Buy", pList);
 
         // 3. 관계에 주입할 속성 생성 및 저장 (ID 생성을 위해 saveAndFlush)
         Attribute relAttr = attributeService.createSingleAttribute("purchaseDate", AttributeType.DATE);

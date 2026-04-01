@@ -1,5 +1,6 @@
 package com.example.ERD_generator.parser;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
@@ -21,13 +22,10 @@ import java.text.ParseException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@Slf4j
 @SpringBootTest
 @Transactional
-public class SingleLineParserIntegrationTest {
+public class SingleLineParserIntegrationTest extends AbstractintegrationTest {
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     private SingleLineParser parser;
 

@@ -136,7 +136,7 @@ public class RelationalMappingTest {
         // specifier 실행
         RelationalMappingBlueprint blueprint = specifier.convert(request);
 
-        assertThat(blueprint.getKeySpec().get(0).keyIdentifyingPolicy()).isEqualTo(KeyIdentifyingPolicy.IDENTIFY);
+        assertThat(blueprint.getKeySpec().get(0).keyIdentifyingPolicy()).isEqualTo(KeyIdentifyingPolicy.NON_IDENTIFY_INDEPENDENT);
         assertThat(blueprint.getKeySpec().get(0).subordinateTableName()).isEqualTo("Car");
     }
 }

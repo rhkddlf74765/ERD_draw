@@ -1,12 +1,16 @@
 package com.example.ERD_generator.applicationlayer;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.applicationLayer.LineMappingDAO;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -16,9 +20,10 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@JdbcTest
+@SpringBootTest
+@Transactional
 @Import(LineMappingDAO.class)
-public class LineMappingDAOTest {
+public class LineMappingDAOTest extends AbstractintegrationTest {
 
     @Autowired
     private LineMappingDAO lineMappingDAO;
@@ -33,7 +38,7 @@ public class LineMappingDAOTest {
 
         // 2. DAO의 SQL과 일치하는 스키마 생성 (element_type 필수 포함)
         jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +
-                "id IDENTITY PRIMARY KEY, " +
+                "id SERIAL PRIMARY KEY, " +
                 "user_id BIGINT NOT NULL, " +
                 "line_number INT NOT NULL, " +
                 "element_id BIGINT NOT NULL, " +
