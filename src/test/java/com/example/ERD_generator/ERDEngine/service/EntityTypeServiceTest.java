@@ -1,5 +1,6 @@
 package com.example.ERD_generator.ERDEngine.service;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
 @Transactional
-public class EntityTypeServiceTest {
+public class EntityTypeServiceTest extends AbstractintegrationTest {
 
     @Autowired
     private EntityTypeService entityTypeService;

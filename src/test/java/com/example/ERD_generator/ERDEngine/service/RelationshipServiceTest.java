@@ -1,5 +1,6 @@
 package com.example.ERD_generator.ERDEngine.service;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
 @Transactional
-public class RelationshipServiceTest {
+public class RelationshipServiceTest extends AbstractintegrationTest {
 
     @Autowired
     private RelationshipService relationshipService;

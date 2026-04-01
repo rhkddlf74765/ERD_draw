@@ -1,5 +1,6 @@
 package com.example.ERD_generator.ERDEngine.service;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
@@ -23,7 +24,7 @@ import static org.mockito.Mockito.mockStatic;
 
 @SpringBootTest
 @Transactional
-public class AttributeServiceTest {
+public class AttributeServiceTest extends AbstractintegrationTest {
 
     @Autowired
     private AttributeService attributeService;

@@ -1,5 +1,6 @@
 package com.example.ERD_generator.ERDEngine;
 
+import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 ))
 @Import(EntityTypeService.class)
 @Transactional
-public class EntityTypeIntegrationTest {
+public class EntityTypeIntegrationTest extends AbstractintegrationTest {
 
     @Autowired
     EntityTypeRepository entityTypeRepository;
