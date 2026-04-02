@@ -1,6 +1,6 @@
 package com.example.ERD_generator.application.dto.responseDTO;
 
-import com.example.ERD_generator.sqlService.SqlDialectType;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 
 import java.time.LocalDateTime;
 

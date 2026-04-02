@@ -1,6 +1,5 @@
 package com.example.ERD_generator.applicationLayer;
 
-import com.example.ERD_generator.sqlService.SqlDialectFactory;
 import org.springframework.stereotype.Service;
 
 @Service
