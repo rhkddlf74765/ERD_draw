@@ -31,5 +31,5 @@ public abstract class Constraint {
         this.type = type;
     }
 
-    public abstract List<String> getValue();
+    public abstract String getValue();
 }

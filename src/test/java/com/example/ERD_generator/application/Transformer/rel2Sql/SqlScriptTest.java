@@ -5,17 +5,14 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.ColumnFragment;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.FkFragment;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.TableConstraintFragment;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.BundleConstraintFragment;
 import com.example.ERD_generator.common.type.ConstraintType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -73,7 +70,7 @@ public class SqlScriptTest {
         @DisplayName("여러 컬럼이 묶인 복합 UNIQUE 제약 구문을 생성한다")
         void toSql_CompositeUnique() {
             // given
-            TableConstraintFragment frag = new TableConstraintFragment(
+            BundleConstraintFragment frag = new BundleConstraintFragment(
                     ConstraintType.UNIQUE_KEY,
                     List.of("col_a", "col_b")
             );
@@ -121,11 +118,11 @@ public class SqlScriptTest {
             script.addColumnFragment("id", c1);
 
             // 2. 테이블 제약 파편 추가
-            TableConstraintFragment pk = new TableConstraintFragment(
+            BundleConstraintFragment pk = new BundleConstraintFragment(
                     ConstraintType.PRIMARY_KEY,
                     List.of("id")
             );
-            script.addTableFragment(pk);
+            script.addBundleFragment(pk);
 
             // 3. 외래키 파편 추가
             FkFragment fk = new FkFragment("member", "team_id", "team", "id");

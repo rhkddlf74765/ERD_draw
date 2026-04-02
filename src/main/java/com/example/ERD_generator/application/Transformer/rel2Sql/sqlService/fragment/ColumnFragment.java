@@ -4,16 +4,23 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * 테이블 내 개별 컬럼의 이름, 데이터 타입, 그리고 컬럼 수준에서 정의 가능한 제약조건을 관리한다.
+ * <p>단일 컬럼에 붙는 속성을 SQL로 변환한다.
+ */
 @RequiredArgsConstructor
 public class ColumnFragment {
 
     private final String name;
     private final String type;
     private final Set<ConstraintType> constraints = new HashSet<>();
+
+    @Setter
     private String defaultValue;
 
     public void addConstraint(ConstraintType constraint) {

@@ -5,17 +5,14 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.ColumnFragment;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.FkFragment;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.TableConstraintFragment;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.BundleConstraintFragment;
 import com.example.ERD_generator.common.type.ConstraintType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -56,11 +53,11 @@ class FragmentUnitTest {
 
     @Nested
     @DisplayName("TableConstraintFragment 단위 테스트")
-    class TableConstraintFragmentTest {
+    class BundleConstraintFragmentTest {
         @Test
         @DisplayName("복합 컬럼을 가진 UNIQUE 제약 구문이 올바르게 생성되어야 한다")
         void compositeUniqueTest() {
-            TableConstraintFragment frag = new TableConstraintFragment(
+            BundleConstraintFragment frag = new BundleConstraintFragment(
                     ConstraintType.UNIQUE_KEY,
                     List.of("col_a", "col_b")
             );
@@ -97,8 +94,8 @@ class FragmentUnitTest {
             script.addColumnFragment("price", col);
 
             // 테이블 제약 추가
-            TableConstraintFragment pk = new TableConstraintFragment(ConstraintType.PRIMARY_KEY, List.of("id"));
-            script.addTableFragment(pk);
+            BundleConstraintFragment pk = new BundleConstraintFragment(ConstraintType.PRIMARY_KEY, List.of("id"));
+            script.addBundleFragment(pk);
 
             String result = script.assemble(dialect);
 

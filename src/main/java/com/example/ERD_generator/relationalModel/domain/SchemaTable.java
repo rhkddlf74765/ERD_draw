@@ -47,9 +47,23 @@ public class SchemaTable {
         columns.add(column);
 
         if (column.hasConstraint(ConstraintType.PRIMARY_KEY)) {
-            ConstraintBundle pkBundle = new ConstraintBundle("PK", List.of(new ConstraintColumn(column, 0)));
-            pkBundle.addType(ConstraintType.PRIMARY_KEY);
-            addTableConstraint(pkBundle);
+            // 1. 기존 PK 번들이 있는지 확인
+            Optional<ConstraintBundle> existingPkBundle = constraintBundles.stream()
+                    .filter(cb -> cb.hasType(ConstraintType.PRIMARY_KEY))
+                    .findFirst();
+
+            if (existingPkBundle.isPresent()) {
+                // 2. 존재하면 해당 번들에 컬럼 추가 (복합 PK 구성)
+                ConstraintBundle pkBundle = existingPkBundle.get();
+                int nextPosition = pkBundle.getConstraintColumns().size();
+                pkBundle.getConstraintColumns().add(new ConstraintColumn(column, nextPosition));
+            } else {
+                // 3. 존재하지 않으면 새로 생성
+                ConstraintBundle pkBundle = new ConstraintBundle("PK_" + this.tableName,
+                        new ArrayList<>(List.of(new ConstraintColumn(column, 0))));
+                pkBundle.addType(ConstraintType.PRIMARY_KEY);
+                addTableConstraint(pkBundle);
+            }
         }
 
     }

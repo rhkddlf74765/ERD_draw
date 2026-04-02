@@ -12,28 +12,21 @@ import java.util.UUID;
 @DiscriminatorValue("FOREIGN_KEY")
 public class ForeignKeyConstraint extends Constraint {
 
-    @Column(name = "ref_entity_id")
-    private Long referenceEntityId;
-
-    @Column(name = "ref_attr_id")
-    private Long referenceAttributeId;
+    @Column(name = "ref_table_id")
+    private Long refTableId;
 
     public ForeignKeyConstraint() {}
 
-    public ForeignKeyConstraint(Long referenceEntityId, Long referenceAttributeId) {
+    public ForeignKeyConstraint(Long refTableId) {
         super(ConstraintType.FOREIGN_KEY);
-        this.referenceEntityId = referenceEntityId;
-        this.referenceAttributeId = referenceAttributeId;
+        this.refTableId = refTableId;
     }
-    public Long getReferenceEntityId() {
-        return referenceEntityId;
-    }
-    public Long getReferenceAttributeId() {
-        return referenceAttributeId;
+    public Long getReferenceTableId() {
+        return refTableId;
     }
 
     @Override
-    public List<String> getValue(){
-        return List.of(referenceEntityId.toString(), referenceAttributeId.toString());
+    public String getValue(){
+        return refTableId.toString();
     }
 }

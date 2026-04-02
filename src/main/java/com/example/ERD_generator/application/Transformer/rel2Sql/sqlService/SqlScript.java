@@ -2,7 +2,7 @@ package com.example.ERD_generator.application.Transformer.rel2Sql.sqlService;
 
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.ColumnFragment;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.FkFragment;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.TableConstraintFragment;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.BundleConstraintFragment;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,7 +15,7 @@ public class SqlScript {
 
     private final Map<String, ColumnFragment> columnFragments = new LinkedHashMap<>();
 
-    private final List<TableConstraintFragment> tableFragments = new ArrayList<>();
+    private final List<BundleConstraintFragment> bundleFragments = new ArrayList<>();
     // 외래키 파편
     private final List<FkFragment> fkFragments = new ArrayList<>();
 
@@ -31,8 +31,8 @@ public class SqlScript {
         return columnFragments.get(name);
     }
 
-    public void addTableFragment(TableConstraintFragment fragment) {
-        tableFragments.add(fragment);
+    public void addBundleFragment(BundleConstraintFragment fragment) {
+        bundleFragments.add(fragment);
     }
 
     public void addFkFragment(FkFragment fragment) {
@@ -49,7 +49,7 @@ public class SqlScript {
         columnFragments.values().forEach(f -> innerLines.add(f.toSql(dialect)));
 
         // 2. 테이블 레벨 제약(복합 PK/Unique) 추가
-        tableFragments.forEach(f -> innerLines.add(f.toSql(dialect)));
+        bundleFragments.forEach(f -> innerLines.add(f.toSql(dialect)));
 
         StringBuilder sb = new StringBuilder();
         sb.append("CREATE TABLE ").append(dialect.quoteIdentifier(tableName)).append(" (\n");

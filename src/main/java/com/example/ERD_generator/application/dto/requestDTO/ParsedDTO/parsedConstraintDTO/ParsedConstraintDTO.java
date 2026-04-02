@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface ParsedConstraintDTO {
     ConstraintType getType();
-    List<String> getValues();
+    String getValues();
 }

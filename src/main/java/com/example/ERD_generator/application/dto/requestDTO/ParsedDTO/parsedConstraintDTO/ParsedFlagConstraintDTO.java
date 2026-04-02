@@ -8,6 +8,6 @@ public class ParsedFlagConstraintDTO implements ParsedConstraintDTO {
     private final ConstraintType type;
     public ParsedFlagConstraintDTO(ConstraintType type) { this.type = type; }
     @Override public ConstraintType getType() { return type; }
-    @Override public List<String> getValues() { return null; }
+    @Override public String getValues() { return null; }
     @Override public String toString() { return "[FlagConstraintDTO] type=" + type; }
 }

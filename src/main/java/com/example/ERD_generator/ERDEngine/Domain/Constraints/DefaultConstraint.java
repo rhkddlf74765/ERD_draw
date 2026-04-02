@@ -22,8 +22,8 @@ public class DefaultConstraint extends Constraint {
     }
 
     @Override
-    public List<String> getValue() {
-        return List.of(value);
+    public String getValue() {
+        return value;
     }
     public void setValue(String value) {
         this.value = value;

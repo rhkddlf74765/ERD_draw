@@ -178,7 +178,7 @@ public class RelationshipLinker {
         // FK 제약 조건 추가
         Constraint con = ConstraintFactory.createConstraint(
                 ConstraintType.FOREIGN_KEY,
-                List.of(dominant.getId().toString(), pkColumn.getId().toString())
+                dominant.getId().toString()
         );
 
         fk.addConstraint(con);

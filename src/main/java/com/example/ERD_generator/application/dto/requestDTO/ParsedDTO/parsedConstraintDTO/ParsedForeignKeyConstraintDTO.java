@@ -13,8 +13,8 @@ public class ParsedForeignKeyConstraintDTO implements ParsedConstraintDTO {
         this.refAttr = refAttr;
     }
     @Override public ConstraintType getType() { return ConstraintType.FOREIGN_KEY; }
-    @Override public List<String> getValues() {
-        return List.of(refEntity, refAttr);
+    @Override public String getValues() {
+        return refEntity;
     }
 
     @Override public String toString() {

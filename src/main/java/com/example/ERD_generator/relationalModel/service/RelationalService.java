@@ -125,7 +125,7 @@ public class RelationalService {
                     .filter(col -> {
                         Constraint fkCon = col.getConstraint(ConstraintType.FOREIGN_KEY);
                         return fkCon instanceof ForeignKeyConstraint &&
-                                ((ForeignKeyConstraint) fkCon).getReferenceEntityId().equals(parentId);
+                                ((ForeignKeyConstraint) fkCon).getReferenceTableId().equals(parentId);
                     })
                     .map(SchemaColumn::getId)
                     .toList();

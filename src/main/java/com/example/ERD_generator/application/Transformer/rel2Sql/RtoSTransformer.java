@@ -1,164 +1,99 @@
-//package com.example.ERD_generator.application.Transformer.rel2Sql;
-//
-//
-//import com.example.ERD_generator.application.Transformer.Transformer;
-//import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialect;
-//import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
-//import com.example.ERD_generator.relationalModel.domain.SchemaTable;
-//import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
-//
-//import java.util.List;
-//
-//public class RtoSTransformer implements Transformer<SqlGenerationContext, SqlScript> {
-//
-//    @Override
-//    public SqlScript transform(SqlGenerationContext sqlGenerationContext) {
-//
-//        SchemaTable targetTable = sqlGenerationContext.table();;
-//        SqlDialect dialect = sqlGenerationContext.dialect();
-//
-//        Objects.requireNonNull(relationalRepository);
-//
-//        // 1) CREATE TABLE들 생성
-//        List<SchemaTable> schemaTables = new ArrayList<>(relationalRepository.getTables());
-//        schemaTables.sort(Comparator.comparing(SchemaTable::getTableName, String.CASE_INSENSITIVE_ORDER));
-//
-//        List<String> createTableStmts = new ArrayList<>();
-//        List<String> alterFkStmts = new ArrayList<>();
-//        List<String> indexStmts = new ArrayList<>();
-//
-//        for (SchemaTable schemaTable : schemaTables) {
-//            createTableStmts.add(buildCreateTable(relationalRepository, schemaTable, alterFkStmts, indexStmts));
-//        }
-//
-//        // 2) 결과 합치기 (원하면 BEGIN/COMMIT, schema 등 추가 가능)
-//        List<String> all = new ArrayList<>();
-//        all.addAll(createTableStmts);
-//        all.addAll(alterFkStmts);
-//        all.addAll(indexStmts);
-//
-//    //    return all.stream()
-//    //            .filter(s -> s != null && !s.isBlank())
-//    //            .collect(Collectors.joining("\n\n")) + "\n";
-//        }
-//
-//        private String buildCreateTable(RelationalRepository repo,
-//                                        SchemaTable schemaTable,
-//                                        List<String> alterFkStmtsOut,
-//                                        List<String> indexStmtsOut) {
-//
-//            String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
-//
-//            // 컬럼 정의 + 테이블 레벨 PK/UNIQUE 수집
-//            List<String> colDefs = new ArrayList<>();
-//            List<String> pkCols = new ArrayList<>();
-//            List<List<String>> uniqueGroups = new ArrayList<>(); // (확장용) 복합 unique를 넣고 싶으면 여기에
-//
-//            for (SchemaColumn col : schemaTable.getSchemaColumns()) {
-//                String colName = dialect.quoteIdentifier(col.getName());
-//                String sqlType = dialect.mapType(col.getType());
-//                StringBuilder colDef = new StringBuilder();
-//                colDef.append(colName).append(" ").append(sqlType);
-//
-//                boolean notNull = false;
-//                boolean unique = false;
-//                boolean pk = false;
-//                String defaultValue = null;
-//
-//                for (Constraint c : col.getConstraints()) {
-//                    ConstraintType ct = c.getType();
-//
-//                    if (ct == ConstraintType.PRIMARY_KEY) pk = true;
-//                    else if (ct == ConstraintType.UNIQUE_KEY) unique = true;
-//                    else if (ct == ConstraintType.NOT_NULL) notNull = true;
-//                    else if (ct == ConstraintType.DEFAULT) {
-//                        // value 리스트가 ["0"] 또는 ["true"] 또는 ["'none'"] 이런 식이라고 가정
-//                        if (c.getValue() != null && !c.getValue().isEmpty()) {
-//                            defaultValue = c.getValue().get(0);
-//                        }
-//                    } else if (ct == ConstraintType.FOREIGN_KEY) {
-//                        // FK는 CREATE TABLE 밖에서 ALTER로 붙임
-//                        alterFkStmtsOut.add(buildAlterAddFk(repo, schemaTable, col, c));
-//                        // FK 컬럼에 인덱스(권장) - 필요 없으면 제거
-//                        indexStmtsOut.add(buildIndexForFk(schemaTable, col));
-//                    }
-//                }
-//
-//                if (defaultValue != null) {
-//                    String formatted = dialect.formatDefaultValue(sqlType, defaultValue);
-//                    if (formatted != null) colDef.append(" DEFAULT ").append(formatted);
-//                }
-//                if (notNull) colDef.append(" NOT NULL");
-//                if (unique) colDef.append(" UNIQUE"); // 단일 컬럼 유니크
-//
-//                colDefs.add(colDef.toString());
-//
-//                if (pk) pkCols.add(colName);
-//            }
-//
-//            StringBuilder ddl = new StringBuilder();
-//            ddl.append("CREATE TABLE ").append(tableName).append(" (\n");
-//
-//            // 컬럼들
-//            for (int i = 0; i < colDefs.size(); i++) {
-//                ddl.append("  ").append(colDefs.get(i));
-//                ddl.append(i == colDefs.size() - 1 && pkCols.isEmpty() && uniqueGroups.isEmpty() ? "\n" : ",\n");
-//            }
-//
-//            // 테이블 PK
-//            if (!pkCols.isEmpty()) {
-//                ddl.append("  PRIMARY KEY (").append(String.join(", ", pkCols)).append(")");
-//                ddl.append(uniqueGroups.isEmpty() ? "\n" : ",\n");
-//            }
-//
-//            // (확장) 복합 UNIQUE
-//            for (int i = 0; i < uniqueGroups.size(); i++) {
-//                ddl.append("  UNIQUE (").append(String.join(", ", uniqueGroups.get(i))).append(")");
-//                ddl.append(i == uniqueGroups.size() - 1 ? "\n" : ",\n");
-//            }
-//
-//            ddl.append(");");
-//            return ddl.toString();
-//        }
-//
-//        private String buildAlterAddFk(RelationalRepository repo, SchemaTable schemaTable, SchemaColumn fkCol, Constraint fkConstraint) {
-//            // fkConstraint.getValue() = [refTableUUID, refColumnUUID] 가정
-//            if (fkConstraint.getValue() == null || fkConstraint.getValue().size() < 2) {
-//                throw new IllegalStateException("FOREIGN_KEY constraint value must include [refTableId, refColumnId]");
-//            }
-//
-//            UUID refTableId = UUID.fromString(fkConstraint.getValue().get(0));
-//            UUID refColumnId = UUID.fromString(fkConstraint.getValue().get(1));
-//
-//            SchemaTable refSchemaTable = repo.getTable(refTableId);
-//    //        SchemaColumn refSchemaColumn = refSchemaTable.getColumn(refColumnId);
-//            SchemaColumn refSchemaColumn = refSchemaTable.getColumn(0L);
-//
-//            String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
-//            String fkColumnName = dialect.quoteIdentifier(fkCol.getName());
-//            String refTableName = dialect.quoteIdentifier(refSchemaTable.getTableName());
-//            String refColumnName = dialect.quoteIdentifier(refSchemaColumn.getName());
-//
-//            // 제약 이름 규칙 (원하면 네 규칙으로 교체)
-//            // 예: fk_{table}_{column}
-//            String constraintName = dialect.quoteIdentifier(
-//                    "fk_" + schemaTable.getTableName().toLowerCase(Locale.ROOT) + "_" + fkCol.getName().toLowerCase(Locale.ROOT)
-//            );
-//
-//            return "ALTER TABLE " + tableName +
-//                    " ADD CONSTRAINT " + constraintName +
-//                    " FOREIGN KEY (" + fkColumnName + ")" +
-//                    " REFERENCES " + refTableName + " (" + refColumnName + ");";
-//        }
-//
-//        private String buildIndexForFk(SchemaTable schemaTable, SchemaColumn fkCol) {
-//            String tableNameRaw = schemaTable.getTableName().toLowerCase(Locale.ROOT);
-//            String colRaw = fkCol.getName().toLowerCase(Locale.ROOT);
-//
-//            String indexName = dialect.quoteIdentifier("idx_" + tableNameRaw + "_" + colRaw);
-//            String tableName = dialect.quoteIdentifier(schemaTable.getTableName());
-//            String colName = dialect.quoteIdentifier(fkCol.getName());
-//
-//            return "CREATE INDEX " + indexName + " ON " + tableName + " (" + colName + ");";
-//        }
-//}
+package com.example.ERD_generator.application.Transformer.rel2Sql;
+
+
+import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
+import com.example.ERD_generator.application.Transformer.Transformer;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.ColumnFragment;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.FkFragment;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.BundleConstraintFragment;
+import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
+import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class RtoSTransformer implements Transformer<SqlGenerationContext, SqlScript> {
+
+    @Override
+    public SqlScript transform(SqlGenerationContext source) {
+        SchemaTable table = source.table();
+        SqlScript script = new SqlScript(table.getTableName());
+
+        // 1. 모든 컬럼을 순회하며 개별 ColumnFragment 생성
+        for (SchemaColumn col : table.getColumns()) {
+            ColumnFragment colFrag = new ColumnFragment(col.getName(), col.getType().name());
+
+            // SchemaColumn 내의 단일 제약 조건들을 파편에 추가
+            for (Constraint c : col.getConstraints()) {
+                if (c.getType() == ConstraintType.DEFAULT) {
+                    if (c.getValue() != null && !c.getValue().isEmpty()) {
+                        colFrag.setDefaultValue(c.getValue());
+                    }
+                } else if (c.getType() != ConstraintType.FOREIGN_KEY) {
+                    // FK를 제외한 NOT NULL, PK, UNIQUE 등 기본 제약 추가
+                    colFrag.addConstraint(c.getType());
+                }
+            }
+            script.addColumnFragment(col.getName(), colFrag);
+        }
+
+        // 2. ConstraintBundle 순회하며 복합 제약 및 중복 제거 처리
+        for (ConstraintBundle bundle : table.getConstraintBundles()) {
+            // 번들에 포함된 컬럼 이름들을 순서(position)대로 추출
+            List<String> columnNames = bundle.getColumns().stream()
+                    .map(SchemaColumn::getName)
+                    .collect(Collectors.toList());
+
+            // 번들이 가진 모든 타입(역할)을 순회
+            for (ConstraintType type : bundle.getTypes()) {
+                if (type == ConstraintType.FOREIGN_KEY) {
+                    // FK는 별도의 ALTER 구문 파편들로 처리
+                    processForeignKey(source, bundle, script);
+                } else {
+                    // PK, UNIQUE 등의 경우 각 컬럼 파편에서 단일 제약 제거 (중복 방지)
+                    for (String colName : columnNames) {
+                        ColumnFragment frag = script.getColumnFragment(colName);
+                        if (frag != null) frag.removeConstraint(type);
+                    }
+                    // 번들 제약 파편 추가 (예: PRIMARY KEY (a, b))
+                    script.addBundleFragment(new BundleConstraintFragment(type, columnNames));
+                }
+            }
+        }
+
+        return script;
+    }
+
+    /**
+     * ConstraintBundle이 FOREIGN_KEY 타입을 가질 때 FkFragment를 생성한다.
+     */
+    private void processForeignKey(SqlGenerationContext ctx, ConstraintBundle bundle, SqlScript script) {
+        // 복합 FK의 경우 모든 컬럼 쌍에 대해 관계를 생성하거나,
+        // 문법에 따라 단일 ALTER 문으로 묶을 수 있습니다. 여기서는 파편화 구조에 맞춰 생성한다.
+        SchemaTable refTable = bundle.getReferencedTable();
+        if (refTable == null) return;
+
+        List<SchemaColumn> currentCols = bundle.getColumns();
+        // 참조 테이블의 PK 컬럼들을 가져옴
+        List<SchemaColumn> refCols = refTable.getPrimaryKeys();
+
+        // 컬럼 갯수가 맞지 않으면 에러 처리 혹은 스킵
+        int count = Math.min(currentCols.size(), refCols.size());
+
+        for (int i = 0; i < count; i++) {
+            FkFragment fk = new FkFragment(
+                    ctx.table().getTableName(),
+                    currentCols.get(i).getName(),
+                    refTable.getTableName(),
+                    refCols.get(i).getName()
+            );
+            script.addFkFragment(fk);
+        }
+    }
+}
+

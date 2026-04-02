@@ -17,7 +17,7 @@ public class FlagConstraint extends Constraint {
     }
 
     @Override
-    public List<String> getValue(){
-        return List.of();
+    public String getValue(){
+        return null;
     }
 }
