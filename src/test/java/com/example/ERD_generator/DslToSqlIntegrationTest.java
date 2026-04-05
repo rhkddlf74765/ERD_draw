@@ -7,15 +7,13 @@ import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.MysqlDialect;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialect;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.parser.SimpleLexer;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +26,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.text.ParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,13 +36,28 @@ import static org.junit.Assert.assertNotNull;
 
 @SpringBootTest
 @Transactional
-public class DslToSqlIntegrationTest extends AbstractintegrationTest{
+class DslToSqlIntegrationTest extends AbstractintegrationTest {
 
-    @Autowired private SingleLineParser parser;
-    @Autowired private ErdEngine erdEngine;
-    @Autowired private EtoRTransformer etoRTransformer;
-    @Autowired private SchemaElementRepository schemaElementRepository;
-    private SqlDialect sqlDialect = new MysqlDialect();
+    @Autowired
+    private SingleLineParser parser;
+
+    @Autowired
+    private ErdEngine erdEngine;
+
+    @Autowired
+    private EtoRTransformer etoRTransformer;
+
+    @Autowired
+    private RtoSTransformer rtoSTransformer;
+
+    @Autowired
+    private SqlDialectFactory sqlDialectFactory;
+
+    @Autowired
+    private SchemaElementRepository schemaElementRepository;
+
+    @Autowired
+    private EntityManager em;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private final Long mockedUserId = 100L;
@@ -58,9 +73,10 @@ public class DslToSqlIntegrationTest extends AbstractintegrationTest{
     }
 
     @Test
+    @DisplayName("사용자 입력 -> ERD -> Relational -> SQL 전체 파이프라인 통합 테스트")
     void fullPipelineTest() throws ParseException {
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
-        // 1. 사용자 시나리오 입력 (Entity -> Attribute -> Relation)
+
         String[] inputs = {
                 "Entity User",
                 "id INT PK",
@@ -71,39 +87,54 @@ public class DslToSqlIntegrationTest extends AbstractintegrationTest{
                 "Relation Write [User ONE TOTAL] -- [Post MANY PARTIAL]"
         };
 
-        // 2. 파싱 및 ER Engine 객체 생성
         List<SchemaElement> createdElements = new ArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             ParsedDTO dto = parser.parse(inputs[i], i + 1);
             SchemaElement element = erdEngine.add(dto);
-            if (!(element instanceof Attribute))
+            if (!(element instanceof Attribute)) {
                 createdElements.add(element);
+            }
         }
 
-
-        // 3. ERD -> Relational Model 변환
-        // EtoRTransformer는 개별 SchemaElement를 받아 처리함
         List<RelationalMappingResult> mappingResults = new ArrayList<>();
         for (SchemaElement element : createdElements) {
-            System.out.println(element);
             mappingResults.add(etoRTransformer.transform(element));
         }
 
-        // 4. Relational Model -> SQL 변환 (RtoSTransformer)
-        RtoSTransformer sqlTransformer = new RtoSTransformer();
+        em.flush();
+        em.clear();
 
-        // 예시: User 테이블에 대한 SQL 생성 검증 (Context 구성 로직 필요)
-        // 실제 구현에서는 mappingResults 내부의 SchemaTable들을 수집하여 처리합니다.
+        Map<String, SchemaTable> tablesByName = new LinkedHashMap<>();
         for (RelationalMappingResult result : mappingResults) {
             for (SchemaTable table : result.getCreatedTables()) {
-                 // result로부터 Table 정보를 추출하여 SqlGenerationContext 생성 (가상 코드)
-                 SqlGenerationContext context = new SqlGenerationContext(table, sqlDialect);
-                 SqlScript script = sqlTransformer.transform(context);
-
-//                 assertNotNull(script.getRawSql());
-//                 System.out.println(script.getRawSql());
-                System.out.println(script.assemble(sqlDialect));
+                tablesByName.put(table.getTableName(), table);
             }
         }
+
+        assertThat(tablesByName).containsKeys("User", "Post");
+
+        SqlDialect dialect = sqlDialectFactory.get(SqlDialectType.MYSQL);
+
+        String userSql = rtoSTransformer.transformToSql(
+                new SqlGenerationContext(tablesByName.get("User"), dialect)
+        );
+        String postSql = rtoSTransformer.transformToSql(
+                new SqlGenerationContext(tablesByName.get("Post"), dialect)
+        );
+
+        assertThat(userSql)
+                .contains("CREATE TABLE `User`")
+                .contains("`id` INT")
+                .contains("`name` VARCHAR(255) NOT NULL")
+                .contains("CONSTRAINT `PK_User` PRIMARY KEY (`id`)");
+
+        assertThat(postSql)
+                .contains("CREATE TABLE `Post`")
+                .contains("`post_id` INT")
+                .contains("`title` VARCHAR(255)")
+                .contains("`User.id` INT")
+                .contains("CONSTRAINT `PK_Post` PRIMARY KEY (`post_id`)")
+                .contains("ALTER TABLE `Post` ADD CONSTRAINT `FK_Post_User`")
+                .contains("FOREIGN KEY (`User.id`) REFERENCES `User` (`id`)");
     }
 }

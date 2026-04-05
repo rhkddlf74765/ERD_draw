@@ -18,126 +18,60 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class SqlScriptTest {
 
-    private SqlDialect mysqlDialect;
+    @Test
+    @DisplayName("컬럼 정의와 테이블 제약을 조립해 CREATE TABLE 문을 만든다")
+    void toSql_createTableOnly() {
+        SqlScript script = new SqlScript("`member`");
 
-    @BeforeEach
-    void setUp() {
-        // 테스트에 사용할 Dialect 주입 (MySQL 기준)
-        this.mysqlDialect = new MysqlDialect();
+        script.addColumnDefinition("`id` BIGINT NOT NULL");
+        script.addColumnDefinition("`email` VARCHAR(255) UNIQUE");
+        script.addTableConstraint("CONSTRAINT `PK_member` PRIMARY KEY (`id`)");
+
+        String sql = script.toSql();
+
+        assertThat(sql)
+                .contains("CREATE TABLE `member` (")
+                .contains("`id` BIGINT NOT NULL")
+                .contains("`email` VARCHAR(255) UNIQUE")
+                .contains("CONSTRAINT `PK_member` PRIMARY KEY (`id`)")
+                .endsWith(");");
     }
 
-    @Nested
-    @DisplayName("ColumnFragment 테스트")
-    class ColumnFragmentTest {
+    @Test
+    @DisplayName("ALTER TABLE 구문이 있으면 CREATE TABLE 뒤에 이어 붙는다")
+    void toSql_withPostStatements() {
+        SqlScript script = new SqlScript("`project`");
 
-        @Test
-        @DisplayName("컬럼명, 타입 및 기본 제약조건(NOT NULL, PK)이 SQL로 잘 변환되는지 확인한다")
-        void toSql_WithBasicConstraints() {
-            // given
-            ColumnFragment col = new ColumnFragment("user_id", "BIGINT");
-            col.addConstraint(ConstraintType.NOT_NULL);
-            col.addConstraint(ConstraintType.PRIMARY_KEY);
+        script.addColumnDefinition("`id` BIGINT");
+        script.addColumnDefinition("`team_id` BIGINT");
+        script.addTableConstraint("CONSTRAINT `PK_project` PRIMARY KEY (`id`)");
+        script.addPostStatement(
+                "ALTER TABLE `project` ADD CONSTRAINT `FK_project_team` FOREIGN KEY (`team_id`) REFERENCES `team` (`id`);"
+        );
 
-            // when
-            String sql = col.toSql(mysqlDialect);
+        String sql = script.toSql();
 
-            // then
-            assertThat(sql).isEqualTo("`user_id` BIGINT NOT NULL PRIMARY KEY");
-        }
-
-        @Test
-        @DisplayName("제약조건 제거(removeConstraint) 시 SQL 결과에서 해당 키워드가 사라져야 한다")
-        void toSql_AfterRemovingConstraint() {
-            // given
-            ColumnFragment col = new ColumnFragment("email", "VARCHAR");
-            col.addConstraint(ConstraintType.UNIQUE_KEY);
-
-            // when: 복합 제약으로 이동하기 위해 단일 제약 제거
-            col.removeConstraint(ConstraintType.UNIQUE_KEY);
-            String sql = col.toSql(mysqlDialect);
-
-            // then
-            assertThat(sql).doesNotContain("UNIQUE");
-            assertThat(sql).contains("`email` VARCHAR(255)");
-        }
+        assertThat(sql)
+                .contains("CREATE TABLE `project` (")
+                .contains("CONSTRAINT `PK_project` PRIMARY KEY (`id`)")
+                .contains("ALTER TABLE `project` ADD CONSTRAINT `FK_project_team`")
+                .contains("REFERENCES `team` (`id`);");
     }
 
-    @Nested
-    @DisplayName("TableConstraintFragment 테스트")
-    class TableConstraintTest {
+    @Test
+    @DisplayName("빈 문자열이나 공백 문자열은 추가되지 않는다")
+    void ignoreBlankFragments() {
+        SqlScript script = new SqlScript("`sample`");
 
-        @Test
-        @DisplayName("여러 컬럼이 묶인 복합 UNIQUE 제약 구문을 생성한다")
-        void toSql_CompositeUnique() {
-            // given
-            BundleConstraintFragment frag = new BundleConstraintFragment(
-                    ConstraintType.UNIQUE_KEY,
-                    List.of("col_a", "col_b")
-            );
+        script.addColumnDefinition("`id` BIGINT");
+        script.addColumnDefinition("  ");
+        script.addTableConstraint("");
+        script.addPostStatement(null);
 
-            // when
-            String sql = frag.toSql(mysqlDialect);
+        String sql = script.toSql();
 
-            // then
-            assertThat(sql).isEqualTo("UNIQUE (`col_a`, `col_b`)");
-        }
-    }
-
-    @Nested
-    @DisplayName("FkFragment 테스트")
-    class FkFragmentTest {
-
-        @Test
-        @DisplayName("외래키 생성을 위한 ALTER TABLE 구문을 생성한다")
-        void toSql_ForeignKey() {
-            // given
-            FkFragment frag = new FkFragment("orders", "user_id", "users", "id");
-
-            // when
-            String sql = frag.toSql(mysqlDialect);
-
-            // then
-            assertThat(sql).contains("ALTER TABLE `orders` ADD CONSTRAINT `fk_orders_user_id`")
-                    .contains("FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);");
-        }
-    }
-
-    @Nested
-    @DisplayName("SqlScript 통합 조립 테스트")
-    class AssembleTest {
-
-        @Test
-        @DisplayName("모든 파편이 추가되었을 때 최종적인 CREATE TABLE 문이 조립되어야 한다")
-        void assemble_FullSql() {
-            // given
-            SqlScript script = new SqlScript("member");
-
-            // 1. 컬럼 파편 추가
-            ColumnFragment c1 = new ColumnFragment("id", "BIGINT");
-            c1.addConstraint(ConstraintType.NOT_NULL);
-            script.addColumnFragment("id", c1);
-
-            // 2. 테이블 제약 파편 추가
-            BundleConstraintFragment pk = new BundleConstraintFragment(
-                    ConstraintType.PRIMARY_KEY,
-                    List.of("id")
-            );
-            script.addBundleFragment(pk);
-
-            // 3. 외래키 파편 추가
-            FkFragment fk = new FkFragment("member", "team_id", "team", "id");
-            script.addFkFragment(fk);
-
-            // when
-            String finalSql = script.assemble(mysqlDialect);
-
-            // then
-            assertThat(finalSql)
-                    .contains("CREATE TABLE `member` (")
-                    .contains("`id` BIGINT NOT NULL")
-                    .contains("PRIMARY KEY (`id`)")
-                    .contains("ALTER TABLE `member` ADD CONSTRAINT `fk_member_team_id`")
-                    .contains("REFERENCES `team` (`id`);");
-        }
+        assertThat(sql)
+                .contains("`id` BIGINT")
+                .doesNotContain("null");
     }
 }

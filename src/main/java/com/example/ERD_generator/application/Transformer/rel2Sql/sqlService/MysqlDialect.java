@@ -38,7 +38,8 @@ public class MysqlDialect implements SqlDialect{
 
     @Override
     public String formatDefaultValue(String columnType, String defaultValueLiteral) {
-        if (defaultValueLiteral == null) return null;
+        if (defaultValueLiteral == null)
+            return null;
 
         String v = defaultValueLiteral.trim();
         if (v.isEmpty()) return null;
@@ -46,8 +47,10 @@ public class MysqlDialect implements SqlDialect{
         if (v.startsWith("'") && v.endsWith("'")) return v;
 
         String ct = columnType == null ? "" : columnType.toUpperCase(Locale.ROOT);
+
         if (ct.contains("BOOL")) {
-            if (v.equalsIgnoreCase("true") || v.equalsIgnoreCase("false")) return v.toLowerCase(Locale.ROOT);
+            if (v.equalsIgnoreCase("true") || v.equalsIgnoreCase("false"))
+                return v.toLowerCase(Locale.ROOT);
         }
 
         if (v.equalsIgnoreCase("CURRENT_TIMESTAMP") || v.equalsIgnoreCase("NOW()")) {

@@ -13,53 +13,68 @@ public class SqlScript {
 
     private final String tableName;
 
-    private final Map<String, ColumnFragment> columnFragments = new LinkedHashMap<>();
+    private final List<String> columnDefinitions = new ArrayList<>();
 
-    private final List<BundleConstraintFragment> bundleFragments = new ArrayList<>();
-    // 외래키 파편
-    private final List<FkFragment> fkFragments = new ArrayList<>();
+    private final List<String> tableConstraints = new ArrayList<>();
+
+    private final List<String> postStatements = new ArrayList<>();
 
     public SqlScript(String tableName) {
         this.tableName = tableName;
     }
 
-    public void addColumnFragment(String name, ColumnFragment fragment) {
-        columnFragments.put(name, fragment);
+    public String getTableName() {
+        return tableName;
     }
 
-    public ColumnFragment getColumnFragment(String name) {
-        return columnFragments.get(name);
+    public void addColumnDefinition(String definition) {
+        if (definition != null && !definition.isBlank()) {
+            columnDefinitions.add(definition);
+        }
     }
 
-    public void addBundleFragment(BundleConstraintFragment fragment) {
-        bundleFragments.add(fragment);
+    public void addTableConstraint(String constraint) {
+        if (constraint != null && !constraint.isBlank()) {
+            tableConstraints.add(constraint);
+        }
     }
 
-    public void addFkFragment(FkFragment fragment) {
-        fkFragments.add(fragment);
+    public void addPostStatement(String statement) {
+        if (statement != null && !statement.isBlank()) {
+            postStatements.add(statement);
+        }
     }
 
-    /**
-     * 모든 파편을 모아 하나의 완성된 SQL로 변환 (최종 조립)
-     */
-    public String assemble(SqlDialect dialect) {
-        List<String> innerLines = new ArrayList<>();
+    public List<String> getColumnDefinitions() {
+        return columnDefinitions;
+    }
 
-        // 1. 컬럼 정의 추가
-        columnFragments.values().forEach(f -> innerLines.add(f.toSql(dialect)));
+    public List<String> getTableConstraints() {
+        return tableConstraints;
+    }
 
-        // 2. 테이블 레벨 제약(복합 PK/Unique) 추가
-        bundleFragments.forEach(f -> innerLines.add(f.toSql(dialect)));
+    public List<String> getPostStatements() {
+        return postStatements;
+    }
+
+    public String toSql() {
+        List<String> createLines = new ArrayList<>();
+        createLines.addAll(columnDefinitions);
+        createLines.addAll(tableConstraints);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("CREATE TABLE ").append(dialect.quoteIdentifier(tableName)).append(" (\n");
-        sb.append("  ").append(String.join(",\n  ", innerLines));
+        sb.append("CREATE TABLE ").append(tableName).append(" (\n");
+        sb.append("  ").append(String.join(",\n  ", createLines));
         sb.append("\n);");
 
-        // 3. 외래키 및 인덱스 (ALTER 구문)
-        if (!fkFragments.isEmpty()) {
-            sb.append("\n\n-- Foreign Keys\n");
-            fkFragments.forEach(f -> sb.append(f.toSql(dialect)).append("\n"));
+        if (!postStatements.isEmpty()) {
+            sb.append("\n\n");
+            for (int i = 0; i < postStatements.size(); i++) {
+                sb.append(postStatements.get(i));
+                if (i < postStatements.size() - 1) {
+                    sb.append("\n");
+                }
+            }
         }
 
         return sb.toString();

@@ -9,7 +9,7 @@ public class SqlDialectFactory {
         return switch (type){
             case MYSQL -> new MysqlDialect();
             case POSTGRESQL -> new PostgresDialect();
-            default -> throw new IllegalArgumentException("Unknown dialect type");
+            default -> throw new UnsupportedOperationException("Unknown dialect type");
         };
     }
 }

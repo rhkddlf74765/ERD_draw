@@ -19,7 +19,11 @@ public interface SqlDialect {
     /** 식별자 정규화(원하면 snake_case 등) */
     default String normalizeIdentifier(String identifier) {
         // 지금은 “있는 그대로” 사용. 필요하면 여기서 snake_case 변환 등을 수행.
-        return identifier;
+
+        if (identifier == null) {
+            return null;
+        }
+        return identifier.trim();
     }
 
 }

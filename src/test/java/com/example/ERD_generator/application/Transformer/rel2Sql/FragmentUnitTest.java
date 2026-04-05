@@ -1,11 +1,10 @@
 package com.example.ERD_generator.application.Transformer.rel2Sql;
 
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.MysqlDialect;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialect;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.*;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.ColumnFragment;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.FkFragment;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.BundleConstraintFragment;
+import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,94 +14,92 @@ import java.util.List;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FragmentUnitTest {
 
-    private SqlDialect dialect;
-
-    @BeforeEach
-    void setUp() {
-        this.dialect = new MysqlDialect();
-    }
-
     @Nested
-    @DisplayName("ColumnFragment 단위 테스트")
-    class ColumnFragmentTest {
-        @Test
-        @DisplayName("기본 타입과 NOT NULL, PK 제약 조건이 올바르게 생성되어야 한다")
-        void columnWithBasicConstraints() {
-            ColumnFragment frag = new ColumnFragment("user_id", "BIGINT");
-            frag.addConstraint(ConstraintType.NOT_NULL);
-            frag.addConstraint(ConstraintType.PRIMARY_KEY);
+    @DisplayName("MySQL Dialect 테스트")
+    class MysqlDialectTest {
 
-            assertThat(frag.toSql(dialect)).isEqualTo("`user_id` BIGINT NOT NULL PRIMARY KEY");
+        private final SqlDialect dialect = new MysqlDialect();
+
+        @Test
+        @DisplayName("식별자는 백틱으로 감싸야 한다")
+        void quoteIdentifier() {
+            assertThat(dialect.quoteIdentifier("user")).isEqualTo("`user`");
         }
 
         @Test
-        @DisplayName("제약 조건을 제거하면 SQL 생성 결과에서 제외되어야 한다")
-        void removeConstraintTest() {
-            ColumnFragment frag = new ColumnFragment("email", "VARCHAR");
-            frag.addConstraint(ConstraintType.UNIQUE_KEY);
+        @DisplayName("AttributeType은 MySQL 타입으로 변환되어야 한다")
+        void mapType() {
+            assertThat(dialect.mapType(AttributeType.INT)).isEqualTo("INT");
+            assertThat(dialect.mapType(AttributeType.VARCHAR)).isEqualTo("VARCHAR(255)");
+            assertThat(dialect.mapType(AttributeType.BOOLEAN)).isEqualTo("BOOLEAN");
+        }
 
-            // 제거 수행
-            frag.removeConstraint(ConstraintType.UNIQUE_KEY);
-
-            assertThat(frag.toSql(dialect)).doesNotContain("UNIQUE");
+        @Test
+        @DisplayName("DEFAULT 문자열은 MySQL 문법에 맞게 포맷되어야 한다")
+        void formatDefaultValue() {
+            assertThat(dialect.formatDefaultValue("VARCHAR(255)", "ACTIVE")).isEqualTo("'ACTIVE'");
+            assertThat(dialect.formatDefaultValue("BOOLEAN", "false")).isEqualTo("false");
+            assertThat(dialect.formatDefaultValue("TIMESTAMP", "CURRENT_TIMESTAMP")).isEqualTo("CURRENT_TIMESTAMP");
+            assertThat(dialect.formatDefaultValue("INT", "10")).isEqualTo("10");
         }
     }
 
     @Nested
-    @DisplayName("TableConstraintFragment 단위 테스트")
-    class BundleConstraintFragmentTest {
-        @Test
-        @DisplayName("복합 컬럼을 가진 UNIQUE 제약 구문이 올바르게 생성되어야 한다")
-        void compositeUniqueTest() {
-            BundleConstraintFragment frag = new BundleConstraintFragment(
-                    ConstraintType.UNIQUE_KEY,
-                    List.of("col_a", "col_b")
-            );
+    @DisplayName("PostgreSQL Dialect 테스트")
+    class PostgresDialectTest {
 
-            assertThat(frag.toSql(dialect)).isEqualTo("UNIQUE (`col_a`, `col_b`)");
+        private final SqlDialect dialect = new PostgresDialect();
+
+        @Test
+        @DisplayName("식별자는 큰따옴표로 감싸야 한다")
+        void quoteIdentifier() {
+            assertThat(dialect.quoteIdentifier("user")).isEqualTo("\"user\"");
+        }
+
+        @Test
+        @DisplayName("AttributeType은 PostgreSQL 타입으로 변환되어야 한다")
+        void mapType() {
+            assertThat(dialect.mapType(AttributeType.INT)).isEqualTo("INTEGER");
+            assertThat(dialect.mapType(AttributeType.VARCHAR)).isEqualTo("VARCHAR");
+            assertThat(dialect.mapType(AttributeType.DOUBLE)).isEqualTo("DOUBLE PRECISION");
+        }
+
+        @Test
+        @DisplayName("DEFAULT 문자열은 PostgreSQL 문법에 맞게 포맷되어야 한다")
+        void formatDefaultValue() {
+            assertThat(dialect.formatDefaultValue("VARCHAR", "READY")).isEqualTo("'READY'");
+            assertThat(dialect.formatDefaultValue("BOOLEAN", "true")).isEqualTo("true");
+            assertThat(dialect.formatDefaultValue("TIMESTAMP", "NOW()")).isEqualTo("CURRENT_TIMESTAMP");
         }
     }
 
     @Nested
-    @DisplayName("FkFragment 단위 테스트")
-    class FkFragmentTest {
-        @Test
-        @DisplayName("외래키 설정을 위한 ALTER TABLE 구문이 정확한 형식으로 생성되어야 한다")
-        void foreignKeyAlterTest() {
-            FkFragment frag = new FkFragment("orders", "user_id", "users", "id");
+    @DisplayName("SqlDialectFactory 테스트")
+    class SqlDialectFactoryTest {
 
-            String sql = frag.toSql(dialect);
-            assertThat(sql).contains("ALTER TABLE `orders` ADD CONSTRAINT `fk_orders_user_id`")
-                    .contains("FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);");
+        private final SqlDialectFactory factory = new SqlDialectFactory();
+
+        @Test
+        @DisplayName("MYSQL 요청 시 MysqlDialect를 반환해야 한다")
+        void mysqlDialect() {
+            assertThat(factory.get(SqlDialectType.MYSQL)).isInstanceOf(MysqlDialect.class);
         }
-    }
 
-    @Nested
-    @DisplayName("SqlScript 통합 조립 테스트")
-    class SqlScriptAssemblyTest {
         @Test
-        @DisplayName("모든 파편이 조립되어 유효한 CREATE TABLE 문을 형성해야 한다")
-        void fullAssemblyTest() {
-            SqlScript script = new SqlScript("products");
+        @DisplayName("POSTGRESQL 요청 시 PostgresDialect를 반환해야 한다")
+        void postgresDialect() {
+            assertThat(factory.get(SqlDialectType.POSTGRESQL)).isInstanceOf(PostgresDialect.class);
+        }
 
-            // 컬럼 추가
-            ColumnFragment col = new ColumnFragment("price", "INT");
-            col.addConstraint(ConstraintType.NOT_NULL);
-            script.addColumnFragment("price", col);
-
-            // 테이블 제약 추가
-            BundleConstraintFragment pk = new BundleConstraintFragment(ConstraintType.PRIMARY_KEY, List.of("id"));
-            script.addBundleFragment(pk);
-
-            String result = script.assemble(dialect);
-
-            assertThat(result).contains("CREATE TABLE `products` (")
-                    .contains("`price` INT NOT NULL")
-                    .contains("PRIMARY KEY (`id`)")
-                    .contains(");");
+        @Test
+        @DisplayName("ORACLE은 아직 지원하지 않는다")
+        void oracleDialect() {
+            assertThatThrownBy(() -> factory.get(SqlDialectType.ORACLE))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 }
