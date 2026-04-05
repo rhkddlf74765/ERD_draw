@@ -5,16 +5,19 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedDefaultConstraintDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedFlagConstraintDTO;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.parser.*;
+import org.springframework.stereotype.Component;
 
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
 
+@Component
 public class SingleLineParser implements Parser {
 
     
@@ -35,13 +38,16 @@ public class SingleLineParser implements Parser {
         if (first.getType() == TokenType.ENTITY) {
             stream.next();
             result = parseEntity(stream);
+            result.setEntryType(EntryType.ENTITY);
         }
         else if (first.getType() == TokenType.RELATION) {
             stream.next();
             result = parseRelationship(stream);
+            result.setEntryType(EntryType.RELATIONSHIP);
         }
         else {
             result = parseAttribute(stream);
+            result.setEntryType(EntryType.ATTRIBUTE);
         }
 
         result.setLineNumber(lineNum);
@@ -101,6 +107,7 @@ public class SingleLineParser implements Parser {
         AttributeType type;
         try {
             type = AttributeType.valueOf(t.getLexeme().toUpperCase());
+            result.attributeType(type);
         } catch (IllegalArgumentException e) {
             throw new ParseException("잘못된 데이터 타입 : "+t.getLexeme(), 0);
         }

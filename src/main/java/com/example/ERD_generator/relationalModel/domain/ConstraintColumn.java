@@ -1,10 +1,12 @@
 package com.example.ERD_generator.relationalModel.domain;
 
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+@Deprecated
 @Getter @Setter
 @Entity
 @NoArgsConstructor

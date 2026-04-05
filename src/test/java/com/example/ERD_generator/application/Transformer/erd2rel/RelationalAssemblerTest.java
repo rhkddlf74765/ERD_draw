@@ -4,7 +4,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingTy
 import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationalAssembler;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationshipLinker;
-import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.relationalModel.service.RelationalService;

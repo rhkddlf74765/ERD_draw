@@ -54,4 +54,14 @@ public class MultiAttribute extends Attribute {
         super(name, userId, AttributeKind.MULTIVALUED);
         this.dataType = dataType;
     }
+
+    @Override
+    public String toString() {
+        return "MultiAttribute{" +
+                "dataType=" + dataType +
+                ", minCount=" + minCount +
+                ", maxCount=" + maxCount +
+                ", constraints=" + constraints +
+                '}';
+    }
 }

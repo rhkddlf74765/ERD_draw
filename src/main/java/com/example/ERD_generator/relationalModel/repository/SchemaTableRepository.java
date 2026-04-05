@@ -1,7 +1,8 @@
 package com.example.ERD_generator.relationalModel.repository;
 
-import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,41 +15,94 @@ import java.util.Optional;
 @Repository
 public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> {
 
-    @Query(
-        "SELECT DISTINCT t FROM SchemaTable t "+
-        "LEFT JOIN fetch t.columns "+
-        "WHERE t.userId = :userId AND t.tableName IN :tableNames"
-    )
+    /**
+     * 외부 테이블 로딩용.
+     * ContextLoader가 그대로 사용 중인 메서드 이름을 유지한다.
+     *
+     * 목적:
+     * - 기존 컬럼 중복 체크를 위해 columns 필요
+     * - dominant.getPrimaryKeys() 호출을 위해 primaryKeyGroup + members + member.column 필요
+     */
+    @EntityGraph(attributePaths = {
+            "columns"
+    })
+    @Query("""
+            select distinct t
+            from SchemaTable t
+            where t.userId = :userId
+              and t.tableName in :tableNames
+            """)
     List<SchemaTable> findByTableNameAndUserIdIn(@Param("tableNames") Collection<String> tableNames,
                                                    @Param("userId") Long userId);
 
     /**
-     * 특정 사용자의 테이블을 조회할 때 컬럼 정보를 함께 페치 조인으로 가져옵니다.
+     * 테이블 상세 조회용.
+     * 컬럼 + PK/FK/Composite 그룹까지 한 번에 가져온다.
+     *
+     * 주의:
+     * 여러 컬렉션을 동시에 fetch하는 구조는 Hibernate 환경에 따라
+     * cartesian product가 커질 수 있으므로, 정말 상세 조회가 필요한 경우에만 사용한다.
      */
-    @Query("select t from SchemaTable t " +
-            "left join fetch t.columns " +
-            "where t.id = :tableId " +
-            "and t.userId = :userId")
+    @EntityGraph(attributePaths = {
+            "columns",
+            "primaryKeyGroup",
+            "primaryKeyGroup.members",
+            "primaryKeyGroup.members.column",
+            "foreignKeyColumnGroups",
+            "foreignKeyColumnGroups.members",
+            "foreignKeyColumnGroups.members.localColumn",
+            "foreignKeyColumnGroups.members.referencedColumn",
+            "foreignKeyColumnGroups.referencedTable",
+            "compositeColumnGroups",
+            "compositeColumnGroups.members",
+            "compositeColumnGroups.members.column"
+    })
+    @Query("""
+            select distinct t
+            from SchemaTable t
+            where t.id = :tableId
+              and t.userId = :userId
+            """)
     Optional<SchemaTable> findByIdAndUserIdWithColumns(@Param("tableId") Long tableId, @Param("userId") Long userId);
 
     /**
-     * [수정 핵심] PK 컬럼들을 조회합니다.
-     * 이제 PK 정보는 SchemaColumn에 있지 않고 ConstraintBundle의 types에 PRIMARY_KEY가 포함된 컬럼들입니다.
+     * PK 컬럼 조회.
+     * 이제 PK는 constraint bundle이 아니라 primaryKeyGroup.members를 통해 관리된다.
      */
-    @Query("SELECT cc.column FROM SchemaTable t " +
-            "JOIN t.constraintBundles tb " +
-            "JOIN tb.types tt " +
-            "JOIN tb.constraintColumns cc " +
-            "WHERE t.id = :tableId AND t.userId = :userId AND tt = com.example.ERD_generator.common.type.ConstraintType.PRIMARY_KEY")
+    @Query("""
+            select m.column
+            from SchemaTable t
+            join t.primaryKeyGroup pk
+            join pk.members m
+            where t.id = :tableId
+              and t.userId = :userId
+            order by m.position asc
+            """)
     List<SchemaColumn> findPrimaryKeysByTableId(@Param("tableId") Long tableId, @Param("userId") Long userId);
 
     /**
-     * 특정 사용자의 모든 테이블과 그 제약 조건 번들들을 함께 가져옵니다.
+     * 사용자의 모든 테이블 기본 그래프 조회.
+     * columns + primaryKeyGroup 정도만 우선 가져온다.
+     * FK/Composite까지 모두 같이 가져오는 메서드는 상세 조회용으로 분리한다.
      */
-    @Query("SELECT DISTINCT t FROM SchemaTable t " +
-            "LEFT JOIN FETCH t.constraintBundles tb " +
-            "LEFT JOIN FETCH tb.types " +
-            "WHERE t.userId = :userId")
-    List<SchemaTable> findAllByUserIdWithBundles(@Param("userId") Long userId);
+    @EntityGraph(attributePaths = {
+            "columns",
+            "primaryKeyGroup",
+            "primaryKeyGroup.members",
+            "primaryKeyGroup.members.column"
+    })
+    @Query("""
+            select distinct t
+            from SchemaTable t
+            where t.userId = :userId
+            """)
+    List<SchemaTable> findAllByUserIdWithPrimaryKeys(@Param("userId") Long userId);
+
+    /**
+     * 단순 존재 확인/기본 조회용
+     */
+    Optional<SchemaTable> findByIdAndUserId(Long id, Long userId);
+
+    Optional<SchemaTable> findByTableNameAndUserId(String tableName, Long userId);
 
 }

@@ -9,7 +9,10 @@ import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
 import com.example.ERD_generator.relationalModel.domain.ConstraintColumn;
-import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
+import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
+import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.springframework.stereotype.Component;
 
@@ -29,20 +32,17 @@ public class RelationshipLinker {
 
         // 실제 fk 관련 컬럼 생성
         for (SchemaTable dominant : dominants) {
-            // dominant의 PK 가져옴
-            List<SchemaColumn> pkColumns = dominant.getPrimaryKeys();
-            for (SchemaColumn pkColumn : pkColumns) {
-                // subordinate에 추가하기 위한 새로운 FK 컬럼 생성
-                SchemaColumn fkColumn = createFkColumn(dominant, pkColumn, keySpec.keySpecConstraint());
-
-                // 테이블에 컬럼 추가
-                subordinate.addColumn(fkColumn);
-                newlyAddedFkColumns.add(fkColumn);
-            }
+            List<SchemaColumn> fkColumnsForThisDominant =
+                    createAndAttachForeignKeyGroup(subordinate, dominant, keySpec.keySpecConstraint());
+            newlyAddedFkColumns.addAll(fkColumnsForThisDominant);
         }
 
-        KeyIdentifyingPolicy policy = keySpec.keyIdentifyingPolicy();
+        applyKeyPolicy(subordinate, newlyAddedFkColumns, keySpec);
+    }
 
+    private void applyKeyPolicy(SchemaTable subordinate, List<SchemaColumn> newlyAddedFkColumns, KeySpec keySpec) {
+
+        KeyIdentifyingPolicy policy = keySpec.keyIdentifyingPolicy();
         // 식별 관계: 생성한 FK를 그대로 PK로 이용
         if (policy == KeyIdentifyingPolicy.IDENTIFY) {
             applyIdentifyingPolicy(subordinate, newlyAddedFkColumns);
@@ -58,13 +58,42 @@ public class RelationshipLinker {
         else {
             throw new IllegalArgumentException("Unsupported key identifying policy: " + policy);
         }
+    }
 
+    private List<SchemaColumn> createAndAttachForeignKeyGroup(SchemaTable subordinate, SchemaTable dominant, KeySpecConstraint keySpecConstraint) {
 
+        if (!dominant.hasPrimaryKey()) {
+                throw new IllegalStateException("참조 대상 테이블에 PK가 없음: " + dominant.getTableName());
+            }
 
+        ForeignKeyColumnGroup fkGroup =
+                new ForeignKeyColumnGroup(createForeignKeyGroupName(subordinate, dominant), dominant);
+
+        subordinate.addForeignKeyColumnGroup(fkGroup);
+
+        List<SchemaColumn> createdColumns = new ArrayList<>();
+
+        for (SchemaColumn pkColumn : dominant.getPrimaryKeys()) {
+            // subordinate에 추가하기 위한 새로운 FK 컬럼 생성
+            SchemaColumn fkColumn = createFkColumn(dominant, pkColumn, keySpecConstraint);
+
+            // 실제 컬럼을 테이블에 추가한다
+            subordinate.addColumn(fkColumn);
+
+            // 테이블에 컬럼 추가
+            fkGroup.addColumnPair(fkColumn, pkColumn);
+            createdColumns.add(fkColumn);
+        }
+        return createdColumns;
+    }
+
+    private String createForeignKeyGroupName(SchemaTable subordinate, SchemaTable dominant) {
+        return "FK_"+subordinate.getTableName()+"_"+dominant.getTableName();
     }
 
     /**
      * 식별 관계 매핑 지원
+     * <p> 기존 PK + 새 FK 컬럼들을 합쳐 최종 PK를 다시 구성한다.
      * @param subordinate
      * @param fkColumns
      */
@@ -74,114 +103,128 @@ public class RelationshipLinker {
          * 자식 테이블에 PK가 존재하지 않았다면 복합 FK가 그대로 PK가 된다.
          * 자식 테이블에 PK가 이미 존재했다면, 복합 FK와 기존 PK를 합쳐서 새로운 복합 PK를 만든다.
          */
-        // 자식 테이블이 기존에 가지고 있던 PK들
-        List<SchemaColumn> existingPks = new ArrayList<>(subordinate.getPrimaryKeys());
+        PrimaryKeyGroup pkGroup = subordinate.getPrimaryKeyGroup();
 
-        // 기존 PK + 부모로부터 물려받은 FK = 최종 복합 PK 컬럼 목록
-        List<SchemaColumn> combinedPks = new ArrayList<>(existingPks);
-        combinedPks.addAll(fkColumns);
+        if (pkGroup == null) {
+            pkGroup = new PrimaryKeyGroup("PK_"+subordinate.getTableName());
+            subordinate.setPrimaryKeyGroup(pkGroup);
+        }
 
-        AtomicInteger positionCounter = new AtomicInteger(0);
+        for (SchemaColumn fkColumn : distinctByColumnName(fkColumns)) {
+            pkGroup.addColumn(fkColumn);
 
-        // Identifying Policy를 Full_identify와 Composite_identify로 나누지 않음
-        List<ConstraintColumn> compositePks = combinedPks.stream()
-                .map(col -> new ConstraintColumn(col, positionCounter.getAndIncrement()))
-                .toList();
+        }
+//        // 자식 테이블이 기존에 가지고 있던 PK들
+//        List<SchemaColumn> combined = new ArrayList<>(subordinate.getPrimaryKeys());
+//        // 새로 만든 FK 컬럼
+//        combined.addAll(fkColumns);
+//
+//        rebuildPrimaryKeyGroup(subordinate, combined);
 
-        // 자식 테이블에 있던 기존의 PK 테이블 제약조건(Group)을 모두 삭제한다.
-        subordinate.getConstraintBundles().removeIf(tc -> tc.hasType(ConstraintType.PRIMARY_KEY));
+    }
 
-        // 새로운 테이블 제약조건(Group)을 생성한 후 자식 테이블에 추가
-        ConstraintBundle compositePk = new ConstraintBundle(
-                "PK_"+subordinate.getTableName(),
-                compositePks
-        );
+    @Deprecated
+    private void rebuildPrimaryKeyGroup(SchemaTable table, List<SchemaColumn> pkColumns) {
+        List<SchemaColumn> orderedDistinctColumns = distinctByColumnName(pkColumns);
 
-        compositePk.addType(ConstraintType.PRIMARY_KEY);
-        compositePk.addType(ConstraintType.FOREIGN_KEY);
+        PrimaryKeyGroup pkGroup = table.getPrimaryKeyGroup();
 
-        subordinate.addTableConstraint(compositePk);
+        if (pkGroup == null) {
+            pkGroup = new PrimaryKeyGroup("PK_" + table.getTableName());
+            table.setPrimaryKeyGroup(pkGroup);
+        } else {
+            List<SchemaColumn> existingColumns = new ArrayList<>(table.getPrimaryKeys());
+            for (SchemaColumn existingColumn : existingColumns) {
+                pkGroup.removeColumn(existingColumn);
+            }
+        }
+
+        for (SchemaColumn column : orderedDistinctColumns) {
+            pkGroup.addColumn(column);
+        }
     }
 
     private void applyNonIdentifyIndependentPolicy(SchemaTable subordinate, List<SchemaColumn> fkColumns, RelationMappingType mappingType) {
 
-        // subordinate table의 pk 반환
-        List<SchemaColumn> existingPks = new ArrayList<>(subordinate.getPrimaryKeys());
-
         // subordinate table의 pk가 존재하지 않으면 작업 중단하고 사용자에게 PK 생성 요구 메시지 전달
         // 피드백 루프
         // 나중에 구현
-        if (existingPks.isEmpty()) {
+        if (!subordinate.hasPrimaryKey()) {
             throw new IllegalArgumentException("Non-identifying policy requires at least one primary key");
         }
 
-        AtomicInteger positionCounter = new AtomicInteger(0);
-
-        // FK를 그대로 묶는다.
-        List<ConstraintColumn> compositePks = fkColumns.stream()
-                .map(col -> new ConstraintColumn(col, positionCounter.getAndIncrement()))
-                .toList();
-
-        // 묶은 bundle을 UNiQUE로 설정
-        ConstraintBundle compositePk = new ConstraintBundle(
-                "FK_"+subordinate.getTableName(),
-                compositePks
-        );
-        // 1:N에는 Unique를 붙이지 않는다.
         if (mappingType != RelationMappingType.ONE_TO_MANY) {
-            compositePk.addType(ConstraintType.UNIQUE_KEY);
+            applyUniquePolicy(subordinate, fkColumns);
         }
-        compositePk.addType(ConstraintType.FOREIGN_KEY);
+    }
 
-        subordinate.addTableConstraint(compositePk);
+    private void applyUniquePolicy(SchemaTable subordinate, List<SchemaColumn> columns) {
+        List<SchemaColumn> uniqueColumns = distinctByColumnName(columns);
+
+        if (uniqueColumns.isEmpty())
+            return;
+
+        // 단일 유니크 컬럼으로 추가
+        if (uniqueColumns.size() == 1) {
+            SchemaColumn column = uniqueColumns.get(0);
+            if (!column.hasConstraint(ConstraintType.UNIQUE_KEY)) {
+                Constraint unique = ConstraintFactory.createConstraint(ConstraintType.UNIQUE_KEY, null);
+                column.addConstraint(unique);
+            }
+            return;
+        }
+
+        // 복합 유니크 컬럼으로 추가
+        CompositeColumnGroup uniqueGroup = new CompositeColumnGroup(createCompositeUniqueGroupName(subordinate, uniqueColumns));
+        subordinate.addCompositeColumnGroup(uniqueGroup);
+
+        for (SchemaColumn column : uniqueColumns) {
+            uniqueGroup.addColumn(column);
+        }
+    }
+
+    private List<SchemaColumn> distinctByColumnName(List<SchemaColumn> columns) {
+        Map<String, SchemaColumn> orderedmap = new LinkedHashMap<>();
+
+        for (SchemaColumn column : columns) {
+            orderedmap.putIfAbsent(column.getName(), column);
+        }
+
+        return new ArrayList<>(orderedmap.values());
+    }
+
+    private String createCompositeUniqueGroupName(SchemaTable subordinate, List<SchemaColumn> uniqueColumns) {
+        String joinedNames = uniqueColumns.stream()
+                .map(SchemaColumn::getName)
+                .reduce((a,b) -> a+"_"+b)
+                .orElse("columns");
+        return "UQ_"+subordinate.getTableName()+"_"+joinedNames;
     }
 
     private void applyNonIdentifyCompositePolicy(SchemaTable subordinate, List<SchemaColumn> fkColumns) {
-        // subordinate table의 pk 반환
-        List<SchemaColumn> existingPks = new ArrayList<>(subordinate.getPrimaryKeys());
-
         // subordinate table의 pk가 존재하면 작업 중단하고 사용자에게 PK 자동 삭제 유무 메시지 전달
         // 피드백 루프
         // 나중에 구현
-        if (!existingPks.isEmpty()) {
+        if (subordinate.hasPrimaryKey()) {
             throw new IllegalArgumentException("Non-identifying policy does not require any primary keys");
         }
 
-        AtomicInteger positionCounter = new AtomicInteger(0);
+        PrimaryKeyGroup pkGroup = new PrimaryKeyGroup("PK_" + subordinate.getTableName());
+        subordinate.setPrimaryKeyGroup(pkGroup);
 
-        // FK를 그대로 묶는다.
-        List<ConstraintColumn> compositePks = fkColumns.stream()
-                .map(col -> new ConstraintColumn(col, positionCounter.getAndIncrement()))
-                .toList();
-
-        // 묶은 bundle을 UNiQUE로 설정
-        ConstraintBundle compositePk = new ConstraintBundle(
-                "FK_"+subordinate.getTableName(),
-                compositePks
-        );
-        compositePk.addType(ConstraintType.PRIMARY_KEY);
-        compositePk.addType(ConstraintType.FOREIGN_KEY);
-
-        subordinate.addTableConstraint(compositePk);
+        for (SchemaColumn fkColumn : fkColumns) {
+            pkGroup.addColumn(fkColumn);
+        }
     }
 
-    private SchemaColumn createFkColumn(SchemaTable dominant, SchemaColumn pkColumn, KeySpecConstraint constraint) {
-        if (pkColumn == null) {
+    private SchemaColumn createFkColumn(SchemaTable dominant, SchemaColumn referencedPkColumn, KeySpecConstraint constraint) {
+        if (referencedPkColumn == null) {
             throw new NullPointerException("column not found");
         }
 
         // FK 컬럼의 이름을 설정한 후 컬럼 객체를 생성한다.
-        String fkName = fkNameCreator(dominant.getTableName(), pkColumn.getName());
-        SchemaColumn fk = new SchemaColumn(fkName, pkColumn.getType());
-
-        // FK 컬럼에 제약 조건들을 추가한다.
-        // FK 제약 조건 추가
-        Constraint con = ConstraintFactory.createConstraint(
-                ConstraintType.FOREIGN_KEY,
-                dominant.getId().toString()
-        );
-
-        fk.addConstraint(con);
+        String fkName = fkNameCreator(dominant.getTableName(), referencedPkColumn.getName());
+        SchemaColumn fk = new SchemaColumn(fkName, referencedPkColumn.getType());
 
         if (constraint.needNotNull()) {
             fk.addConstraint(ConstraintFactory.createConstraint(ConstraintType.NOT_NULL, null));

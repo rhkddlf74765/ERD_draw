@@ -11,7 +11,7 @@ import com.example.ERD_generator.application.Transformer.erd2rel.model.Attribute
 import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaColumnSpec;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaTableSpec;
 import com.example.ERD_generator.common.ConstraintFactory;
-import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

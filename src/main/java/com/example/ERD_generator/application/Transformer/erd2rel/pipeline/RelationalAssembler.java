@@ -6,7 +6,10 @@ import com.example.ERD_generator.application.Transformer.erd2rel.model.Relationa
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingContext;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaTableSpec;
+import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.relationalModel.service.RelationalService;
 import jakarta.transaction.Transactional;
@@ -60,7 +63,21 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
                 throw new IllegalStateException("컬럼을 추가할 테이블이 존재하지 않음: "+tableName);
             }
 
-            ownerTable.addColumn(colSpec.column());
+            SchemaColumn column = colSpec.column();
+            ownerTable.addColumn(column);
+
+            if (column.hasConstraint(ConstraintType.PRIMARY_KEY)) {
+                PrimaryKeyGroup pkGroup = ownerTable.getPrimaryKeyGroup();
+
+                if (pkGroup == null) {
+                    pkGroup = new PrimaryKeyGroup("PK_"+ownerTable.getTableName());
+                    ownerTable.setPrimaryKeyGroup(pkGroup);
+                }
+
+                if (!pkGroup.containsColumn(column)) {
+                    pkGroup.addColumn(column);
+                }
+            }
         });
 
         // linker에서 테이블 ID를 사용해야 하므로 불가피하게 repository를 통한 DB 저장이 필요함

@@ -9,11 +9,10 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.frag
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.fragment.BundleConstraintFragment;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
-import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlScript;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -43,28 +42,28 @@ public class RtoSTransformer implements Transformer<SqlGenerationContext, SqlScr
         }
 
         // 2. ConstraintBundle 순회하며 복합 제약 및 중복 제거 처리
-        for (ConstraintBundle bundle : table.getConstraintBundles()) {
-            // 번들에 포함된 컬럼 이름들을 순서(position)대로 추출
-            List<String> columnNames = bundle.getColumns().stream()
-                    .map(SchemaColumn::getName)
-                    .collect(Collectors.toList());
-
-            // 번들이 가진 모든 타입(역할)을 순회
-            for (ConstraintType type : bundle.getTypes()) {
-                if (type == ConstraintType.FOREIGN_KEY) {
-                    // FK는 별도의 ALTER 구문 파편들로 처리
-                    processForeignKey(source, bundle, script);
-                } else {
-                    // PK, UNIQUE 등의 경우 각 컬럼 파편에서 단일 제약 제거 (중복 방지)
-                    for (String colName : columnNames) {
-                        ColumnFragment frag = script.getColumnFragment(colName);
-                        if (frag != null) frag.removeConstraint(type);
-                    }
-                    // 번들 제약 파편 추가 (예: PRIMARY KEY (a, b))
-                    script.addBundleFragment(new BundleConstraintFragment(type, columnNames));
-                }
-            }
-        }
+//        for (ConstraintBundle bundle : table.getConstraintBundles()) {
+//            // 번들에 포함된 컬럼 이름들을 순서(position)대로 추출
+//            List<String> columnNames = bundle.getColumns().stream()
+//                    .map(SchemaColumn::getName)
+//                    .collect(Collectors.toList());
+//
+//            // 번들이 가진 모든 타입(역할)을 순회
+//            for (ConstraintType type : bundle.getTypes()) {
+//                if (type == ConstraintType.FOREIGN_KEY) {
+//                    // FK는 별도의 ALTER 구문 파편들로 처리
+//                    processForeignKey(source, bundle, script);
+//                } else {
+//                    // PK, UNIQUE 등의 경우 각 컬럼 파편에서 단일 제약 제거 (중복 방지)
+//                    for (String colName : columnNames) {
+//                        ColumnFragment frag = script.getColumnFragment(colName);
+//                        if (frag != null) frag.removeConstraint(type);
+//                    }
+//                    // 번들 제약 파편 추가 (예: PRIMARY KEY (a, b))
+//                    script.addBundleFragment(new BundleConstraintFragment(type, columnNames));
+//                }
+//            }
+//        }
 
         return script;
     }

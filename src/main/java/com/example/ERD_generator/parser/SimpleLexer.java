@@ -1,11 +1,13 @@
 package com.example.ERD_generator.parser;
 
+import org.springframework.stereotype.Component;
+
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-
+@Component
 public class SimpleLexer implements Lexer {
 
     private static final Map<String, TokenType> KEYWORDS = Map.ofEntries(

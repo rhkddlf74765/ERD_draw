@@ -77,4 +77,14 @@ public abstract class Attribute extends SchemaElement {
         childAttributes.remove(child);
     }
 
+    @Override
+    public String toString() {
+        return "Attribute{" +
+                "kind=" + kind +
+                ", parentAttribute=" + parentAttribute +
+                ", childAttributes=" + childAttributes +
+                ", name='" + name + '\'' +
+                ", entryType=" + entryType +
+                '}';
+    }
 }

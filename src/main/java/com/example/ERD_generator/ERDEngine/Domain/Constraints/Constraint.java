@@ -32,4 +32,12 @@ public abstract class Constraint {
     }
 
     public abstract String getValue();
+
+    @Override
+    public String toString() {
+        return "Constraint{" +
+                "id=" + id +
+                ", type=" + type +
+                '}';
+    }
 }

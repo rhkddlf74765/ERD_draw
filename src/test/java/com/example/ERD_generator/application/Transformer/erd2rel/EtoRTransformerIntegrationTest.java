@@ -16,8 +16,11 @@ import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.security.SecurityUtil;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,19 +38,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
+class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
 
     @Autowired
     private EtoRTransformer transformer;
 
     @Autowired
-    EntityTypeRepository entityTypeRepository;
+    private EntityTypeRepository entityTypeRepository;
 
     @Autowired
-    RelationshipRepository relationshipRepository;
+    private RelationshipRepository relationshipRepository;
 
     @Autowired
     private SchemaTableRepository schemaTableRepository;
+
+    @Autowired
+    private EntityManager em;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private final Long userId = 100L;
@@ -64,7 +70,7 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
     }
 
     @Test
-    @DisplayName("5개의 EntityType과 6개의 다양한 RelationshipType 변환 통합 테스트")
+    @DisplayName("5개의 EntityType과 6개의 다양한 RelationshipType 변환 통합 테스트 - 그룹 구조 반영")
     void testFullTransformationPipeline() {
         // 1. EntityType 5개 생성
         List<EntityType> entities = new ArrayList<>();
@@ -72,66 +78,73 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         for (int i = 1; i <= 5; i++) {
             EntityType entity = new EntityType("Entity_" + i, userId);
 
-
             // PK
             SingleAttribute pkAttr = new SingleAttribute("id", userId, AttributeType.INT);
-
-            pkAttr.getConstraints().add(ConstraintFactory.createConstraint(ConstraintType.PRIMARY_KEY, null));
+            pkAttr.getConstraints().add(
+                    ConstraintFactory.createConstraint(ConstraintType.PRIMARY_KEY, null)
+            );
             entity.addAttribute(pkAttr);
 
             // 일반 속성
             Attribute attr1 = new SingleAttribute("name", userId, AttributeType.VARCHAR);
             Attribute attr2 = new SingleAttribute("age", userId, AttributeType.INT);
-
-
             entity.addAttribute(attr1);
             entity.addAttribute(attr2);
 
-            // Multi Attribute (새로운 테이블 생성 유발)
+            // Multi Attribute
             MultiAttribute multiAttr = new MultiAttribute("phones", userId, AttributeType.VARCHAR);
             entity.addAttribute(multiAttr);
 
-            // Composite Attribute (내부 속성들이 컬럼으로 풀림)
+            // Composite Attribute
             CompositeAttribute compAttr = new CompositeAttribute("address", userId);
-
-            attr1 = new SingleAttribute("city", userId, AttributeType.VARCHAR);
-            attr2 = new SingleAttribute("zipcode", userId, AttributeType.VARCHAR);
-
-            compAttr.addChild(attr1);
-            compAttr.addChild(attr2);
+            Attribute city = new SingleAttribute("city", userId, AttributeType.VARCHAR);
+            Attribute zipcode = new SingleAttribute("zipcode", userId, AttributeType.VARCHAR);
+            compAttr.addChild(city);
+            compAttr.addChild(zipcode);
             entity.addAttribute(compAttr);
 
             entities.add(entity);
-
             entityTypeRepository.save(entity);
         }
 
-        // EntityType 변환 수행
+        // 2. EntityType -> Relational 변환
         for (EntityType entity : entities) {
             transformer.transform(entity);
         }
 
         schemaTableRepository.flush();
+        em.clear();
 
-        // Entity 변환 결과 검증
+        // 3. Entity 변환 결과 검증
         List<SchemaTable> createdEntityTables = schemaTableRepository.findByTableNameAndUserIdIn(
-                List.of("Entity_1", "Entity_2", "Entity_3", "Entity_4", "Entity_5"), userId);
+                List.of("Entity_1", "Entity_2", "Entity_3", "Entity_4", "Entity_5"),
+                userId
+        );
+
         assertThat(createdEntityTables).hasSize(5);
 
         for (SchemaTable table : createdEntityTables) {
-            assertThat(table.getColumns()).hasSize(5); // id, name, age, city, zipcode
-            assertThat(table.getPrimaryKeys()).hasSize(1);
-            assertThat(table.getPrimaryKeys().get(0).getName()).isEqualTo("id");
+            assertThat(table.getColumns())
+                    .extracting(SchemaColumn::getName)
+                    .contains("id", "name", "age", "city", "zipcode");
+
+            assertThat(table.hasPrimaryKey()).isTrue();
+            assertThat(table.getPrimaryKeys())
+                    .extracting(SchemaColumn::getName)
+                    .containsExactly("id");
         }
 
+        // Multi Attribute 테이블 일부 샘플 확인
         List<SchemaTable> multiTables = schemaTableRepository.findByTableNameAndUserIdIn(
-                List.of("Entity_1_phones", "Entity_2_phones"), userId);
+                List.of("Entity_1_phones", "Entity_2_phones"),
+                userId
+        );
         assertThat(multiTables).hasSize(2);
 
-        // 2. RelationshipType 6개 생성
+        // 4. RelationshipType 6개 생성
         List<RelationshipType> relationships = new ArrayList<>();
 
-        // Rel 1: 1:1 관계 (Entity_1 - Entity_2) -> Entity_2에 Entity_1의 FK 추가
+        // Rel 1: 1:1 (Entity_1 - Entity_2)
         RelationshipType rel1 = new RelationshipType("Rel_1_to_1", userId);
         rel1.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.ONE, entities.get(0), Participation.TOTAL),
@@ -139,7 +152,7 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         ));
         relationships.add(rel1);
 
-        // Rel 2: 1:N 관계 (Entity_2 - Entity_3) -> Entity_3에 Entity_2의 FK 추가
+        // Rel 2: 1:N (Entity_2 - Entity_3)
         RelationshipType rel2 = new RelationshipType("Rel_1_to_N", userId);
         rel2.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.ONE, entities.get(1), Participation.PARTIAL),
@@ -147,7 +160,7 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         ));
         relationships.add(rel2);
 
-        // Rel 3: N:M 관계 (Entity_3 - Entity_4) -> 교차 테이블 Rel_N_to_M 생성
+        // Rel 3: N:M (Entity_3 - Entity_4)
         RelationshipType rel3 = new RelationshipType("Rel_N_to_M", userId);
         rel3.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.MANY, entities.get(2), Participation.PARTIAL),
@@ -155,7 +168,7 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         ));
         relationships.add(rel3);
 
-        // Rel 4: N:M 관계 (Entity_4 - Entity_5) -> 교차 테이블 Rel_N_to_M_Attr 생성 및 속성 추가
+        // Rel 4: N:M + 속성
         RelationshipType rel4 = new RelationshipType("Rel_N_to_M_Attr", userId);
         rel4.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.MANY, entities.get(3), Participation.TOTAL),
@@ -164,7 +177,7 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         rel4.addAttribute(new SingleAttribute("since", userId, AttributeType.DATE));
         relationships.add(rel4);
 
-        // Rel 5: 1:N 관계 (Entity_1 - Entity_5) -> Entity_5에 Entity_1의 FK 추가
+        // Rel 5: 1:N (Entity_1 - Entity_5)
         RelationshipType rel5 = new RelationshipType("Rel_1_to_N_Self", userId);
         rel5.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.ONE, entities.get(0), Participation.TOTAL),
@@ -172,7 +185,7 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         ));
         relationships.add(rel5);
 
-        // Rel 6: N-ary (Entity_1, Entity_2, Entity_3) -> 교차 테이블 Rel_N_ary 생성
+        // Rel 6: N-ary (Entity_1, Entity_2, Entity_3)
         RelationshipType rel6 = new RelationshipType("Rel_N_ary", userId);
         rel6.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.MANY, entities.get(0), Participation.PARTIAL),
@@ -186,41 +199,86 @@ public class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
             relationshipRepository.save(rel);
         });
 
-
-        // Relationship 변환 수행
+        // 5. RelationshipType -> Relational 변환
         for (RelationshipType rel : relationships) {
             transformer.transform(rel);
         }
 
         schemaTableRepository.flush();
+        em.clear();
 
-        // 3. 변환 결과 검증
+        // 6. 변환 결과 검증
 
-        // 교차 테이블 검증
+        // (1) 교차 테이블 존재 여부 확인
         List<SchemaTable> junctionTables = schemaTableRepository.findByTableNameAndUserIdIn(
-                List.of("Rel_N_to_M", "Rel_N_to_M_Attr", "Rel_N_ary"), userId);
+                List.of("Rel_N_to_M", "Rel_N_to_M_Attr", "Rel_N_ary"),
+                userId
+        );
         assertThat(junctionTables).hasSize(3);
 
-        // 교차 테이블에 속성이 잘 추가되었는지 검증
-        SchemaTable nmTableWithAttr = junctionTables.stream()
-                .filter(t -> t.getTableName().equals("Rel_N_to_M_Attr"))
-                .findFirst().orElseThrow();
-        assertThat(nmTableWithAttr.getColumns().stream().anyMatch(c -> c.getName().equals("since"))).isTrue();
+        // (2) N:M + 속성 테이블 검증
+        SchemaTable nmTableWithAttr = schemaTableRepository
+                .findByTableNameAndUserId("Rel_N_to_M_Attr", userId)
+                .orElseThrow();
 
-        // N-ary 테이블 컬럼 수 검증 (Entity 1, 2, 3의 PK를 모두 FK로 가짐)
-        SchemaTable nAryTable = junctionTables.stream()
-                .filter(t -> t.getTableName().equals("Rel_N_ary"))
-                .findFirst().orElseThrow();
-        assertThat(nAryTable.getColumns().stream().anyMatch(c -> c.getName().equals("Entity_1.id"))).isTrue();
-        assertThat(nAryTable.getColumns().stream().anyMatch(c -> c.getName().equals("Entity_2.id"))).isTrue();
-        assertThat(nAryTable.getColumns().stream().anyMatch(c -> c.getName().equals("Entity_3.id"))).isTrue();
+        assertThat(nmTableWithAttr.getColumns().stream().map(SchemaColumn::getName))
+                .contains("since");
 
-        // 1:N 테이블에 FK 추가 여부 검증 (Entity_3에 Entity_2.id 추가)
-        SchemaTable entity3Table = schemaTableRepository.findByTableNameAndUserIdIn(List.of("Entity_3"), userId).get(0);
-        assertThat(entity3Table.getColumns().stream().anyMatch(c -> c.getName().equals("Entity_2.id"))).isTrue();
+        assertThat(nmTableWithAttr.getForeignKeyColumnGroups()).hasSize(2);
+        assertThat(nmTableWithAttr.hasPrimaryKey()).isTrue();
 
-        // 1:1 테이블에 FK 추가 여부 검증 (Entity_2에 Entity_1.id 추가)
-        SchemaTable entity2Table = schemaTableRepository.findByTableNameAndUserIdIn(List.of("Entity_2"), userId).get(0);
-        assertThat(entity2Table.getColumns().stream().anyMatch(c -> c.getName().equals("Entity_1.id"))).isTrue();
+        // (3) N-ary 테이블 검증
+        SchemaTable nAryTable = schemaTableRepository
+                .findByTableNameAndUserId("Rel_N_ary", userId)
+                .orElseThrow();
+
+        assertThat(nAryTable.getColumns().stream().map(SchemaColumn::getName))
+                .contains("Entity_1.id", "Entity_2.id", "Entity_3.id");
+
+        assertThat(nAryTable.getForeignKeyColumnGroups()).hasSize(3);
+        assertThat(nAryTable.hasPrimaryKey()).isTrue();
+
+        assertThat(nAryTable.getPrimaryKeys().stream().map(SchemaColumn::getName))
+                .contains("Entity_1.id", "Entity_2.id", "Entity_3.id");
+
+        // (4) 1:N 관계 검증 - Entity_3에 Entity_2.id FK 추가
+        SchemaTable entity3Table = schemaTableRepository
+                .findByTableNameAndUserId("Entity_3", userId)
+                .orElseThrow();
+
+        assertThat(entity3Table.getColumns().stream().map(SchemaColumn::getName))
+                .contains("Entity_2.id");
+
+        assertThat(entity3Table.getForeignKeyColumnGroups()).hasSize(1);
+
+        ForeignKeyColumnGroup entity3FkGroup = entity3Table.getForeignKeyColumnGroups().get(0);
+        assertThat(entity3FkGroup.getReferencedTable().getTableName()).isEqualTo("Entity_2");
+        assertThat(entity3FkGroup.getMembers().stream()
+                .map(member -> member.getLocalColumn().getName()))
+                .containsExactly("Entity_2.id");
+
+        // 1:N이므로 단일 FK 컬럼에 UNIQUE는 없어야 함
+        SchemaColumn entity3FkColumn = entity3Table.getColumnByName("Entity_2.id");
+        assertThat(entity3FkColumn).isNotNull();
+        assertThat(entity3FkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isFalse();
+
+        // (5) 1:1 관계 검증 - Entity_2에 Entity_1.id FK 추가
+        SchemaTable entity2Table = schemaTableRepository
+                .findByTableNameAndUserId("Entity_2", userId)
+                .orElseThrow();
+
+        assertThat(entity2Table.getColumns().stream().map(SchemaColumn::getName))
+                .contains("Entity_1.id");
+
+        assertThat(entity2Table.getForeignKeyColumnGroups()).hasSize(1);
+
+        ForeignKeyColumnGroup entity2FkGroup = entity2Table.getForeignKeyColumnGroups().get(0);
+        assertThat(entity2FkGroup.getReferencedTable().getTableName()).isEqualTo("Entity_1");
+
+        SchemaColumn entity2FkColumn = entity2Table.getColumnByName("Entity_1.id");
+        assertThat(entity2FkColumn).isNotNull();
+
+        // 1:1이면 단일 FK 컬럼에 UNIQUE가 붙는 현재 구조를 검증
+        assertThat(entity2FkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
     }
 }

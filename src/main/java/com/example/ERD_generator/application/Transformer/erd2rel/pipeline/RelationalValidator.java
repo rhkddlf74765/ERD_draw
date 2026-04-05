@@ -2,7 +2,7 @@ package com.example.ERD_generator.application.Transformer.erd2rel.pipeline;
 
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.common.type.ConstraintType;
-import com.example.ERD_generator.relationalModel.domain.SchemaColumn;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.springframework.stereotype.Component;
 
@@ -39,8 +39,7 @@ public class RelationalValidator {
 
     private void checkPrimaryKeyExists(SchemaTable table) {
 
-        boolean hasPk = table.getConstraintBundles().stream()
-                .anyMatch(tc -> tc.hasType(ConstraintType.PRIMARY_KEY));
+        boolean hasPk = table.hasPrimaryKey();
 
         if (!hasPk)
             throw new IllegalStateException("무결성 위반: 테이블 '" + table.getTableName() + "'에 Primary Key가 정의되지 않았습니다.");

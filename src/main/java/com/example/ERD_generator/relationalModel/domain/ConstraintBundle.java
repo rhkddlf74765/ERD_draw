@@ -2,6 +2,7 @@ package com.example.ERD_generator.relationalModel.domain;
 
 
 import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+@Deprecated
 @Getter @Setter
 @Entity
 @NoArgsConstructor

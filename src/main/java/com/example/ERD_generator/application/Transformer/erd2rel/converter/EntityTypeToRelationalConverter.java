@@ -6,13 +6,14 @@ import com.example.ERD_generator.application.Transformer.erd2rel.model.Attribute
 import com.example.ERD_generator.application.Transformer.erd2rel.model.MappingRequest;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaTableSpec;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * Relational model에서 사용할 수 있도록 {@link EntityType}을 변환한다.
  * <p>{@link EntityType} 내부에서 {@link  com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute MultiAttribute}를
- * 가질 수 있다. 이 경우 생성된 {@link SchemaTable}의 내부에 {@link com.example.ERD_generator.relationalModel.domain.SchemaColumn SchemaColumn}으로
+ * 가질 수 있다. 이 경우 생성된 {@link SchemaTable}의 내부에 {@link SchemaColumn SchemaColumn}으로
  * 저장되는 것이 아닌 새로운 테이블을 생성해야 하므로 {@link SchemaTable}로 변환하는 것이 아닌 {@link RelationalMappingBlueprint}로 변환하도록 한다.
  */
 @Component

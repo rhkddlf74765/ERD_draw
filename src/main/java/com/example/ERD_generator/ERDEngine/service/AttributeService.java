@@ -69,7 +69,12 @@ public class AttributeService {
      * @throws IllegalArgumentException 제약조건을 주입받고자 하는 속성의 종류가 {@link CompositeAttribute} 일 경우 발생
      */
     public void injectConstraintsToAttribute(Attribute attr ,List<Constraint> constraints){
-        if (attr instanceof CompositeAttribute){
+
+        if (attr instanceof SingleAttribute single)
+            single.setConstraints(constraints);
+        else if (attr instanceof MultiAttribute multi)
+            multi.setConstraints(constraints);
+        else {
             throw new IllegalArgumentException("Constraints cannot be injected into an composite attribute");
         }
     }

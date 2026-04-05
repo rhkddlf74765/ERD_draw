@@ -40,4 +40,11 @@ public class SingleAttribute extends Attribute {
         this.dataType = type;
     }
 
+    @Override
+    public String toString() {
+        return "SingleAttribute{" +
+                "dataType=" + dataType +
+                ", constraints=" + constraints +
+                '}';
+    }
 }
