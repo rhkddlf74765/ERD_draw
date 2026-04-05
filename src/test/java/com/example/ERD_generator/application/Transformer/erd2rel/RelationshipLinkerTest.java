@@ -1,9 +1,12 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
-import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpec;
-import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecConstraint;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
+import com.example.ERD_generator.application.Transformer.erd2rel.converter.AttributeToRelationalConverter;
+import com.example.ERD_generator.application.Transformer.erd2rel.converter.EntityTypeToRelationalConverter;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationshipLinker;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
@@ -109,31 +112,85 @@ class RelationshipLinkerTest {
     }
 
     @Test
-    @DisplayName("비식별 복합 관계(NON_IDENTIFY_COMPOSITE): 기존 PK가 없으면 FK 컬럼 전체가 PK가 된다")
-    void link_nonIdentifyCompositePolicy() {
-        SchemaTable dominant = createTableWithPrimaryKey("Parent", "id");
-        SchemaTable subordinate = new SchemaTable("Child", userId);
+    @DisplayName("1:1 비식별 관계에서 부모가 복합 PK이면 FK 그룹은 복합 FK로 생성되고, 현재 구현상 각 FK 컬럼 UNIQUE + 복합 UNIQUE 그룹이 함께 생긴다")
+    void link_oneToOneIndependent_withCompositeParentPk() {
+        SchemaTable parent = new SchemaTable("Account", userId);
+
+        SchemaColumn tenantId = new SchemaColumn("tenant_id", AttributeType.INT);
+        SchemaColumn accountId = new SchemaColumn("account_id", AttributeType.INT);
+        parent.addColumn(tenantId);
+        parent.addColumn(accountId);
+
+        PrimaryKeyGroup parentPk = new PrimaryKeyGroup("PK_Account");
+        parent.setPrimaryKeyGroup(parentPk);
+        parentPk.addColumn(tenantId);
+        parentPk.addColumn(accountId);
+
+        SchemaTable child = createTableWithPrimaryKey("Profile", "profile_id");
 
         KeySpec keySpec = new KeySpec(
-                List.of("Parent"),
-                "Child",
+                List.of("Account"),
+                "Profile",
+                RelationMappingType.ONE_TO_ONE,
+                KeyIdentifyingPolicy.NON_IDENTIFY_INDEPENDENT,
+                new KeySpecConstraint(true, true)
+        );
+
+        linker.link(child, List.of(parent), keySpec);
+
+        assertThat(child.getColumns())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("profile_id", "Account.tenant_id", "Account.account_id");
+
+        assertThat(child.getPrimaryKeys())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("profile_id");
+
+        assertThat(child.getForeignKeyColumnGroups()).hasSize(1);
+        ForeignKeyColumnGroup fkGroup = child.getForeignKeyColumnGroups().get(0);
+
+        assertThat(fkGroup.getMembers())
+                .extracting(member -> member.getLocalColumn().getName())
+                .containsExactly("Account.tenant_id", "Account.account_id");
+
+        SchemaColumn fk1 = child.getColumnByName("Account.tenant_id");
+        SchemaColumn fk2 = child.getColumnByName("Account.account_id");
+
+        assertThat(fk1.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+        assertThat(fk2.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+
+        assertThat(child.getCompositeColumnGroups()).hasSize(1);
+        assertThat(child.getCompositeColumnGroups().get(0).getMembers())
+                .extracting(member -> member.getColumn().getName())
+                .containsExactly("Account.tenant_id", "Account.account_id");
+    }
+
+    @Test
+    @DisplayName("식별 관계에서 자식이 기존 PK를 가지고 있으면 새 FK가 기존 PK 뒤에 append 된다")
+    void link_identifyingPolicy_appendsFkAfterExistingPk() {
+        SchemaTable parent = createTableWithPrimaryKey("Order", "order_id");
+        SchemaTable child = createTableWithPrimaryKey("OrderItem", "item_seq");
+
+        KeySpec keySpec = new KeySpec(
+                List.of("Order"),
+                "OrderItem",
                 RelationMappingType.ONE_TO_MANY,
-                KeyIdentifyingPolicy.NON_IDENTIFY_COMPOSITE,
+                KeyIdentifyingPolicy.IDENTIFY,
                 new KeySpecConstraint(true, false)
         );
 
-        linker.link(subordinate, List.of(dominant), keySpec);
+        linker.link(child, List.of(parent), keySpec);
 
-        assertThat(subordinate.getColumns()).hasSize(1);
-        assertThat(subordinate.getColumns().get(0).getName()).isEqualTo("Parent.id");
-
-        assertThat(subordinate.hasPrimaryKey()).isTrue();
-        assertThat(subordinate.getPrimaryKeys())
+        assertThat(child.getPrimaryKeys())
                 .extracting(SchemaColumn::getName)
-                .containsExactly("Parent.id");
+                .containsExactly("item_seq", "Order.order_id");
 
-        assertThat(subordinate.getForeignKeyColumnGroups()).hasSize(1);
+        assertThat(child.getForeignKeyColumnGroups()).hasSize(1);
+        assertThat(child.getForeignKeyColumnGroups().get(0).getMembers())
+                .extracting(member -> member.getLocalColumn().getName())
+                .containsExactly("Order.order_id");
     }
+
 
     @Test
     @DisplayName("비식별 독립 관계(NON_IDENTIFY_INDEPENDENT): 자식 PK가 없으면 예외 발생")
