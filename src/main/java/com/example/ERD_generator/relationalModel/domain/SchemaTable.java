@@ -124,14 +124,8 @@ public class SchemaTable {
      * 여기서는 composite group에 속하지 않은 컬럼만 standalone으로 본다.
      */
     public List<SchemaColumn> getStandaloneColumns() {
-        Set<Long> compositeMemberColumnIds = compositeColumnGroups.stream()
-                .flatMap(group -> group.getMembers().stream())
-                .map(member -> member.getColumn().getId())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
         return columns.stream()
-                .filter(column -> !compositeMemberColumnIds.contains(column.getId()))
+                .filter(column -> !isColumnUsedInCompositeGroup(column))
                 .toList();
     }
 

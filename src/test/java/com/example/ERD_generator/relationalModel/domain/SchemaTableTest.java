@@ -25,7 +25,7 @@ public class SchemaTableTest {
 
         assertThatThrownBy(() -> table.addColumn(new SchemaColumn("member_id", anyType())))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Duplicate")
+                .hasMessageContaining("중복")
                 .hasMessageContaining("member_id");
     }
 
