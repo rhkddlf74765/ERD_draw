@@ -81,7 +81,7 @@ function createLineItem(lineNumber, initialValue = "") {
     item.innerHTML = `
     <div class="line-wrapper">
       <div class="line-number">${lineNumber}</div>
-      <input type="text" class="input-field" id="input-${lineNumber}" />
+      <input type="text" class="input-field" id="input-${lineNumber}" placeholder="내용을 입력하세요..." />
       <button class="delete-line-btn" aria-label="delete" title="삭제">×</button>
     </div>
     <div id="res-${lineNumber}" class="response-msg"></div>
@@ -190,6 +190,7 @@ async function handleLineSave(lineNumber, content, { reason }) {
     const userId = getUserId();
     if (!userId) {
         showLineStatus(lineNumber, "error", "User ID를 먼저 입력하세요.");
+        userIdInput.focus(); // 보완: ID 입력창으로 포커스
         return false;
     }
 
@@ -202,9 +203,7 @@ async function handleLineSave(lineNumber, content, { reason }) {
     const method = isUpdate ? "PATCH" : "POST";
 
     // 생성 시에는 목록(/lines)에, 수정 시에는 특정 항목(/lines/{num})에 요청
-    const url = isUpdate
-        ? `${API_BASE}/api/users/${encodeURIComponent(userId)}/lines/${lineNumber}`
-        : `${API_BASE}/api/users/${encodeURIComponent(userId)}/lines/${lineNumber}`;
+    const url = `${API_BASE}/api/users/${encodeURIComponent(userId)}/lines/${lineNumber}`;
 
     try {
         const response = await fetch(url, {
@@ -284,17 +283,38 @@ async function deleteLine(lineNumber) {
     }
 }
 
+/**
+ * 수동 모드 전용: 전체 라인 수집 및 그리기 요청
+ */
 async function drawAll() {
     const userId = getUserId();
-    if (!userId) return;
+    if (!userId) {
+        alert("User ID를 먼저 입력해주세요.");
+        userIdInput.focus();
+        return;
+    }
 
     resizeCanvasToContainer();
     overlay.style.display = "none";
 
-    // 수동 모드에서만 의미있음
+    // 보완: 현재 에디터에 있는 모든 라인 수집
+    const allLines = [];
+    for (let i = 0; i <= lineCount; i++) {
+        const input = document.getElementById(`input-${i}`);
+        if (input && input.value.trim() !== "") {
+            allLines.push({
+                lineNumber: i,
+                content: input.value.trim(),
+                isIndented: input.classList.contains("indent-1")
+            });
+        }
+    }
+
+    // 수동 모드 DTO 구성
     const dto = {
         displayMode: getDisplayMode(),
-        executionPolicy: EXEC_MANUAL
+        executionPolicy: EXEC_MANUAL,
+        lines: allLines // 보완: 전체 데이터 포함
     };
 
     try {

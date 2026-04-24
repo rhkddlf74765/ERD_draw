@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로그인 | ERD Editor</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}" />
+</head>
+<body class="auth-page">
+<main class="auth-shell">
+  <section class="auth-card">
+    <div class="auth-brand">ERD Editor</div>
+    <h1>로그인</h1>
+    <p class="auth-description">JWT 인증으로 워크스페이스에 접속해 ERD 작업을 이어갑니다.</p>
+
+    <div class="auth-message visible error" th:if="${loginError}" th:text="${loginError}"></div>
+
+    <form class="auth-form" method="post" th:action="@{/login}">
+      <label class="auth-field">
+        <span>이메일</span>
+        <input type="email" name="email" placeholder="you@example.com" required />
+      </label>
+
+      <label class="auth-field">
+        <span>비밀번호</span>
+        <input type="password" name="password" placeholder="비밀번호" required />
+      </label>
+
+      <button type="submit" class="auth-submit">로그인</button>
+    </form>
+
+    <div class="auth-footer">
+      <span>계정이 없나요?</span>
+      <a th:href="@{/signup}">회원가입</a>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { fetchCurrentSession } from '/js/auth.js';
+
+  const existingSession = await fetchCurrentSession();
+  if (existingSession) {
+    window.location.href = '/index';
+  }
+</script>
+</body>
+</html>
