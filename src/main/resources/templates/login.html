@@ -35,14 +35,5 @@
     </div>
   </section>
 </main>
-
-<script type="module">
-  import { fetchCurrentSession } from '/js/auth.js';
-
-  const existingSession = await fetchCurrentSession();
-  if (existingSession) {
-    window.location.href = '/index';
-  }
-</script>
 </body>
 </html>

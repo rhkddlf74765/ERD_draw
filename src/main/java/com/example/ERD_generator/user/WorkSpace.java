@@ -1,19 +1,8 @@
 package com.example.ERD_generator.user;
 
-import jakarta.persistence.Access;
-import jakarta.persistence.AccessType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
-import jakarta.persistence.Table;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -51,8 +40,9 @@ public class WorkSpace {
     @Column(nullable = false)
     private boolean selected;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String displayMode;
+    private DisplayMode displayMode;
 
     @Column(nullable = false)
     private boolean realtimeEnabled;
@@ -74,7 +64,7 @@ public class WorkSpace {
             String relationalModelContent,
             String sqlContent,
             boolean selected,
-            String displayMode,
+            DisplayMode displayMode,
             boolean realtimeEnabled
     ) {
         this.name = name;
@@ -82,7 +72,7 @@ public class WorkSpace {
         this.relationalModelContent = relationalModelContent;
         this.sqlContent = sqlContent;
         this.selected = selected;
-        this.displayMode = displayMode == null ? "BOTH" : displayMode;
+        this.displayMode = displayMode == null ? DisplayMode.DUAL_MODEL : displayMode;
         this.realtimeEnabled = realtimeEnabled;
     }
 
@@ -92,7 +82,7 @@ public class WorkSpace {
         createdAt = now;
         updatedAt = now;
         if (displayMode == null) {
-            displayMode = "BOTH";
+            displayMode = DisplayMode.DUAL_MODEL;
         }
     }
 

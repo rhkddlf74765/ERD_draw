@@ -4,7 +4,6 @@ public record AuthResponse(
         Long id,
         String name,
         String email,
-        String role,
-        Long selectedWorkspaceId
+        String role
 ) {
 }

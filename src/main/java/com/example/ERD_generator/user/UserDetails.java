@@ -12,7 +12,6 @@ public class UserDetails implements org.springframework.security.core.userdetail
     private final String password;
     private final String name;
     private final Role role;
-    private final Long selectedWorkspaceId;
 
     public UserDetails(User user) {
         this.id = user.getId();
@@ -20,7 +19,6 @@ public class UserDetails implements org.springframework.security.core.userdetail
         this.password = user.getPassword();
         this.name = user.getName();
         this.role = user.getRole();
-        this.selectedWorkspaceId = user.getSelectedWorkSpace() == null ? null : user.getSelectedWorkSpace().getId();
     }
 
     public Long getId() {
@@ -33,10 +31,6 @@ public class UserDetails implements org.springframework.security.core.userdetail
 
     public Role getRole() {
         return role;
-    }
-
-    public Long getSelectedWorkspaceId() {
-        return selectedWorkspaceId;
     }
 
     @Override

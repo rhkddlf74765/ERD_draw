@@ -23,7 +23,6 @@ function normalizeSession(user) {
     name: user.name,
     email: user.email,
     role: user.role,
-    selectedWorkspaceId: user.selectedWorkspaceId ?? null,
   };
 }
 
@@ -70,17 +69,6 @@ export async function signup({ name, email, password }) {
   }
 
   const data = await remoteRequest('/api/auth/signup', { name, email, password });
-  const session = normalizeSession(data.user ?? data);
-  saveSession(session);
-  return session;
-}
-
-export async function login({ email, password }) {
-  if (!email || !password) {
-    throw new Error('이메일과 비밀번호를 입력하세요.');
-  }
-
-  const data = await remoteRequest('/api/auth/login', { email, password });
   const session = normalizeSession(data.user ?? data);
   saveSession(session);
   return session;

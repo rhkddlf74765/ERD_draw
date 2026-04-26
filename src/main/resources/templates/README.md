@@ -47,4 +47,4 @@
 현재는 빠른 화면 확인을 위해 `js/auth.js`에서 `USE_REMOTE_AUTH = false` 로 두었습니다.
 즉, 로그인/회원가입은 우선 로컬 저장소 기반으로 동작합니다.
 
-백엔드 인증 API를 연결하려면 `USE_REMOTE_AUTH = true` 로 바꾸고 `/api/auth/login`, `/api/auth/signup` 응답 형식을 맞추면 됩니다.
+백엔드 인증 API를 연결하려면 `USE_REMOTE_AUTH = true` 로 바꾸고 `/api/auth/signup` 응답 형식을 맞추면 됩니다.

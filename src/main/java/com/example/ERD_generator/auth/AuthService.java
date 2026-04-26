@@ -54,9 +54,11 @@ public class AuthService {
             throw new IllegalArgumentException("이메일과 비밀번호를 입력해야 합니다.");
         }
 
+        // email로 계정 조회
         User user = userRepository.findByEmail(request.email().trim())
                 .orElseThrow(() -> new IllegalArgumentException("이메일 또는 비밀번호가 올바르지 않습니다."));
 
+        // 비밀번호 검증
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new IllegalArgumentException("이메일 또는 비밀번호가 올바르지 않습니다.");
         }
@@ -79,8 +81,7 @@ public class AuthService {
                 userDetails.getId(),
                 userDetails.getDisplayName(),
                 userDetails.getUsername(),
-                userDetails.getRole().name(),
-                userDetails.getSelectedWorkspaceId()
+                userDetails.getRole().name()
         );
     }
 
@@ -97,6 +98,9 @@ public class AuthService {
         return value == null || value.isBlank();
     }
 
-    public record AuthPayload(String token, AuthResponse response) {
+    public record AuthPayload(
+            String token,
+            AuthResponse response
+    ) {
     }
 }
