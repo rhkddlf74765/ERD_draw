@@ -39,7 +39,7 @@ public class LineMappingDAOTest extends AbstractintegrationTest {
         // 2. DAO의 SQL과 일치하는 스키마 생성 (element_type 필수 포함)
         jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +
                 "id SERIAL PRIMARY KEY, " +
-                "user_id BIGINT NOT NULL, " +
+                "workspace_id BIGINT NOT NULL, " +
                 "line_number INT NOT NULL, " +
                 "element_id BIGINT NOT NULL, " +
                 "element_type VARCHAR(255) NOT NULL" +

@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "query_line_mapping",
             uniqueConstraints = {
                 @UniqueConstraint(
-                        name = "uk_user_line",
+                        name = "uk_workspace_line",
                         columnNames = {"workspace_id", "line_number"}
                 )
             })
