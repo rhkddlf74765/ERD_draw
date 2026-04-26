@@ -107,7 +107,7 @@ public class RelationalMappingTest {
 
         RelationshipType rel = Mockito.mock(RelationshipType.class);
         Mockito.when(rel.getId()).thenReturn(100L);
-        Mockito.when(rel.getUserId()).thenReturn(userId);
+        Mockito.when(rel.getWorkspaceId()).thenReturn(userId);
 
         // dominant 설정
         RelationshipParticipant dominant = Mockito.mock(RelationshipParticipant.class);

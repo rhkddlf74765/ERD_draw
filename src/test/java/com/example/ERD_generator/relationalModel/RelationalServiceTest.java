@@ -40,7 +40,7 @@ public class RelationalServiceTest {
     void createTable_Success() {
         // static method mocking (SecurityUtil)
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(USER_ID);
 
             SchemaTable table = new SchemaTable("UserTable", USER_ID);
             when(tableRepository.save(any(SchemaTable.class))).thenReturn(table);
@@ -48,7 +48,7 @@ public class RelationalServiceTest {
             SchemaTable result = relationalService.createTable("UserTable");
 
             assertThat(result.getTableName()).isEqualTo("UserTable");
-            assertThat(result.getUserId()).isEqualTo(USER_ID);
+            assertThat(result.getWorkspaceId()).isEqualTo(USER_ID);
             verify(tableRepository, times(1)).save(any(SchemaTable.class));
         }
     }
@@ -90,8 +90,8 @@ public class RelationalServiceTest {
     @DisplayName("테이블 삭제 시 존재하지 않는 ID면 예외가 발생한다")
     void deleteTable_NotFound_ThrowsException() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
-            when(tableRepository.findByIdAndUserIdWithColumns(anyLong(), anyLong()))
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(USER_ID);
+            when(tableRepository.findByIdAndWorkspaceIdWithColumns(anyLong(), anyLong()))
                     .thenReturn(Optional.empty());
 
             assertThrows(IllegalArgumentException.class, () -> {

@@ -26,13 +26,13 @@ public class EntityTypeServiceTest extends AbstractintegrationTest {
     @DisplayName("EntityType 생성 및 저장 테스트")
     void createEntityTypeTest() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_USER_ID);
 
             EntityType entity = entityTypeService.createEntityType("User");
 
             assertThat(entity.getId()).isNotNull();
             assertThat(entity.getName()).isEqualTo("User");
-            assertThat(entity.getUserId()).isEqualTo(TEST_USER_ID);
+            assertThat(entity.getWorkspaceId()).isEqualTo(TEST_USER_ID);
         }
     }
 
@@ -40,7 +40,7 @@ public class EntityTypeServiceTest extends AbstractintegrationTest {
     @DisplayName("EntityType 이름 수정 테스트")
     void updateEntityTypeNameTest() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_USER_ID);
 
             EntityType entity = entityTypeService.createEntityType("User");
             entityTypeService.updateEntityTypeName(entity.getId(), "Member");

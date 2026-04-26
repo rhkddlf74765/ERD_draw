@@ -51,7 +51,7 @@ public class EntityTypeTest {
 
         // SecurityUtil의 정적 메서드 Mocking
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
             String entityName = "UserTable";
             EntityType mockEntity = new EntityType(entityName, mockedUserId);
@@ -70,14 +70,14 @@ public class EntityTypeTest {
     @DisplayName("EntityType 삭제 테스트")
     public void deleteEntityTypeTest() {
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
-            when(entityTypeRepository.findByIdAndUserIdwithAttrs(entityId, mockedUserId))
+            when(entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId))
                     .thenReturn(Optional.of(savedEntity));
 
             entityTypeService.deleteEntityType(entityId);
 
-            verify(entityTypeRepository, times(1)).findByIdAndUserIdwithAttrs(entityId, mockedUserId);
+            verify(entityTypeRepository, times(1)).findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId);
 
             verify(entityTypeRepository, times(1)).delete(savedEntity);
         }
@@ -87,15 +87,15 @@ public class EntityTypeTest {
     @DisplayName("EntityType 업데이트 테스트")
     public void updateEntityTypeTest() {
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
-            when(entityTypeRepository.findByIdAndUserIdwithAttrs(entityId, mockedUserId))
+            when(entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId))
                     .thenReturn(Optional.of(savedEntity));
 
             entityTypeService.updateEntityTypeName(entityId, "new name");
 
             assertEquals("new name", savedEntity.getName());
-            assertEquals(mockedUserId, savedEntity.getUserId());
+            assertEquals(mockedUserId, savedEntity.getWorkspaceId());
         }
     }
 
@@ -103,17 +103,17 @@ public class EntityTypeTest {
     @DisplayName("EntityType 조회 테스트")
     public void getEntityTypeTest() {
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
-            when(entityTypeRepository.findByIdAndUserIdwithAttrs(entityId, mockedUserId))
+            when(entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId))
                     .thenReturn(Optional.of(savedEntity));
 
             EntityType result = entityTypeService.getEntityType(entityId);
 
             assertNotNull(result);
             assertEquals(entityId, result.getId());
-            assertEquals(mockedUserId, result.getUserId());
-            verify(entityTypeRepository, times(1)).findByIdAndUserIdwithAttrs(entityId, mockedUserId);
+            assertEquals(mockedUserId, result.getWorkspaceId());
+            verify(entityTypeRepository, times(1)).findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId);
         }
     }
 
@@ -121,9 +121,9 @@ public class EntityTypeTest {
     @DisplayName("EntityType 조회 실패 테스트")
     public void getEntityTypeFailTest() {
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
-            when(entityTypeRepository.findByIdAndUserIdwithAttrs(99999L, mockedUserId))
+            when(entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(99999L, mockedUserId))
                     .thenReturn(Optional.empty());
             assertThrows(IllegalArgumentException.class, () -> entityTypeService.getEntityType(99999L));
         }
@@ -133,9 +133,9 @@ public class EntityTypeTest {
     @DisplayName("유저의 모든 EntityType 조회")
     void getAllEntityTypeTest() {
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
-            when(entityTypeRepository.findAllByUserId(mockedUserId))
+            when(entityTypeRepository.findAllByWorkspaceId(mockedUserId))
                     .thenReturn(List.of(savedEntity));
 
             List<EntityType> result = entityTypeService.getAllEntityTypes(mockedUserId);
@@ -150,7 +150,7 @@ public class EntityTypeTest {
     @DisplayName("EntityType에 Attritube 추가 및 조회 테스트")
     void addAttributeToEntityTypeTest() {
         try (MockedStatic<SecurityUtil> mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class)) {
-            mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+            mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(mockedUserId);
 
             // 1. Given: EntityType 준비
             String entityName = "OrderTable";
@@ -170,7 +170,7 @@ public class EntityTypeTest {
             entityType.addAttribute(attr2);
 
             // 레포지토리 조회 Mocking (조회 시점에 연관된 Attribute가 같이 나와야 함)
-            when(entityTypeRepository.findByIdAndUserIdwithAttrs(entityId, mockedUserId))
+            when(entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId))
                     .thenReturn(Optional.of(entityType));
 
             // 4. Then: 조회 결과 검증
@@ -180,7 +180,7 @@ public class EntityTypeTest {
             assertEquals(2, result.getAttributes().size()); // 2개의 속성이 잘 들어있는가?
             assertEquals("order_id", result.getAttributes().get(0).getName());
 
-            verify(entityTypeRepository, times(1)).findByIdAndUserIdwithAttrs(entityId, mockedUserId);
+            verify(entityTypeRepository, times(1)).findByIdAndWorkspaceIdwithAttrs(entityId, mockedUserId);
         }
     }
 

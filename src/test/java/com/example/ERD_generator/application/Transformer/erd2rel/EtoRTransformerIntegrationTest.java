@@ -61,7 +61,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
     @BeforeEach
     void setUp() {
         mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(userId);
+        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(userId);
     }
 
     @AfterEach
@@ -116,7 +116,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         em.clear();
 
         // 3. Entity 변환 결과 검증
-        List<SchemaTable> createdEntityTables = schemaTableRepository.findByTableNameAndUserIdIn(
+        List<SchemaTable> createdEntityTables = schemaTableRepository.findByTableNameAndWorkspaceIdIn(
                 List.of("Entity_1", "Entity_2", "Entity_3", "Entity_4", "Entity_5"),
                 userId
         );
@@ -135,7 +135,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         }
 
         // Multi Attribute 테이블 일부 샘플 확인
-        List<SchemaTable> multiTables = schemaTableRepository.findByTableNameAndUserIdIn(
+        List<SchemaTable> multiTables = schemaTableRepository.findByTableNameAndWorkspaceIdIn(
                 List.of("Entity_1_phones", "Entity_2_phones"),
                 userId
         );
@@ -210,7 +210,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
         // 6. 변환 결과 검증
 
         // (1) 교차 테이블 존재 여부 확인
-        List<SchemaTable> junctionTables = schemaTableRepository.findByTableNameAndUserIdIn(
+        List<SchemaTable> junctionTables = schemaTableRepository.findByTableNameAndWorkspaceIdIn(
                 List.of("Rel_N_to_M", "Rel_N_to_M_Attr", "Rel_N_ary"),
                 userId
         );
@@ -218,7 +218,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
 
         // (2) N:M + 속성 테이블 검증
         SchemaTable nmTableWithAttr = schemaTableRepository
-                .findByTableNameAndUserId("Rel_N_to_M_Attr", userId)
+                .findByTableNameAndWorkspaceId("Rel_N_to_M_Attr", userId)
                 .orElseThrow();
 
         assertThat(nmTableWithAttr.getColumns().stream().map(SchemaColumn::getName))
@@ -229,7 +229,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
 
         // (3) N-ary 테이블 검증
         SchemaTable nAryTable = schemaTableRepository
-                .findByTableNameAndUserId("Rel_N_ary", userId)
+                .findByTableNameAndWorkspaceId("Rel_N_ary", userId)
                 .orElseThrow();
 
         assertThat(nAryTable.getColumns().stream().map(SchemaColumn::getName))
@@ -243,7 +243,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
 
         // (4) 1:N 관계 검증 - Entity_3에 Entity_2.id FK 추가
         SchemaTable entity3Table = schemaTableRepository
-                .findByTableNameAndUserId("Entity_3", userId)
+                .findByTableNameAndWorkspaceId("Entity_3", userId)
                 .orElseThrow();
 
         assertThat(entity3Table.getColumns().stream().map(SchemaColumn::getName))
@@ -264,7 +264,7 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
 
         // (5) 1:1 관계 검증 - Entity_2에 Entity_1.id FK 추가
         SchemaTable entity2Table = schemaTableRepository
-                .findByTableNameAndUserId("Entity_2", userId)
+                .findByTableNameAndWorkspaceId("Entity_2", userId)
                 .orElseThrow();
 
         assertThat(entity2Table.getColumns().stream().map(SchemaColumn::getName))

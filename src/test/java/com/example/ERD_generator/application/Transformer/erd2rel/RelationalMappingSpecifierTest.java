@@ -1,5 +1,11 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
@@ -15,12 +21,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
-
 @ExtendWith(MockitoExtension.class)
 class RelationalMappingSpecifierTest {
 
@@ -34,28 +34,28 @@ class RelationalMappingSpecifierTest {
     private RelationalMappingSpecifier specifier;
 
     @Test
-    @DisplayName("EntityType 변환 시 EntityTypeToRelationalConverter 호출 테스트")
+    @DisplayName("EntityType conversion delegates to EntityTypeToRelationalConverter")
     void convertEntityType() {
-        Long userId = 1L;
-        EntityType entityType = new EntityType("User", userId);
-        MappingRequest<SchemaElement> request = new MappingRequest<>(entityType, userId);
+        Long workspaceId = 1L;
+        EntityType entityType = new EntityType("User", workspaceId);
+        MappingRequest<SchemaElement> request = new MappingRequest<>(entityType, workspaceId);
 
         RelationalMappingBlueprint result = specifier.convert(request);
 
-        assertThat(result.getUserId()).isEqualTo(userId);
+        assertThat(result.getWorkspaceId()).isEqualTo(workspaceId);
         verify(entityTypeToRelationalConverter, times(1)).fill(any(), eq(result));
     }
 
     @Test
-    @DisplayName("RelationshipType 변환 시 RelationshipTypeToRelationalConverter 호출 테스트")
+    @DisplayName("RelationshipType conversion delegates to RelationshipTypeToRelationalConverter")
     void convertRelationshipType() {
-        Long userId = 2L;
-        RelationshipType relationshipType = new RelationshipType("User_Role", userId);
-        MappingRequest<com.example.ERD_generator.ERDEngine.Domain.SchemaElement> request = new MappingRequest<>(relationshipType, userId);
+        Long workspaceId = 2L;
+        RelationshipType relationshipType = new RelationshipType("User_Role", workspaceId);
+        MappingRequest<SchemaElement> request = new MappingRequest<>(relationshipType, workspaceId);
 
         RelationalMappingBlueprint result = specifier.convert(request);
 
-        assertThat(result.getUserId()).isEqualTo(userId);
+        assertThat(result.getWorkspaceId()).isEqualTo(workspaceId);
         verify(relationshipTypeToRelationalConverter, times(1)).fill(any(), eq(result));
     }
 }

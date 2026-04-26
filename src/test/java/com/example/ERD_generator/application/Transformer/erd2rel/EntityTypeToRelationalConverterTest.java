@@ -51,7 +51,7 @@ public class EntityTypeToRelationalConverterTest {
         RelationalMappingBlueprint result = entityTypeToRelationalConverter.convert(request);
 
         // then
-        assertThat(request.userId()).isEqualTo(userId);
+        assertThat(request.workspaceId()).isEqualTo(userId);
 
         assertThat(result.getTableSpecs()).hasSize(1);
         SchemaTableSpec tableSpec = result.getTableSpecs().get(0);

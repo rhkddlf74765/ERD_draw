@@ -30,7 +30,7 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Long TEST_USER_ID = 100L;
+    private final Long TEST_WORKSPACE_ID = 100L;
 
     @BeforeEach
     void setup() {
@@ -40,12 +40,12 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
         jdbcTemplate.execute("DROP TABLE IF EXISTS query_line_mapping");
         jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +
                 "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, " +
-                "user_id BIGINT NOT NULL, " +
+                "workspace_id BIGINT NOT NULL, " +
                 "line_number INT NOT NULL, " +
                 "element_id BIGINT NOT NULL, " +
                 "element_type VARCHAR(255) NOT NULL, " +
                 // INITIALLY DEFERRED: 기본적으로 커밋 시점에 검사하도록 설정
-                "CONSTRAINT uk_user_line UNIQUE (user_id, line_number) " +
+                "CONSTRAINT uk_user_line UNIQUE (workspace_id, line_number) " +
                 "DEFERRABLE INITIALLY DEFERRED" +
                 ")");
     }
@@ -54,11 +54,11 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     @DisplayName("정상적인 라인 확인 시 elementId 반환")
     void resolveSuccess() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_WORKSPACE_ID);
 
             // 1. DB에 직접 테스트 데이터 삽입
-            jdbcTemplate.update("INSERT INTO query_line_mapping (user_id, line_number, element_id, element_type) VALUES (?, ?, ?, ?)",
-                    TEST_USER_ID, 5, 100L, EntryType.ENTITY.name());
+            jdbcTemplate.update("INSERT INTO query_line_mapping (workspace_id, line_number, element_id, element_type) VALUES (?, ?, ?, ?)",
+                    TEST_WORKSPACE_ID, 5, 100L, EntryType.ENTITY.name());
 
             // 2. 실제 서비스를 호출하여 DB 조회 로직 검증
             Long result = queryLineResolver.resolve(5);
@@ -72,7 +72,7 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     @DisplayName("매핑 데이터가 없을 경우 예외 발생")
     void resolveFail() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_WORKSPACE_ID);
 
             // DB가 비어있는 상태에서 조회 시도
             assertThrows(IllegalArgumentException.class, () -> queryLineResolver.resolve(99));
@@ -84,7 +84,7 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     void insertTest() {
         // static 메서드 모킹 (SecurityUtil)
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_WORKSPACE_ID);
 
             // when: 첫 번째 저장
             queryLineResolver.insert(10L, 1, EntryType.ENTITY);
@@ -102,7 +102,7 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     @DisplayName("중간 삽입(insertAt) 시 기존 라인들이 밀려나야 한다")
     void insertAtTest() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_WORKSPACE_ID);
 
             // given: 1번(ID:10), 2번(ID:20) 존재
             queryLineResolver.insert(10L,1, EntryType.ENTITY);
@@ -124,7 +124,7 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     @DisplayName("라인 삭제(delete) 시 뒤의 라인들이 당겨져야 한다")
     void deleteTest() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_WORKSPACE_ID);
 
             // given: 1번(10), 2번(20), 3번(30) 존재
             queryLineResolver.insert(10L, 1,EntryType.ENTITY);
@@ -145,7 +145,7 @@ public class QueryLineResolverTest extends AbstractintegrationTest {
     @DisplayName("존재하지 않는 라인 조회 시 예외가 발생한다")
     void resolveExceptionTest() {
         try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentUserId).thenReturn(TEST_USER_ID);
+            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(TEST_WORKSPACE_ID);
 
             assertThrows(IllegalArgumentException.class, () -> queryLineResolver.resolve(99));
         }
