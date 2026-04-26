@@ -1,5 +1,6 @@
 package com.example.ERD_generator.auth;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
@@ -45,7 +46,7 @@ public class AdminAccountInitializer implements CommandLineRunner {
                 WorkSpace.builder()
                         .name("Admin WorkSpace")
                         .dslContent("[{\"lineNumber\":0,\"content\":\"\",\"indent\":0}]")
-                        .displayMode("BOTH")
+                        .displayMode(DisplayMode.DUAL_MODEL)
                         .realtimeEnabled(true)
                         .build());
         userRepository.save(admin);

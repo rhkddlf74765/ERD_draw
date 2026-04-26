@@ -61,7 +61,6 @@ public class EntityTypeService {
 
     /**
      * 특정 사용자가 생성한 모든 EntityType 객체들을 반환한다.
-     * @param userId 유저 ID
      * @return 저장된 모든 {@link EntityType} 객체가 담긴 {@link List}
      */
     public List<EntityType> getAllEntityTypes(Long workspaceId) {

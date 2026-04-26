@@ -1,5 +1,6 @@
 package com.example.ERD_generator.auth;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import com.example.ERD_generator.auth.dto.SignupRequest;
@@ -40,7 +41,7 @@ public class AuthService {
         user.addWorkSpace(WorkSpace.builder()
                 .name("기본 Workspace")
                 .dslContent("[{\"lineNumber\":0,\"content\":\"\",\"indent\":0}]")
-                .displayMode("BOTH")
+                .displayMode(DisplayMode.DUAL_MODEL)
                 .realtimeEnabled(true)
                 .build());
 
