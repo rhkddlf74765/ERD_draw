@@ -25,7 +25,7 @@ public class AdminAccountInitializer implements CommandLineRunner {
     @Value("${app.auth.admin-password:change-me-admin}")
     private String adminPassword;
 
-    @Value("${app.auth.admin-email:rhkddlf74765@gmail.com}")
+    @Value("${app.auth.admin-email:admin@gmail.com}")
     private String adminEmail;
 
     @Transactional

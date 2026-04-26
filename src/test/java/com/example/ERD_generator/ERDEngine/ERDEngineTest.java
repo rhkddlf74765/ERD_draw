@@ -57,12 +57,12 @@ public class ERDEngineTest extends AbstractintegrationTest {
         jdbcTemplate.execute("DROP TABLE IF EXISTS query_line_mapping");
         jdbcTemplate.execute("CREATE TABLE query_line_mapping (" +
                 "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, " +
-                "user_id BIGINT NOT NULL, " +
+                "workspace_id BIGINT NOT NULL, " +
                 "line_number INT NOT NULL, " +
                 "element_id BIGINT NOT NULL, " +
                 "element_type VARCHAR(255) NOT NULL, " +
                 // INITIALLY DEFERRED: 기본적으로 커밋 시점에 검사하도록 설정
-                "CONSTRAINT uk_user_line UNIQUE (user_id, line_number) " +
+                "CONSTRAINT uk_workspace_line UNIQUE (workspace_id, line_number) " +
                 "DEFERRABLE INITIALLY DEFERRED" +
                 ")");
     }
