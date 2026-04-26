@@ -25,8 +25,8 @@ public class EntityType extends SchemaElement {
 
     public EntityType() {}
 
-    public EntityType(String name, Long userId) {
-        super(name, EntryType.ENTITY, userId);
+    public EntityType(String name, Long workspaceId) {
+        super(name, EntryType.ENTITY, workspaceId);
     }
 
     /**

@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
             uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_user_line",
-                        columnNames = {"user_id", "line_number"}
+                        columnNames = {"workspace_id", "line_number"}
                 )
             })
 @Getter
@@ -26,8 +26,8 @@ public class LineMapping {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "workspace_id", nullable = false)
+    private Long workspaceId;
 
     @Column(name = "line_number", nullable = false)
     private int lineNumber;
@@ -39,8 +39,8 @@ public class LineMapping {
     @Column(name = "element_type", nullable = false)
     private EntryType elementType;
 
-    public LineMapping(Long userId, int lineNumber, Long elementId, EntryType elementType) {
-        this.userId = userId;
+    public LineMapping(Long workspaceId, int lineNumber, Long elementId, EntryType elementType) {
+        this.workspaceId = workspaceId;
         this.lineNumber = lineNumber;
         this.elementId = elementId;
         this.elementType = elementType;

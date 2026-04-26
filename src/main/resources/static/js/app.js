@@ -324,7 +324,7 @@ async function submitLine(item, isPatch) {
   await syncProjectDraft();
 
   const payload = {
-    userId: state.session.id,
+    workspaceId: state.activeProjectId,
     lineNumber,
     content,
     displayMode: dom.displayMode.value,
@@ -372,7 +372,7 @@ async function removeLine(item) {
   try {
     if (state.lastSentMap.has(lineNumber)) {
       await requestDeleteLine({
-        userId: state.session.id,
+        workspaceId: state.activeProjectId,
         lineNumber,
         displayMode: dom.displayMode.value,
         executionPolicy: getExecutionPolicy(),
@@ -393,7 +393,7 @@ async function drawCurrentProject() {
 
   try {
     const data = await drawDiagram({
-      userId: state.session.id,
+      workspaceId: state.activeProjectId,
       displayMode: dom.displayMode.value,
     });
     applyServerState(data);

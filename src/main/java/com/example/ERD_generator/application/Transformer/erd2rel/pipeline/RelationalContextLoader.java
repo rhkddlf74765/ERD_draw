@@ -27,7 +27,7 @@ public class RelationalContextLoader {
      * @param blueprint
      * @return
      */
-    public RelationalMappingContext load(RelationalMappingBlueprint blueprint, long userId) {
+    public RelationalMappingContext load(RelationalMappingBlueprint blueprint, long workspaceId) {
 
         // 새로 생성될 테이블 이름
         Set<String> createdTableNames = blueprint.getTableSpecs().stream()
@@ -64,7 +64,7 @@ public class RelationalContextLoader {
         }
 
         Map<String, SchemaTable> loadedTables = schemaTableRepository
-                .findByTableNameAndUserIdIn(requiredExternalNames, userId)
+                .findByTableNameAndWorkspaceIdIn(requiredExternalNames, workspaceId)
                 .stream()
                 .collect(Collectors.toMap(SchemaTable::getTableName, table -> table));
 

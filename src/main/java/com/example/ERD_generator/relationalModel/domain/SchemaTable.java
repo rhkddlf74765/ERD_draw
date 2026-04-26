@@ -20,8 +20,8 @@ public class SchemaTable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "workspace_id", nullable = false)
+    private Long workspaceId;
 
     @Column(name = "table_name", nullable = false)
     private String tableName;
@@ -54,9 +54,9 @@ public class SchemaTable {
         #################################################################################################
      */
 
-    public SchemaTable(String tableName, Long userId) {
+    public SchemaTable(String tableName, Long workspaceId) {
         this.tableName = tableName;
-        this.userId = userId;
+        this.workspaceId = workspaceId;
     }
 
     public void addColumn(SchemaColumn column) {

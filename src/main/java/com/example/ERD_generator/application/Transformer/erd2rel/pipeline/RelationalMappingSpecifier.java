@@ -32,22 +32,22 @@ public class RelationalMappingSpecifier implements BaseConverter<MappingRequest<
     public RelationalMappingBlueprint convert(MappingRequest<SchemaElement> request) {
 
 
-        Long userId = request.userId();
+        Long workspaceId = request.workspaceId();
         SchemaElement source = request.source();
 
-        if (!userId.equals(source.getUserId())) {
+        if (!workspaceId.equals(source.getWorkspaceId())) {
             throw new IllegalArgumentException("요청 유저와 스키마 소유자 불일치");
         }
 
         // 최상위 클래스에서 딱 한 번만 생성되고 하위 컨버터들에게 전달하여 내용을 채운다.
-        RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(userId);
+        RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(workspaceId);
 
         if (source instanceof EntityType e) {
 
-            entityTypeToRelationalConverter.fill(new MappingRequest<>(e, userId), blueprint);
+            entityTypeToRelationalConverter.fill(new MappingRequest<>(e, workspaceId), blueprint);
         }
         else if (source instanceof RelationshipType r) {
-            relationshipTypeToRelationalConverter.fill(new MappingRequest<>(r, userId), blueprint);
+            relationshipTypeToRelationalConverter.fill(new MappingRequest<>(r, workspaceId), blueprint);
         }
         else
             throw new IllegalArgumentException("Unsupported source type: " + source.getClass());

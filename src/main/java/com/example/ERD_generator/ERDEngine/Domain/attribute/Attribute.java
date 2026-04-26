@@ -50,8 +50,8 @@ public abstract class Attribute extends SchemaElement {
 
     public Attribute() {}
 
-    public Attribute(String name, Long userId, AttributeKind kind) {
-        super(name, EntryType.ATTRIBUTE, userId);
+    public Attribute(String name, Long workspaceId, AttributeKind kind) {
+        super(name, EntryType.ATTRIBUTE, workspaceId);
         this.kind = kind;
     }
 

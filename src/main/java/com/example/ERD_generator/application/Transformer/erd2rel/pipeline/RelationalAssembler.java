@@ -33,7 +33,7 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
     @Transactional
     public RelationalMappingResult assemble(RelationalMappingBlueprint input, RelationalMappingContext context) {
 
-        Long userId = input.getUserId();
+        Long workspaceId = input.getWorkspaceId();
         List<SchemaTable> newlyCreatedTables = new ArrayList<>();
 
         // 가변 Registry 생성
@@ -123,7 +123,7 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
 //
 //        }
 
-        return new RelationalMappingResult(userId, new ArrayList<>(tableRegistry.values()));
+        return new RelationalMappingResult(workspaceId, new ArrayList<>(tableRegistry.values()));
     }
 
 

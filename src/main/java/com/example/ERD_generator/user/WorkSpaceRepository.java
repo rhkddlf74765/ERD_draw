@@ -9,4 +9,5 @@ import org.springframework.stereotype.Repository;
 public interface WorkSpaceRepository extends JpaRepository<WorkSpace, Long> {
     List<WorkSpace> findAllByOwnerIdOrderByUpdatedAtDesc(Long ownerId);
     Optional<WorkSpace> findByIdAndOwnerId(Long id, Long ownerId);
+    Optional<WorkSpace> findByOwnerIdAndSelectedTrue(Long ownerId);
 }

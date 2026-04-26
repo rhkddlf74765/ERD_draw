@@ -21,12 +21,12 @@ public interface EntityTypeRepository extends JpaRepository<EntityType, Long> {
     @Query("select e from EntityType e " +
             "left join fetch e.attributes " +
             "where e.id = :entity_id "+
-            "and e.userId = :userId")
-    Optional<EntityType> findByIdAndUserIdwithAttrs(@Param("entity_id") Long id, @Param("userId") Long userId);
+            "and e.workspaceId = :workspaceId")
+    Optional<EntityType> findByIdAndWorkspaceIdwithAttrs(@Param("entity_id") Long id, @Param("workspaceId") Long workspaceId);
 
     // userId에 속하는 모든 EntityType을 반환
-    List<EntityType> findAllByUserId(Long userId);
+    List<EntityType> findAllByWorkspaceId(Long workspaceId);
 
-    Optional<EntityType> findByNameAndUserId(String name, Long userId);
+    Optional<EntityType> findByNameAndWorkspaceId(String name, Long workspaceId);
 
 }

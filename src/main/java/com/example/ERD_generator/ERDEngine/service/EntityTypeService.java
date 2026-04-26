@@ -28,11 +28,11 @@ public class EntityTypeService {
     public EntityType createEntityType(String name) {
 
         // get UserId
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         isDuplicateName(name);
 
-        EntityType entityType = new EntityType(name, userId);
+        EntityType entityType = new EntityType(name, workspaceId);
 
         return entityTypeRepository.save(entityType);
     }
@@ -46,16 +46,16 @@ public class EntityTypeService {
     public EntityType getEntityType(Long id) {
 
         // get UserId
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return entityTypeRepository.findByIdAndUserIdwithAttrs(id, userId).orElseThrow(() -> new IllegalArgumentException("EntityType with id " + id + " not found"));
+        return entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(id, workspaceId).orElseThrow(() -> new IllegalArgumentException("EntityType with id " + id + " not found"));
     }
 
     public EntityType getEntityByName(String entityName) {
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return entityTypeRepository.findByNameAndUserId(entityName, userId)
+        return entityTypeRepository.findByNameAndWorkspaceId(entityName, workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("EntityType with name " + entityName + " not found"));
     }
 
@@ -64,8 +64,8 @@ public class EntityTypeService {
      * @param userId 유저 ID
      * @return 저장된 모든 {@link EntityType} 객체가 담긴 {@link List}
      */
-    public List<EntityType> getAllEntityTypes(Long userId) {
-        return entityTypeRepository.findAllByUserId(userId);
+    public List<EntityType> getAllEntityTypes(Long workspaceId) {
+        return entityTypeRepository.findAllByWorkspaceId(workspaceId);
     }
 
     /**
@@ -84,7 +84,7 @@ public class EntityTypeService {
     }
 
     private void isDuplicateName(String newName) {
-        if (entityTypeRepository.findByNameAndUserId(newName, SecurityUtil.getCurrentUserId()).isPresent()) {
+        if (entityTypeRepository.findByNameAndWorkspaceId(newName, SecurityUtil.getCurrentWorkspaceId()).isPresent()) {
             throw new IllegalArgumentException("EntityType with name " + newName + " already exists");
         }
     }

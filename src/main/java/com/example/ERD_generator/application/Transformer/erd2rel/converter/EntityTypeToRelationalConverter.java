@@ -33,7 +33,7 @@ public class EntityTypeToRelationalConverter implements RelationalConverter<Mapp
     @Override
     public RelationalMappingBlueprint convert(MappingRequest<EntityType> request) {
 
-        RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.userId());
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.workspaceId());
         fill(request, result);
         return result;
     }
@@ -47,7 +47,7 @@ public class EntityTypeToRelationalConverter implements RelationalConverter<Mapp
 
         // 컬럼 생성을 위한 ColumnSpec 생성
         source.getAttributes().forEach(a -> {
-            AttributeConversionInput input = new AttributeConversionInput(source.getName(), a, request.userId());
+            AttributeConversionInput input = new AttributeConversionInput(source.getName(), a, request.workspaceId());
             attributeToRelationalConverter.fill(input, result);
         });
     }

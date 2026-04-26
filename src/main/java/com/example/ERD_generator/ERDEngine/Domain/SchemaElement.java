@@ -41,16 +41,16 @@ public abstract class SchemaElement {
     protected EntryType entryType;
 
 
-    @Column(name = "user_id", nullable = false)
-    protected Long userId;
+    @Column(name = "workspace_id", nullable = false)
+    protected Long workspaceId;
 
     public SchemaElement() {}
 
-    public SchemaElement(String name, EntryType entryType, Long userId)
+    public SchemaElement(String name, EntryType entryType, Long workspaceId)
     {
         this.name = name;
         this.entryType = entryType;
-        this.userId = userId;
+        this.workspaceId = workspaceId;
     }
 
 }

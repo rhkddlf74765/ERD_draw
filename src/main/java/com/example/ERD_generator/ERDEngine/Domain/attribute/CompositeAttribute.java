@@ -13,8 +13,8 @@ import java.util.List;
 public class CompositeAttribute extends Attribute {
 
     public CompositeAttribute() {}
-    public CompositeAttribute(String name, Long userId) {
-        super(name, userId, AttributeKind.COMPOSITE);
+    public CompositeAttribute(String name, Long workspaceId) {
+        super(name, workspaceId, AttributeKind.COMPOSITE);
     }
 
 }

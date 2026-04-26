@@ -15,29 +15,29 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-export function createLine({ userId, lineNumber, content, displayMode, executionPolicy }) {
-  return request(`/api/users/${encodeURIComponent(userId)}/lines`, {
+export function createLine({ workspaceId, lineNumber, content, displayMode, executionPolicy }) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines`, {
     method: 'POST',
     body: { lineNumber, content, displayMode, executionPolicy },
   });
 }
 
-export function patchLine({ userId, lineNumber, content, displayMode, executionPolicy }) {
-  return request(`/api/users/${encodeURIComponent(userId)}/lines/${lineNumber}`, {
+export function patchLine({ workspaceId, lineNumber, content, displayMode, executionPolicy }) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${lineNumber}`, {
     method: 'PATCH',
     body: { lineNumber, content, displayMode, executionPolicy },
   });
 }
 
-export function deleteLine({ userId, lineNumber, displayMode, executionPolicy }) {
+export function deleteLine({ workspaceId, lineNumber, displayMode, executionPolicy }) {
   const query = new URLSearchParams({ displayMode, executionPolicy });
-  return request(`/api/users/${encodeURIComponent(userId)}/lines/${lineNumber}?${query.toString()}`, {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${lineNumber}?${query.toString()}`, {
     method: 'DELETE',
   });
 }
 
-export function drawDiagram({ userId, displayMode }) {
-  return request(`/api/users/${encodeURIComponent(userId)}/draw`, {
+export function drawDiagram({ workspaceId, displayMode }) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/draw`, {
     method: 'POST',
     body: {
       displayMode,

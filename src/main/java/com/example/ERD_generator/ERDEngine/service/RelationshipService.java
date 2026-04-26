@@ -28,14 +28,14 @@ public class RelationshipService {
     public RelationshipType createRelationship(String relname, List<RelationshipParticipant> participants) {
 
         // get UserId
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        if (relationshipRepository.findbyNameAndUserId(relname, userId) != null) {
+        if (relationshipRepository.findbyNameAndWorkspaceId(relname, workspaceId) != null) {
             throw new IllegalArgumentException("relationship name duplicated");
         }
 
         // 부모 객체 생성
-        RelationshipType relationship = new RelationshipType(relname, userId);
+        RelationshipType relationship = new RelationshipType(relname, workspaceId);
 
         // 관계에 참여자 주입
         relationship.setParticipants(participants);
@@ -55,10 +55,10 @@ public class RelationshipService {
     public void deleteRelationship(Long relId){
 
         // get UserId
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         // get RelationshipType By relationship Id from DB
-        RelationshipType relationship = relationshipRepository.findByIdAndUserId(relId, userId)
+        RelationshipType relationship = relationshipRepository.findByIdAndWorkspaceId(relId, workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 관계를 찾을 수 없거나 삭제 권한이 없습니다."));
 
         // 관계를 지우면 관련된 모든 participant들도 삭제된다.

@@ -1,20 +1,18 @@
 package com.example.ERD_generator.application.Transformer.erd2rel.model;
 
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
 
 @Getter
 public class RelationalMappingResult {
 
-    private Long userId;
-
+    private Long workspaceId;
     private List<SchemaTable> createdTables;
 
-    public RelationalMappingResult(Long userId, ArrayList<SchemaTable> createdTables) {
-        this.userId = userId;
+    public RelationalMappingResult(Long workspaceId, ArrayList<SchemaTable> createdTables) {
+        this.workspaceId = workspaceId;
         this.createdTables = createdTables;
     }
 }

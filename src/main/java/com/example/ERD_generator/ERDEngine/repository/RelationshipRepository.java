@@ -21,7 +21,7 @@ public interface RelationshipRepository extends JpaRepository<RelationshipType, 
      * @param userId 유저 ID
      * @return 조회된 관계 정보를 포함하는 {@link RelationshipType}; 존재하지 않을 경우 빈 {@code Optional} 반환
      */
-    Optional<RelationshipType> findByIdAndUserId(Long relId, Long userId);
+    Optional<RelationshipType> findByIdAndWorkspaceId(Long relId, Long workspaceId);
 
     /**
      * 특정 유저의 모든 관계 조회
@@ -31,7 +31,7 @@ public interface RelationshipRepository extends JpaRepository<RelationshipType, 
      * @param userId 유저 ID
      * @return {@link RelationshipType} 들로 이루어진 {@link List}
      */
-    List<RelationshipType> findAllByUserId(Long userId);
+    List<RelationshipType> findAllByWorkspaceId(Long workspaceId);
 
 
     /**
@@ -54,6 +54,6 @@ public interface RelationshipRepository extends JpaRepository<RelationshipType, 
     @Query("SELECT r FROM RelationshipType r JOIN r.participants p WHERE p.entity.id = :entityId")
     List<RelationshipType> findAllByEntityId(@Param("entityId") Long entityId);
 
-    @Query("SELECT r FROM RelationshipType r WHERE r.userId = :userId AND r.name = :relName")
-    RelationshipType findbyNameAndUserId(@Param("relName") String relName, @Param("userId") Long userId);
+    @Query("SELECT r FROM RelationshipType r WHERE r.workspaceId = :workspaceId AND r.name = :relName")
+    RelationshipType findbyNameAndWorkspaceId(@Param("relName") String relName, @Param("workspaceId") Long workspaceId);
 }

@@ -1,6 +1,8 @@
 package com.example.ERD_generator.user;
 
 import java.util.List;
+
+import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -75,7 +77,7 @@ public class WorkSpaceController {
         if (request.sqlContent() != null) {
             workSpace.setSqlContent(request.sqlContent());
         }
-        if (!isBlank(request.displayMode())) {
+        if (request.displayMode() != null) {
             workSpace.setDisplayMode(request.displayMode());
         }
         if (request.realtimeEnabled() != null) {
@@ -121,8 +123,8 @@ public class WorkSpaceController {
         return value == null || value.isBlank();
     }
 
-    private String defaultDisplayMode(String displayMode) {
-        return isBlank(displayMode) ? "BOTH" : displayMode;
+    private DisplayMode defaultDisplayMode(DisplayMode displayMode) {
+        return DisplayMode.DUAL_MODEL;
     }
 
     private String defaultDsl(String dslContent) {
@@ -134,7 +136,7 @@ public class WorkSpaceController {
             String dslContent,
             String relationalModelContent,
             String sqlContent,
-            String displayMode,
+            DisplayMode displayMode,
             Boolean realtimeEnabled
     ) {
     }
@@ -146,7 +148,7 @@ public class WorkSpaceController {
             String relationalModelContent,
             String sqlContent,
             boolean selected,
-            String displayMode,
+            DisplayMode displayMode,
             boolean realtimeEnabled,
             String createdAt,
             String updatedAt

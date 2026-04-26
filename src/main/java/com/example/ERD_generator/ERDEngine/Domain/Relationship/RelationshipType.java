@@ -37,8 +37,8 @@ public class RelationshipType extends SchemaElement {
 
     public RelationshipType() {}
 
-    public RelationshipType(String name, Long userId){
-        super(name, EntryType.RELATIONSHIP, userId);
+    public RelationshipType(String name, Long workspaceId){
+        super(name, EntryType.RELATIONSHIP, workspaceId);
     }
 
     // update mapping type and verify dominant and subordinate

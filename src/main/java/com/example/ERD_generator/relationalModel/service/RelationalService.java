@@ -33,9 +33,9 @@ public class RelationalService {
     @Transactional
     public SchemaTable createTable(String tableName) {
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        SchemaTable schemaTable = new SchemaTable(tableName, userId);
+        SchemaTable schemaTable = new SchemaTable(tableName, workspaceId);
 
         return tableRepository.save(schemaTable);
     }
@@ -89,9 +89,9 @@ public class RelationalService {
      */
     public SchemaTable getTable(Long tableId){
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return tableRepository.findByIdAndUserIdWithColumns(tableId, userId)
+        return tableRepository.findByIdAndWorkspaceIdWithColumns(tableId, workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("Table not found"));
     }
 
@@ -149,9 +149,9 @@ public class RelationalService {
     @Transactional
     public SchemaTable createJunctionTable(String name) {
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        SchemaTable junctionSchemaTable = new SchemaTable(name, userId);
+        SchemaTable junctionSchemaTable = new SchemaTable(name, workspaceId);
 
         return tableRepository.save(junctionSchemaTable);
     }
@@ -161,9 +161,9 @@ public class RelationalService {
 
     public List<SchemaColumn> getTablesPks(Long tableId){
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return tableRepository.findPrimaryKeysByTableId(tableId, userId);
+        return tableRepository.findPrimaryKeysByTableId(tableId, workspaceId);
     }
 
 }

@@ -35,8 +35,8 @@ public class SingleAttribute extends Attribute {
      * @param userId
      * @param type
      */
-    public SingleAttribute(String name, Long userId, AttributeType type) {
-        super(name, userId, AttributeKind.SINGLEVALUED);
+    public SingleAttribute(String name, Long workspaceId, AttributeType type) {
+        super(name, workspaceId, AttributeKind.SINGLEVALUED);
         this.dataType = type;
     }
 

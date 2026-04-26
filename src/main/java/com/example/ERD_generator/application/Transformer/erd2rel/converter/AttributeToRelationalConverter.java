@@ -21,7 +21,7 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
 
     @Override
     public RelationalMappingBlueprint convert(AttributeConversionInput input) {
-        RelationalMappingBlueprint result = new RelationalMappingBlueprint(input.userId());
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(input.workspaceId());
         fill(input, result);
         return result;
     }
@@ -33,7 +33,7 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
         String ownerSchemaName = input.ownerTableName();
         // 매핑을 위해 필요한 원본 속성
         Attribute attr = input.attribute();
-        Long userId = input.userId();
+        Long workspaceId = input.workspaceId();
 
         if (attr instanceof MultiAttribute multi) {
             // 새로운 테이블 생성
@@ -53,7 +53,7 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
         else if (attr instanceof CompositeAttribute compAttr) {
             // Preorder Traversal
             compAttr.getChildAttributes().forEach(child -> {
-                fill(new AttributeConversionInput(ownerSchemaName, child, userId), result);
+                fill(new AttributeConversionInput(ownerSchemaName, child, workspaceId), result);
             });
         }
         else if (attr instanceof SingleAttribute singleAttr) {

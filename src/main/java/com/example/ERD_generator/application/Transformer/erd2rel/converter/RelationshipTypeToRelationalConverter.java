@@ -29,7 +29,7 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
     @Override
     public RelationalMappingBlueprint convert(MappingRequest<RelationshipType> request) {
 
-        RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.userId());
+        RelationalMappingBlueprint result = new RelationalMappingBlueprint(request.workspaceId());
         fill(request, result);
         return result;
     }
@@ -37,7 +37,7 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
     @Override
     public void fill(MappingRequest<RelationshipType> request,  RelationalMappingBlueprint result) {
         RelationshipType source = request.source();
-        Long userId = request.userId();
+        Long workspaceId = request.workspaceId();
 
         // Dominant 이름 추출
         List<String> dominantNames = source.getDominants().stream()
@@ -64,7 +64,7 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         // Attribute 명세 생성
         // 생성된 column들은 subordinate 테이블에 추가된다.
         source.getAttributes().forEach(a -> {
-            attributeToRelationalConverter.fill(new AttributeConversionInput(subordinateName, a, userId), result);
+            attributeToRelationalConverter.fill(new AttributeConversionInput(subordinateName, a, workspaceId), result);
         });
 
         // 관계 매핑 명세 생성

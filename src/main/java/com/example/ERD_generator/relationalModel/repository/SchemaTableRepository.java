@@ -29,11 +29,11 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
     @Query("""
             select distinct t
             from SchemaTable t
-            where t.userId = :userId
+            where t.workspaceId = :workspaceId
               and t.tableName in :tableNames
             """)
-    List<SchemaTable> findByTableNameAndUserIdIn(@Param("tableNames") Collection<String> tableNames,
-                                                   @Param("userId") Long userId);
+    List<SchemaTable> findByTableNameAndWorkspaceIdIn(@Param("tableNames") Collection<String> tableNames,
+                                                      @Param("workspaceId") Long workspaceId);
 
     /**
      * 테이블 상세 조회용.
@@ -61,9 +61,9 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
             select distinct t
             from SchemaTable t
             where t.id = :tableId
-              and t.userId = :userId
+              and t.workspaceId = :workspaceId
             """)
-    Optional<SchemaTable> findByIdAndUserIdWithColumns(@Param("tableId") Long tableId, @Param("userId") Long userId);
+    Optional<SchemaTable> findByIdAndWorkspaceIdWithColumns(@Param("tableId") Long tableId, @Param("workspaceId") Long workspaceId);
 
     /**
      * PK 컬럼 조회.
@@ -75,10 +75,10 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
             join t.primaryKeyGroup pk
             join pk.members m
             where t.id = :tableId
-              and t.userId = :userId
+              and t.workspaceId = :workspaceId
             order by m.position asc
             """)
-    List<SchemaColumn> findPrimaryKeysByTableId(@Param("tableId") Long tableId, @Param("userId") Long userId);
+    List<SchemaColumn> findPrimaryKeysByTableId(@Param("tableId") Long tableId, @Param("workspaceId") Long workspaceId);
 
     /**
      * 사용자의 모든 테이블 기본 그래프 조회.
@@ -94,15 +94,15 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
     @Query("""
             select distinct t
             from SchemaTable t
-            where t.userId = :userId
+            where t.workspaceId = :workspaceId
             """)
-    List<SchemaTable> findAllByUserIdWithPrimaryKeys(@Param("userId") Long userId);
+    List<SchemaTable> findAllByWorkspaceIdWithPrimaryKeys(@Param("workspaceId") Long workspaceId);
 
     /**
      * 단순 존재 확인/기본 조회용
      */
-    Optional<SchemaTable> findByIdAndUserId(Long id, Long userId);
+    Optional<SchemaTable> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
-    Optional<SchemaTable> findByTableNameAndUserId(String tableName, Long userId);
+    Optional<SchemaTable> findByTableNameAndWorkspaceId(String tableName, Long workspaceId);
 
 }

@@ -36,16 +36,16 @@ public class EtoRTransformer implements Transformer<SchemaElement, RelationalMap
     public RelationalMappingResult transform(SchemaElement source) {
 
         // get userId
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         // mapping request 생성
-        MappingRequest<SchemaElement> request = new MappingRequest<>(source, userId);
+        MappingRequest<SchemaElement> request = new MappingRequest<>(source, workspaceId);
 
         // 전달받은 SchemaElement에 대해 수행해야 하는 작업 명령 정의
         RelationalMappingBlueprint blueprint = relationalMappingSpecifier.convert(request);
 
         // 명령을 수행하기 위해 필요한 객체 탐색하여 반환
-        RelationalMappingContext context = relationalContextLoader.load(blueprint, userId);
+        RelationalMappingContext context = relationalContextLoader.load(blueprint, workspaceId);
 
         // 실제 명령 수행
         RelationalMappingResult result = relationalAssembler.assemble(blueprint, context);

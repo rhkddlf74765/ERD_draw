@@ -50,8 +50,8 @@ public class MultiAttribute extends Attribute {
      * @param userId
      * @param dataType
      */
-    public MultiAttribute(String name, Long userId, AttributeType dataType) {
-        super(name, userId, AttributeKind.MULTIVALUED);
+    public MultiAttribute(String name, Long workspaceId, AttributeType dataType) {
+        super(name, workspaceId, AttributeKind.MULTIVALUED);
         this.dataType = dataType;
     }
 

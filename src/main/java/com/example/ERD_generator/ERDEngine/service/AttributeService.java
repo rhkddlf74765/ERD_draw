@@ -31,9 +31,9 @@ public class AttributeService {
      */
     public Attribute createCompositeAttribute(String name) {
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return new CompositeAttribute(name, userId);
+        return new CompositeAttribute(name, workspaceId);
     }
 
     /**
@@ -44,9 +44,9 @@ public class AttributeService {
      */
     public Attribute createMultiAttribute(String name, AttributeType type) {
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return new MultiAttribute(name, userId, type);
+        return new MultiAttribute(name, workspaceId, type);
     }
 
     /**
@@ -57,9 +57,9 @@ public class AttributeService {
      */
     public Attribute createSingleAttribute(String name, AttributeType type) {
 
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
-        return new SingleAttribute(name, userId, type);
+        return new SingleAttribute(name, workspaceId, type);
     }
 
     /**
@@ -159,10 +159,10 @@ public class AttributeService {
     public Attribute getAttribute(Long attrId){
 
         // 유저 ID 조회
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         // 유저 ID와 attrId로 Attribute 객체 반환
-        return attributeRepository.findByIdAndUserId(attrId, userId)
+        return attributeRepository.findByIdAndWorkspaceId(attrId, workspaceId)
                 .orElseThrow(() -> new AttributeNotFoundException(attrId));
     }
 
@@ -208,11 +208,11 @@ public class AttributeService {
                 .orElseThrow(() -> new IllegalArgumentException("부모 엔티티를 찾을 수 없는 속성 ID입니다: " + attrId));
 
         // userId 반환
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         // 2. SchemaElementRepository를 통해 실제 객체(EntityType/RelationshipType) 로드
         // dtype에 따른 다형성 객체 생성을 JPA가 처리함
-        return schemaElementRepository.findByIdAndUserId(parentId, userId)
+        return schemaElementRepository.findByIdAndWorkspaceId(parentId, workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("부모 객체가 존재하지 않습니다. ID: " + parentId));
     }
 

@@ -19,7 +19,7 @@ public interface AttributeRepository extends JpaRepository<Attribute, Long> {
      * @param userId
      * @return {@link Attribute}로 구성된 {@link List}
      */
-    List<Attribute> findAllByUserId(Long userId);
+    List<Attribute> findAllByWorkspaceId(Long workspaceId);
 
     /**
      * Attribute의 ID와 User Id로 Attribute를 조회한다.
@@ -27,7 +27,7 @@ public interface AttributeRepository extends JpaRepository<Attribute, Long> {
      * @param userId User ID
      * @return 생성된 {@link Attribute} 객체
      */
-    Optional<Attribute> findByIdAndUserId(Long id, Long userId);
+    Optional<Attribute> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
     /**
      * 속성의 위치(루트/자식)에 상관없이 최상위 부모(Entity/Relationship)의 ID를 찾는다.
@@ -57,5 +57,5 @@ public interface AttributeRepository extends JpaRepository<Attribute, Long> {
      */
     @Deprecated
     // 서로 다른 entityType 내부에 동일한 이름의 attribute가 존재할 수 있으므로 업데이트 필요
-    Optional<Attribute> findByNameAndUserId(String name, Long userId);
+    Optional<Attribute> findByNameAndWorkspaceId(String name, Long workspaceId);
 }
