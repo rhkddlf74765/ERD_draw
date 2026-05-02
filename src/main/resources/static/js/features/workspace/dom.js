@@ -1,0 +1,26 @@
+export function getWorkspaceDom() {
+  return {
+    editorRoot: document.getElementById('editor-root'),
+    displayMode: document.getElementById('display-mode'),
+    renderStatus: document.getElementById('render-status'),
+    repoA: document.getElementById('repo-a'),
+    repoB: document.getElementById('repo-b'),
+    diagramOverlay: document.getElementById('diagram-overlay'),
+    diagramCanvas: document.getElementById('diagram-canvas'),
+    accountName: document.getElementById('account-name'),
+    accountMenuBtn: document.getElementById('account-menu-btn'),
+    accountDropdown: document.getElementById('account-dropdown'),
+    logoutBtn: document.getElementById('logout-btn'),
+    goSignupBtn: document.getElementById('go-signup-btn'),
+    placeholderDropdown: document.getElementById('placeholder-dropdown'),
+    projectModalBackdrop: document.getElementById('project-modal-backdrop'),
+    projectMenuBtn: document.getElementById('project-menu-btn'),
+    closeProjectModal: document.getElementById('close-project-modal'),
+    createProjectBtn: document.getElementById('create-project-btn'),
+    newProjectName: document.getElementById('new-project-name'),
+    projectList: document.getElementById('project-list'),
+    loadProjectBtn: document.getElementById('load-project-btn'),
+    activeProjectChip: document.getElementById('active-project-chip'),
+    toast: document.getElementById('toast'),
+  };
+}

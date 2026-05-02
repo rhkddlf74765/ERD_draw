@@ -6,4 +6,5 @@ public enum EntryType {
     ATTRIBUTE,
     CONSTRAINT,
     PARTICIPANT,
+    EMPTY_SLOT,
 }

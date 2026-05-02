@@ -98,6 +98,8 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
             """)
     List<SchemaTable> findAllByWorkspaceIdWithPrimaryKeys(@Param("workspaceId") Long workspaceId);
 
+    List<SchemaTable> findAllByWorkspaceId(Long workspaceId);
+
     /**
      * 단순 존재 확인/기본 조회용
      */

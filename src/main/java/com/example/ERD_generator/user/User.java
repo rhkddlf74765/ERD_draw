@@ -61,6 +61,7 @@ public class User {
     public void addWorkSpace(WorkSpace workSpace) {
         workSpaces.add(workSpace);
         workSpace.setOwner(this);
+        workSpace.initializeDiagrams();
         if (selectedWorkSpace == null) {
             selectedWorkSpace = workSpace;
             workSpace.setSelected(true);

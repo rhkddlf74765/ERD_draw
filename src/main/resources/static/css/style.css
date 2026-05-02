@@ -428,7 +428,7 @@ button {
 .diagram-root {
   position: relative;
   width: 100%;
-  min-height: 420px;
+  height: 420px;
   border-radius: 18px;
   border: 1px solid #e6eaf0;
   background: linear-gradient(180deg, #fff, #fbfdff);
@@ -437,7 +437,7 @@ button {
 
 #diagram-canvas {
   width: 100%;
-  height: 420px;
+  height: 100%;
   display: block;
 }
 

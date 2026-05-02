@@ -1,6 +1,5 @@
 package com.example.ERD_generator.auth;
 
-import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
@@ -30,7 +29,7 @@ public class AdminAccountInitializer implements CommandLineRunner {
 
     @Transactional
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
         if (userRepository.existsByEmail(adminEmail)) {
             return;
         }
@@ -42,13 +41,10 @@ public class AdminAccountInitializer implements CommandLineRunner {
                 .role(Role.ADMIN)
                 .build();
 
-        admin.addWorkSpace(
-                WorkSpace.builder()
-                        .name("Admin WorkSpace")
-                        .dslContent("[{\"lineNumber\":0,\"content\":\"\",\"indent\":0}]")
-                        .displayMode(DisplayMode.DUAL_MODEL)
-                        .realtimeEnabled(true)
-                        .build());
+        admin.addWorkSpace(WorkSpace.builder()
+                .name("Admin WorkSpace")
+                .build());
+
         userRepository.save(admin);
     }
 }

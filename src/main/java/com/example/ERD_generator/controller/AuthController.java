@@ -3,9 +3,18 @@ package com.example.ERD_generator.controller;
 import com.example.ERD_generator.auth.AuthService;
 import com.example.ERD_generator.auth.CustomUserDetailsService;
 import com.example.ERD_generator.auth.dto.AuthRequest;
+import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import com.example.ERD_generator.auth.dto.SignupRequest;
 import com.example.ERD_generator.user.UserDetails;
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,6 +37,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 
 @Controller
 @RequiredArgsConstructor
+@Tag(name = "Authentication", description = "Authentication and session bootstrap APIs.")
 public class AuthController {
 
     private static final String AUTH_COOKIE_NAME = "AUTH_TOKEN";
@@ -36,6 +46,7 @@ public class AuthController {
     private final CustomUserDetailsService userDetailsService;
 
     @GetMapping("/login")
+    @Hidden
     public String loginPage(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails != null) {
             return "redirect:/index";
@@ -44,16 +55,19 @@ public class AuthController {
     }
 
     @GetMapping("/signup")
+    @Hidden
     public String signupPage() {
         return "signup";
     }
 
     @GetMapping("/")
+    @Hidden
     public String rootPage() {
         return "redirect:/login";
     }
 
     @GetMapping("/index")
+    @Hidden
     public String indexPage(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails == null) {
             return "redirect:/login";
@@ -62,6 +76,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Hidden
     public String handleLogin(
             @RequestParam String email,
             @RequestParam String password,
@@ -70,7 +85,7 @@ public class AuthController {
             RedirectAttributes redirectAttributes
     ) {
         try {
-            AuthService.AuthPayload payload = authService.login(new AuthRequest(email, password));
+            AuthPayload payload = authService.login(new AuthRequest(email, password));
             attachToken(response, payload.token());
             persistAuthenticatedUser(request, email);
             return "redirect:/index";
@@ -82,14 +97,21 @@ public class AuthController {
 
     @PostMapping("/api/auth/signup")
     @ResponseBody
+    @Operation(summary = "Sign up", description = "Creates a new user account and returns authenticated user information.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Signup completed"),
+            @ApiResponse(responseCode = "400", description = "Invalid signup request", content = @Content(schema = @Schema(implementation = com.example.ERD_generator.exception.GlobalExceptionHandler.SimpleMessageResponse.class)))
+    })
     public ResponseEntity<AuthResponse> signup(@RequestBody SignupRequest request, HttpServletResponse response) {
-        AuthService.AuthPayload payload = authService.signup(request);
+        AuthPayload payload = authService.signup(request);
         attachToken(response, payload.token());
         return ResponseEntity.ok(payload.response());
     }
 
     @PostMapping("/api/auth/logout")
     @ResponseBody
+    @Operation(summary = "Logout", description = "Clears the authentication cookie and invalidates the current session.")
+    @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
@@ -106,6 +128,8 @@ public class AuthController {
 
     @GetMapping("/api/auth/me")
     @ResponseBody
+    @Operation(summary = "Current user", description = "Returns the currently authenticated user.")
+    @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<AuthResponse> me(@AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(authService.me(userDetails));
     }

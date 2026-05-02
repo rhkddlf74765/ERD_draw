@@ -92,7 +92,6 @@ public class SingleLineParser implements Parser {
         if (match(stream, TokenType.DOT)) {
             String childName = consume(stream, TokenType.IDENTIFIER).getLexeme();
             result.childName(childName);
-            kind = AttributeKind.COMPOSITE;
         }
 
         Token t = stream.next();

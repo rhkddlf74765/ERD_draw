@@ -1,7 +1,7 @@
 package com.example.ERD_generator.auth;
 
-import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.auth.dto.AuthRequest;
+import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import com.example.ERD_generator.auth.dto.SignupRequest;
 import com.example.ERD_generator.user.Role;
@@ -28,7 +28,7 @@ public class AuthService {
         String email = request.email().trim();
 
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("이미 등록된 이메일입니다.");
+            throw new IllegalArgumentException("already registered email");
         }
 
         User user = User.builder()
@@ -39,10 +39,7 @@ public class AuthService {
                 .build();
 
         user.addWorkSpace(WorkSpace.builder()
-                .name("기본 Workspace")
-                .dslContent("[{\"lineNumber\":0,\"content\":\"\",\"indent\":0}]")
-                .displayMode(DisplayMode.DUAL_MODEL)
-                .realtimeEnabled(true)
+                .name("Default Workspace")
                 .build());
 
         User savedUser = userRepository.save(user);
@@ -52,16 +49,14 @@ public class AuthService {
     @Transactional(readOnly = true)
     public AuthPayload login(AuthRequest request) {
         if (request == null || isBlank(request.email()) || isBlank(request.password())) {
-            throw new IllegalArgumentException("이메일과 비밀번호를 입력해야 합니다.");
+            throw new IllegalArgumentException("email and password are required");
         }
 
-        // email로 계정 조회
         User user = userRepository.findByEmail(request.email().trim())
-                .orElseThrow(() -> new IllegalArgumentException("이메일 또는 비밀번호가 올바르지 않습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("invalid email or password"));
 
-        // 비밀번호 검증
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new IllegalArgumentException("이메일 또는 비밀번호가 올바르지 않습니다.");
+            throw new IllegalArgumentException("invalid email or password");
         }
 
         return issuePayload(user);
@@ -88,10 +83,10 @@ public class AuthService {
 
     private void validateSignupRequest(SignupRequest request) {
         if (request == null || isBlank(request.name()) || isBlank(request.email()) || isBlank(request.password())) {
-            throw new IllegalArgumentException("이름, 이메일, 비밀번호를 모두 입력해야 합니다.");
+            throw new IllegalArgumentException("name, email and password are required");
         }
         if (request.password().length() < 8) {
-            throw new IllegalArgumentException("비밀번호는 8자 이상이어야 합니다.");
+            throw new IllegalArgumentException("password must be at least 8 characters");
         }
     }
 
@@ -99,9 +94,4 @@ public class AuthService {
         return value == null || value.isBlank();
     }
 
-    public record AuthPayload(
-            String token,
-            AuthResponse response
-    ) {
-    }
 }

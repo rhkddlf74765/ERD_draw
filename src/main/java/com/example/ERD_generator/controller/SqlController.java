@@ -1,10 +1,12 @@
 package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.applicationLayer.SqlApplicationService;
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.web.bind.annotation.*;
 
+@Hidden
 @RestController
-@RequestMapping("/api/sql")
+@RequestMapping("/index/sql")
 public class SqlController {
 
     private final SqlApplicationService sqlApplicationService;

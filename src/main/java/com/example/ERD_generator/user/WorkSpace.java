@@ -1,9 +1,28 @@
 package com.example.ERD_generator.user;
 
-import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
-import jakarta.persistence.*;
-
+import com.example.ERD_generator.diagram.ErdDiagram;
+import com.example.ERD_generator.diagram.RelationalDiagram;
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,27 +44,11 @@ public class WorkSpace {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Lob
-    @Column(name = "dsl_content")
-    private String dslContent;
-
-    @Lob
-    @Column(name = "relational_model_content")
-    private String relationalModelContent;
-
-    @Lob
-    @Column(name = "sql_content")
-    private String sqlContent;
+    @Column(name = "display_mode", nullable = false, length = 20)
+    private String displayMode;
 
     @Column(nullable = false)
     private boolean selected;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private DisplayMode displayMode;
-
-    @Column(nullable = false)
-    private boolean realtimeEnabled;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
@@ -57,23 +60,21 @@ public class WorkSpace {
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
+    @OneToMany(mappedBy = "workSpace", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("lineNumber ASC")
+    private List<WorkSpaceLine> lines = new ArrayList<>();
+
+    @OneToOne(mappedBy = "workspace", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private ErdDiagram erdDiagram;
+
+    @OneToOne(mappedBy = "workspace", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private RelationalDiagram relationalDiagram;
+
     @Builder
-    public WorkSpace(
-            String name,
-            String dslContent,
-            String relationalModelContent,
-            String sqlContent,
-            boolean selected,
-            DisplayMode displayMode,
-            boolean realtimeEnabled
-    ) {
+    public WorkSpace(String name, boolean selected) {
         this.name = name;
-        this.dslContent = dslContent;
-        this.relationalModelContent = relationalModelContent;
-        this.sqlContent = sqlContent;
         this.selected = selected;
-        this.displayMode = displayMode == null ? DisplayMode.DUAL_MODEL : displayMode;
-        this.realtimeEnabled = realtimeEnabled;
+        this.displayMode = "DUAL_MODEL";
     }
 
     @PrePersist
@@ -81,13 +82,65 @@ public class WorkSpace {
         LocalDateTime now = LocalDateTime.now();
         createdAt = now;
         updatedAt = now;
-        if (displayMode == null) {
-            displayMode = DisplayMode.DUAL_MODEL;
-        }
     }
 
     @PreUpdate
     void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    public void initializeDiagrams() {
+        if (erdDiagram == null) {
+            ErdDiagram diagram = new ErdDiagram();
+            diagram.setWorkspace(this);
+            erdDiagram = diagram;
+        }
+
+        if (relationalDiagram == null) {
+            RelationalDiagram diagram = new RelationalDiagram();
+            diagram.setWorkspace(this);
+            relationalDiagram = diagram;
+        }
+    }
+
+    public void replaceLines(List<WorkSpaceLine> nextLines) {
+        if (nextLines == null || nextLines.isEmpty()) {
+            lines.clear();
+            return;
+        }
+
+        List<WorkSpaceLine> normalizedNextLines = nextLines.stream()
+                .sorted(Comparator.comparingInt(WorkSpaceLine::getLineNumber))
+                .toList();
+
+        lines.sort(Comparator.comparingInt(WorkSpaceLine::getLineNumber));
+
+        int sharedCount = Math.min(lines.size(), normalizedNextLines.size());
+        for (int index = 0; index < sharedCount; index++) {
+            WorkSpaceLine existing = lines.get(index);
+            WorkSpaceLine incoming = normalizedNextLines.get(index);
+            existing.setLineNumber(incoming.getLineNumber());
+            existing.setContent(incoming.getContent());
+            existing.setIndent(incoming.getIndent());
+        }
+
+        while (lines.size() > normalizedNextLines.size()) {
+            lines.remove(lines.size() - 1);
+        }
+
+        for (int index = sharedCount; index < normalizedNextLines.size(); index++) {
+            WorkSpaceLine incoming = normalizedNextLines.get(index);
+            addLine(new WorkSpaceLine(incoming.getLineNumber(), incoming.getContent(), incoming.getIndent()));
+        }
+        lines.sort(Comparator.comparingInt(WorkSpaceLine::getLineNumber));
+    }
+
+    public void addLine(WorkSpaceLine line) {
+        if (line == null) {
+            return;
+        }
+        line.setWorkSpace(this);
+        lines.add(line);
+    }
+
 }

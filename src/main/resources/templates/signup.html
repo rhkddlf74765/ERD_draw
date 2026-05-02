@@ -42,7 +42,7 @@
   </main>
 
   <script type="module">
-    import { signup, fetchCurrentSession } from '/js/auth.js';
+    import { signup, fetchCurrentSession } from '/js/services/auth.js';
 
     const existingSession = await fetchCurrentSession();
     if (existingSession) {
