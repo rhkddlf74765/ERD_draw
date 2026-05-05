@@ -6,6 +6,8 @@ import java.util.List;
 public record DiagramCommandResponse(
         String message,
         DiagramData diagram,
+        DiagramData relationalDiagram,
+        String sqlContent,
         List<Object> repoA,
         List<Object> repoB,
         List<LineStateResponse> lines,

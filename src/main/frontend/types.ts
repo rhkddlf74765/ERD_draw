@@ -32,12 +32,14 @@ export interface DiagramNode {
   width?: number;
   height?: number;
   attributes?: string[];
-  fields?: Array<string | { name?: string; label?: string; type?: string }>;
+  fields?: Array<string | { name?: string; label?: string; type?: string; constraints?: string }>;
 }
 
 export interface DiagramEdge {
   from: string;
   to: string;
+  fromField?: string;
+  toField?: string;
   label?: string;
   type?: string;
 }
@@ -59,12 +61,10 @@ export interface DiagramEnvelope {
 export interface WorkspaceProject {
   id: number;
   name: string;
+  sqlDialect: string;
   updatedAt?: string;
   createdAt?: string;
   lines: LineData[];
-  settings: {
-    displayMode: string;
-  };
   lineMappings: LineMappingSnapshot[];
   erdDiagram: DiagramEnvelope;
   relationalDiagram: DiagramEnvelope;
@@ -76,6 +76,8 @@ export interface WorkspaceProject {
 export interface DiagramCommandResponse {
   message?: string;
   diagram?: DiagramData | null;
+  relationalDiagram?: DiagramData | null;
+  sqlContent?: string | null;
   repoA?: unknown[];
   repoB?: unknown[];
   lines?: LineData[];

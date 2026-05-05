@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERD Editor</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}" />
+</head>
+<body class="landing-page">
+  <main class="landing-shell">
+    <section class="landing-hero">
+      <div class="landing-copy">
+        <div class="landing-badge">ERD Editor</div>
+        <h1>텍스트로 ERD를 만들고<br />Relational Model과 SQL까지 이어서 생성합니다.</h1>
+        <p class="landing-description">
+          로그인 후 워크스페이스를 선택하고, DSL 라인을 입력해 ERD를 작성한 다음
+          Relational Model 다이어그램과 SQL을 한 흐름으로 확인할 수 있습니다.
+        </p>
+
+        <div class="landing-actions" id="landing-actions">
+          <a class="toolbar-btn primary landing-action-btn" th:href="@{/login}" id="landing-login-link">로그인</a>
+          <a class="toolbar-btn landing-action-btn" th:href="@{/signup}" id="landing-signup-link">회원가입</a>
+        </div>
+      </div>
+
+      <aside class="landing-preview card-surface">
+        <div class="landing-preview-header">
+          <div class="landing-preview-title">사용 흐름</div>
+        </div>
+        <div class="landing-flow">
+          <div class="landing-step">
+            <div class="landing-step-index">1</div>
+            <div>
+              <strong>로그인</strong>
+              <p>계정으로 로그인합니다.</p>
+            </div>
+          </div>
+          <div class="landing-step">
+            <div class="landing-step-index">2</div>
+            <div>
+              <strong>워크스페이스 선택</strong>
+              <p>기존 작업을 열거나 새 워크스페이스를 생성합니다.</p>
+            </div>
+          </div>
+          <div class="landing-step">
+            <div class="landing-step-index">3</div>
+            <div>
+              <strong>ERD 작성 및 변환</strong>
+              <p>DSL 입력 후 Draw와 Get SQL로 결과를 확인합니다.</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module">
+    import { fetchCurrentSession } from '/js/services/auth.js';
+
+    const actions = document.getElementById('landing-actions');
+    const loginLink = document.getElementById('landing-login-link');
+    const signupLink = document.getElementById('landing-signup-link');
+    const session = await fetchCurrentSession();
+
+    if (session && actions && loginLink && signupLink) {
+      loginLink.textContent = '워크스페이스 선택';
+      loginLink.setAttribute('href', '/workspace/select');
+      signupLink.remove();
+    }
+  </script>
+</body>
+</html>

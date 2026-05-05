@@ -1,20 +1,19 @@
 export function renderRepoByMode(dom) {
-  const mode = dom.displayMode.value;
-
-  if (mode === 'ERD_ONLY') {
-    dom.repoA.parentElement.style.display = 'block';
-    dom.repoB.parentElement.style.display = 'none';
-    return;
-  }
-
-  if (mode === 'RELATIONAL_ONLY') {
-    dom.repoA.parentElement.style.display = 'none';
-    dom.repoB.parentElement.style.display = 'block';
-    return;
-  }
-
-  dom.repoA.parentElement.style.display = 'block';
   dom.repoB.parentElement.style.display = 'block';
+}
+
+export function renderSql(container, sqlContent) {
+  const value = (sqlContent ?? '').trim();
+  if (!value) {
+    container.innerHTML = '<p class="repo-empty">SQL 결과가 아직 없습니다.</p>';
+    return;
+  }
+
+  container.innerHTML = '';
+  const block = document.createElement('pre');
+  block.className = 'sql-output';
+  block.textContent = value;
+  container.appendChild(block);
 }
 
 export function renderRepo(container, repoData, label) {
@@ -42,26 +41,24 @@ export function renderRepo(container, repoData, label) {
   });
 }
 
-export function renderStoredDiagram(project, diagramRenderer, dom, state) {
+export function renderStoredDiagram(project, diagramRenderer, relationalDiagramRenderer, dom, state) {
   const erdDiagram = project?.erdDiagram?.diagramData;
   const relationalDiagram = project?.relationalDiagram?.diagramData;
 
   if (hasDiagramContent(erdDiagram)) {
     state.activeDiagramType = 'erd';
     diagramRenderer.render(erdDiagram);
-    dom.renderStatus.textContent = 'Stored ERD diagram';
-    return;
+  } else {
+    diagramRenderer.clear();
   }
 
   if (hasDiagramContent(relationalDiagram)) {
-    state.activeDiagramType = 'relational';
-    diagramRenderer.render(relationalDiagram);
-    dom.renderStatus.textContent = 'Stored relational diagram';
-    return;
+    relationalDiagramRenderer.render(relationalDiagram);
+  } else {
+    relationalDiagramRenderer.clear();
   }
 
-  diagramRenderer.clear();
-  dom.renderStatus.textContent = 'Idle';
+  dom.renderStatus.textContent = hasDiagramContent(erdDiagram) ? 'Stored ERD diagram' : 'Idle';
 }
 
 export function escapeHtml(value) {

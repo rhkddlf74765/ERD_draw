@@ -49,7 +49,7 @@ public class AuthController {
     @Hidden
     public String loginPage(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails != null) {
-            return "redirect:/index";
+            return "redirect:/workspace/select";
         }
         return "login";
     }
@@ -62,8 +62,17 @@ public class AuthController {
 
     @GetMapping("/")
     @Hidden
-    public String rootPage() {
-        return "redirect:/login";
+    public String rootPage(@AuthenticationPrincipal UserDetails userDetails) {
+        return "landing";
+    }
+
+    @GetMapping("/workspace/select")
+    @Hidden
+    public String workspaceSelectionPage(@AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            return "redirect:/login";
+        }
+        return "workspace-select";
     }
 
     @GetMapping("/index")
@@ -88,7 +97,7 @@ public class AuthController {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
             attachToken(response, payload.token());
             persistAuthenticatedUser(request, email);
-            return "redirect:/index";
+            return "redirect:/workspace/select";
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("loginError", exception.getMessage());
             return "redirect:/login";
@@ -102,9 +111,8 @@ public class AuthController {
             @ApiResponse(responseCode = "200", description = "Signup completed"),
             @ApiResponse(responseCode = "400", description = "Invalid signup request", content = @Content(schema = @Schema(implementation = com.example.ERD_generator.exception.GlobalExceptionHandler.SimpleMessageResponse.class)))
     })
-    public ResponseEntity<AuthResponse> signup(@RequestBody SignupRequest request, HttpServletResponse response) {
+    public ResponseEntity<AuthResponse> signup(@RequestBody SignupRequest request) {
         AuthPayload payload = authService.signup(request);
-        attachToken(response, payload.token());
         return ResponseEntity.ok(payload.response());
     }
 

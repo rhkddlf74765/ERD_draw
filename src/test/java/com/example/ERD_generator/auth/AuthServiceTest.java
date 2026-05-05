@@ -41,7 +41,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Test
-    @DisplayName("signup creates user, default workspace, and returns token payload")
+    @DisplayName("signup creates user without default workspace and returns token payload")
     void signup_success() {
         SignupRequest request = new SignupRequest("Alice", " alice@example.com ", "password123");
         when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
@@ -63,9 +63,8 @@ class AuthServiceTest {
         assertThat(savedUser.getName()).isEqualTo("Alice");
         assertThat(savedUser.getPassword()).isEqualTo("encoded-password");
         assertThat(savedUser.getRole()).isEqualTo(Role.USER);
-        assertThat(savedUser.getWorkSpaces()).hasSize(1);
-        assertThat(savedUser.getSelectedWorkSpace()).isSameAs(savedUser.getWorkSpaces().getFirst());
-        assertThat(savedUser.getWorkSpaces().getFirst().getName()).isEqualTo("Default Workspace");
+        assertThat(savedUser.getWorkSpaces()).isEmpty();
+        assertThat(savedUser.getSelectedWorkSpace()).isNull();
 
         assertThat(payload.token()).isEqualTo("jwt-token");
         assertThat(payload.response())

@@ -1,5 +1,16 @@
 const API_BASE = '';
 
+async function extractResponsePayload(response) {
+  const contentType = response.headers.get('content-type') ?? '';
+
+  if (contentType.includes('application/json')) {
+    return response.json().catch(() => null);
+  }
+
+  const text = await response.text().catch(() => '');
+  return text ? { message: text } : null;
+}
+
 async function request(path, { method = 'GET', body } = {}) {
   const response = await fetch(API_BASE + path, {
     method,
@@ -8,31 +19,37 @@ async function request(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const data = await response.json().catch(() => null);
+  const data = await extractResponsePayload(response);
   if (!response.ok) {
     throw new Error(data?.message || 'Server request failed.');
   }
   return data;
 }
 
-export function createLine({ workspaceId, lineNumber, content, displayMode }) {
+export function createLine({ workspaceId, lineNumber, content }) {
   return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines`, {
     method: 'POST',
-    body: { lineNumber, content, displayMode },
+    body: { lineNumber, content },
   });
 }
 
-export function deleteLine({ workspaceId, lineNumber, displayMode }) {
-  const query = new URLSearchParams({ displayMode });
-  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${lineNumber}?${query.toString()}`, {
+export function deleteLine({ workspaceId, lineNumber }) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${lineNumber}`, {
     method: 'DELETE',
   });
 }
 
-export function insertLineSlot({ workspaceId, lineNumber, displayMode }) {
-  const query = new URLSearchParams({ displayMode });
-  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${lineNumber}/insert?${query.toString()}`, {
+export function drawRelationalModel(workspaceId) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/draw-relational`, {
     method: 'POST',
+    body: {},
+  });
+}
+
+export function getSql(workspaceId) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/sql`, {
+    method: 'POST',
+    body: {},
   });
 }
 

@@ -10,14 +10,12 @@ function toProject(workspace) {
   return {
     id: workspace.id,
     name: workspace.name,
+    sqlDialect: workspace.sqlDialect ?? 'MYSQL',
     updatedAt: workspace.updatedAt,
     createdAt: workspace.createdAt,
     lines: Array.isArray(workspace.lines) && workspace.lines.length > 0
       ? workspace.lines
       : [{ lineNumber: 0, content: '', indent: 0 }],
-    settings: {
-      displayMode: workspace.displayMode ?? 'DUAL_MODEL',
-    },
     lineMappings: Array.isArray(workspace.lineMappings) ? workspace.lineMappings : [],
     erdDiagram: workspace.erdDiagram ?? { diagramData: { nodes: [], edges: [] } },
     relationalDiagram: workspace.relationalDiagram ?? { diagramData: { nodes: [], edges: [] } },
@@ -30,7 +28,7 @@ function toProject(workspace) {
 function toPayload(project) {
   return {
     name: project.name,
-    displayMode: project.settings?.displayMode ?? 'DUAL_MODEL',
+    sqlDialect: project.sqlDialect,
   };
 }
 
@@ -40,16 +38,7 @@ export async function getProjects() {
 }
 
 export async function ensureDefaultProject() {
-  const projects = await getProjects();
-  if (projects.length > 0) {
-    return projects;
-  }
-
-  const created = await createWorkspace({
-    name: 'Default Workspace',
-  });
-
-  return [toProject(created)];
+  return getProjects();
 }
 
 export async function createProject(name) {

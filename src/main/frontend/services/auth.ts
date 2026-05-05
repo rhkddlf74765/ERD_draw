@@ -74,7 +74,6 @@ export async function signup(payload: { name: string; email: string; password: s
 
   const data = await remoteRequest<{ user?: Partial<Session> } | Partial<Session>>('/api/auth/signup', payload);
   const session = normalizeSession(('user' in data ? data.user : data) ?? {});
-  saveSession(session);
   return session;
 }
 

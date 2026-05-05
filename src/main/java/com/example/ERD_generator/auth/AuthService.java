@@ -8,7 +8,6 @@ import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
-import com.example.ERD_generator.user.WorkSpace;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,10 +36,6 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.password()))
                 .role(Role.USER)
                 .build();
-
-        user.addWorkSpace(WorkSpace.builder()
-                .name("Default Workspace")
-                .build());
 
         User savedUser = userRepository.save(user);
         return issuePayload(savedUser);

@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 class UserWorkspaceTest {
 
     @Test
-    @DisplayName("adding first workspace selects it automatically")
-    void addWorkSpace_firstWorkspace_selectsIt() {
+    @DisplayName("adding first workspace does not select it automatically")
+    void addWorkSpace_firstWorkspace_doesNotSelectIt() {
         User user = User.builder()
                 .email("tester@example.com")
                 .password("encoded-password")
@@ -22,8 +22,8 @@ class UserWorkspaceTest {
         user.addWorkSpace(workSpace);
 
         assertThat(user.getWorkSpaces()).containsExactly(workSpace);
-        assertThat(user.getSelectedWorkSpace()).isSameAs(workSpace);
-        assertThat(workSpace.isSelected()).isTrue();
+        assertThat(user.getSelectedWorkSpace()).isNull();
+        assertThat(workSpace.isSelected()).isFalse();
         assertThat(workSpace.getOwner()).isSameAs(user);
         assertThat(workSpace.getErdDiagram()).isNotNull();
         assertThat(workSpace.getRelationalDiagram()).isNotNull();

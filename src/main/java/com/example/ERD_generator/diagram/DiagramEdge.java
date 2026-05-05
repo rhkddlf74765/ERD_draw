@@ -18,6 +18,7 @@ import lombok.Setter;
 @Table(name = "diagram_edges")
 public class DiagramEdge {
 
+    @JsonIgnore
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "persistence_id")
@@ -34,6 +35,12 @@ public class DiagramEdge {
     @Column(name = "to_node", nullable = false)
     private String to;
 
+    @Column(name = "from_field")
+    private String fromField;
+
+    @Column(name = "to_field")
+    private String toField;
+
     private String label;
     private String type;
 
@@ -43,6 +50,15 @@ public class DiagramEdge {
     public DiagramEdge(String from, String to, String label, String type) {
         this.from = from;
         this.to = to;
+        this.label = label;
+        this.type = type;
+    }
+
+    public DiagramEdge(String from, String to, String fromField, String toField, String label, String type) {
+        this.from = from;
+        this.to = to;
+        this.fromField = fromField;
+        this.toField = toField;
         this.label = label;
         this.type = type;
     }

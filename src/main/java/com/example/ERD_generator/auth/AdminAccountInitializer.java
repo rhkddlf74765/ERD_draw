@@ -41,10 +41,6 @@ public class AdminAccountInitializer implements CommandLineRunner {
                 .role(Role.ADMIN)
                 .build();
 
-        admin.addWorkSpace(WorkSpace.builder()
-                .name("Admin WorkSpace")
-                .build());
-
         userRepository.save(admin);
     }
 }

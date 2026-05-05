@@ -97,25 +97,10 @@ public class AttributeService {
      */
     @Transactional
     public void deleteAttribute(Long attrId) {
-
-        // get Attribute Object
         Attribute attr = getAttribute(attrId);
-
-        // get parent object
-        SchemaElement parent = getParent(attrId);
-
-        // delete Attribute from parent attributes list
-
-        if (!deleteAttributeFromParent(parent, attr)) {
-            Attribute compositeParentAttr = attr.getParentAttribute();
-            if (compositeParentAttr == null) {
-                throw new NullPointerException("Composite attribute does not exist");
-            }
-            compositeParentAttr.removeChild(attr);
-        }
-
-        // delete attribute form DB
-        attributeRepository.delete(attr);
+        Attribute deletionTarget = resolveDeletionTarget(attr);
+        detachDeletionTarget(deletionTarget);
+        attributeRepository.delete(deletionTarget);
     }
 
     /**
@@ -218,6 +203,28 @@ public class AttributeService {
 
     public Attribute save(Attribute attr) {
         return attributeRepository.save(attr);
+    }
+
+    private Attribute resolveDeletionTarget(Attribute attr) {
+        Attribute current = attr;
+
+        while (current.getParentAttribute() != null
+                && current.getParentAttribute().getChildAttributes().size() == 1) {
+            current = current.getParentAttribute();
+        }
+
+        return current;
+    }
+
+    private void detachDeletionTarget(Attribute deletionTarget) {
+        Attribute compositeParentAttr = deletionTarget.getParentAttribute();
+        if (compositeParentAttr != null) {
+            compositeParentAttr.removeChild(deletionTarget);
+            return;
+        }
+
+        SchemaElement owner = getParent(deletionTarget.getId());
+        deleteAttributeFromParent(owner, deletionTarget);
     }
 
 //    @Transactional

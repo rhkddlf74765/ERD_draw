@@ -1,12 +1,9 @@
-const ctxRef = { current: null };
-
 export function createDiagramRenderer(canvas, overlayEl, options = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('2D canvas context is not available.');
   }
 
-  ctxRef.current = ctx;
   const zoomState = {
     scale: 1,
     minScale: 0.4,
@@ -24,13 +21,20 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     lastClientY: 0,
   };
   const dragState = {
+    mode: null,
     nodeId: null,
     pointerOffsetX: 0,
     pointerOffsetY: 0,
+    resizeOriginX: 0,
+    resizeOriginY: 0,
+    initialWidth: 0,
+    initialHeight: 0,
   };
   const renderState = {
     rectMap: new Map(),
+    handleMap: new Map(),
   };
+
   const parentElement = canvas.parentElement;
   if (!parentElement) {
     throw new Error('Diagram canvas parent element is missing.');
@@ -88,12 +92,25 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     }
 
     const worldPoint = toWorldPoint(event.clientX, event.clientY);
+    const resizeHandle = findResizeHandleAtPoint(worldPoint.x, worldPoint.y);
+    if (resizeHandle) {
+      dragState.mode = 'resize';
+      dragState.nodeId = resizeHandle.nodeId;
+      dragState.resizeOriginX = worldPoint.x;
+      dragState.resizeOriginY = worldPoint.y;
+      dragState.initialWidth = resizeHandle.width;
+      dragState.initialHeight = resizeHandle.height;
+      parentElement.style.cursor = 'nwse-resize';
+      return;
+    }
+
     const hitNode = findNodeAtPoint(worldPoint.x, worldPoint.y);
     if (hitNode) {
+      dragState.mode = 'move';
       dragState.nodeId = hitNode.id;
       dragState.pointerOffsetX = worldPoint.x - hitNode.x;
       dragState.pointerOffsetY = worldPoint.y - hitNode.y;
-      parentElement.style.cursor = 'grabbing';
+      parentElement.style.cursor = 'grab';
       return;
     }
 
@@ -104,12 +121,18 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
   }
 
   function handlePointerMove(event) {
-    if (dragState.nodeId) {
+    if (dragState.nodeId && dragState.mode === 'move') {
       moveDraggedNode(event.clientX, event.clientY);
       return;
     }
 
+    if (dragState.nodeId && dragState.mode === 'resize') {
+      resizeDraggedNode(event.clientX, event.clientY);
+      return;
+    }
+
     if (!panState.dragging) {
+      updateHoverCursor(event.clientX, event.clientY);
       return;
     }
 
@@ -125,6 +148,7 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
   function handlePointerUp() {
     if (dragState.nodeId) {
       notifyDiagramChanged();
+      dragState.mode = null;
       dragState.nodeId = null;
       parentElement.style.cursor = '';
       return;
@@ -174,6 +198,34 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     return null;
   }
 
+  function findResizeHandleAtPoint(x, y) {
+    const entries = [...renderState.handleMap.values()].reverse();
+    for (const handle of entries) {
+      if (
+        x >= handle.x &&
+        x <= handle.x + handle.width &&
+        y >= handle.y &&
+        y <= handle.y + handle.height
+      ) {
+        return handle;
+      }
+    }
+    return null;
+  }
+
+  function updateHoverCursor(clientX, clientY) {
+    const worldPoint = toWorldPoint(clientX, clientY);
+    if (findResizeHandleAtPoint(worldPoint.x, worldPoint.y)) {
+      parentElement.style.cursor = 'nwse-resize';
+      return;
+    }
+    if (findNodeAtPoint(worldPoint.x, worldPoint.y)) {
+      parentElement.style.cursor = 'grab';
+      return;
+    }
+    parentElement.style.cursor = '';
+  }
+
   function moveDraggedNode(clientX, clientY) {
     const diagram = zoomState.lastDiagram;
     if (!diagram?.nodes?.length) {
@@ -182,6 +234,7 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
 
     const node = diagram.nodes.find((candidate) => candidate.id === dragState.nodeId);
     if (!node) {
+      dragState.mode = null;
       dragState.nodeId = null;
       return;
     }
@@ -189,6 +242,31 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     const worldPoint = toWorldPoint(clientX, clientY);
     node.x = worldPoint.x - dragState.pointerOffsetX;
     node.y = worldPoint.y - dragState.pointerOffsetY;
+    render();
+  }
+
+  function resizeDraggedNode(clientX, clientY) {
+    const diagram = zoomState.lastDiagram;
+    if (!diagram?.nodes?.length) {
+      return;
+    }
+
+    const node = diagram.nodes.find((candidate) => candidate.id === dragState.nodeId);
+    if (!node) {
+      dragState.mode = null;
+      dragState.nodeId = null;
+      return;
+    }
+
+    const worldPoint = toWorldPoint(clientX, clientY);
+    const shape = String(node.shape ?? 'ROUNDED_RECTANGLE');
+    const { minWidth, minHeight } = getNodeMinSize(shape);
+    const nextWidth = Math.max(minWidth, dragState.initialWidth + (worldPoint.x - dragState.resizeOriginX));
+    const nextHeight = Math.max(minHeight, dragState.initialHeight + (worldPoint.y - dragState.resizeOriginY));
+    const { widthScale, heightScale } = getNodeSizeScale(shape);
+
+    node.w = Math.round(nextWidth / widthScale);
+    node.h = Math.round(nextHeight / heightScale);
     render();
   }
 
@@ -212,20 +290,63 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     ctx.fill();
   }
 
+  function resolveTableFieldAnchor(node, rect, fieldName, oppositeRect) {
+    if (!fieldName) {
+      return {
+        x: rect.x + rect.width / 2,
+        y: rect.y + rect.height / 2,
+      };
+    }
+
+    const fields = Array.isArray(node.fields) ? node.fields : [];
+    const fieldIndex = fields.findIndex((field) => {
+      if (typeof field === 'string') {
+        return field === fieldName;
+      }
+      return (field.name ?? field.label) === fieldName;
+    });
+
+    if (fieldIndex < 0) {
+      return {
+        x: rect.x + rect.width / 2,
+        y: rect.y + rect.height / 2,
+      };
+    }
+
+    const headerTop = rect.y + 34;
+    const headerHeight = 24;
+    const rowHeight = 24;
+    const bodyTop = headerTop + headerHeight;
+    const rowCenterY = bodyTop + fieldIndex * rowHeight + rowHeight / 2;
+    const targetIsRight = oppositeRect.x >= rect.x + rect.width / 2;
+
+    return {
+      x: targetIsRight ? rect.x + rect.width : rect.x,
+      y: rowCenterY,
+    };
+  }
+
   function drawNode(node) {
     const x = Number(node.x ?? 40);
     const y = Number(node.y ?? 40);
     const shape = String(node.shape ?? 'ROUNDED_RECTANGLE');
     const isAttributeNode = shape === 'ELLIPSE';
+    const isTableNode = shape === 'RECTANGLE';
     const attributes = Array.isArray(node.attributes) ? node.attributes : [];
-    const defaultWidth = isAttributeNode ? 110 : 220;
-    const baseHeight = 58;
-    const rowHeight = 22;
+    const tableFields = Array.isArray(node.fields)
+      ? node.fields.filter((field) => typeof field === 'string' || typeof field === 'object')
+      : [];
+    const hasTableFields = isTableNode && tableFields.length > 0;
+    const isEntityNode = shape === 'ROUNDED_RECTANGLE';
+    const defaultWidth = isAttributeNode ? 78 : 176;
+    const baseHeight = hasTableFields ? 58 : (isAttributeNode ? 36 : 46);
+    const rowHeight = hasTableFields ? 24 : 18;
     const defaultHeight = isAttributeNode
-      ? (baseHeight + rowHeight) / 2
-      : (baseHeight + Math.max(attributes.length, 1) * rowHeight);
-    const width = Number(node.w ?? node.width ?? defaultWidth);
-    const height = Number(node.h ?? node.height ?? defaultHeight);
+      ? 38
+      : (baseHeight + Math.max(hasTableFields ? tableFields.length : attributes.length, 1) * rowHeight);
+    const { widthScale, heightScale } = getNodeSizeScale(shape);
+    const width = Number(node.w ?? node.width ?? (hasTableFields ? 320 : defaultWidth)) * widthScale;
+    const height = Number(node.h ?? node.height ?? defaultHeight) * heightScale;
     const title = String(node.label ?? node.name ?? node.id ?? 'Entity');
     const underlineLabel = Boolean(node.underlineLabel);
 
@@ -233,32 +354,31 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#2563eb';
     ctx.lineWidth = 1.5;
-    drawNodeFrame(shape, x, y, width, height);
+    drawNodeFrame(ctx, shape, x, y, width, height);
     ctx.fill();
     ctx.stroke();
 
-    if (shape === 'ROUNDED_RECTANGLE' || shape === 'RECTANGLE') {
+    if (isTableNode) {
       ctx.fillStyle = '#eff6ff';
-      roundRect(ctx, x, y, width, 40, 14, true, true, false, false);
-      ctx.fill();
+      ctx.fillRect(x, y, width, 34);
 
       ctx.strokeStyle = '#dbe4f0';
       ctx.beginPath();
-      ctx.moveTo(x, y + 40);
-      ctx.lineTo(x + width, y + 40);
+      ctx.moveTo(x, y + 34);
+      ctx.lineTo(x + width, y + 34);
       ctx.stroke();
     }
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 15px Segoe UI';
+    ctx.font = 'bold 13px Segoe UI';
     const titleMetrics = ctx.measureText(title);
     const isRelationshipNode = shape === 'DIAMOND';
-    const titleX = (isAttributeNode || isRelationshipNode)
+    const titleX = (isAttributeNode || isRelationshipNode || isEntityNode)
       ? x + (width - titleMetrics.width) / 2
-      : x + 14;
+      : x + 12;
     const titleY = isAttributeNode
       ? y + height / 2 + 5
-      : (isRelationshipNode ? y + height / 2 + 5 : y + 25);
+      : (isRelationshipNode ? y + height / 2 + 4 : (isEntityNode ? y + height / 2 + 4 : y + 22));
     ctx.fillText(title, titleX, titleY);
 
     if (underlineLabel) {
@@ -270,10 +390,23 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
       ctx.stroke();
     }
 
-    ctx.font = '13px Cascadia Mono';
+    ctx.font = '12px Cascadia Mono';
     ctx.fillStyle = '#334155';
     const rows = attributes.length > 0 ? attributes : (node.fields ?? []);
-    if (isAttributeNode) {
+
+    if (isAttributeNode || isEntityNode) {
+      drawResizeHandle(ctx, x, y, width, height);
+      ctx.restore();
+      return { x, y, width, height };
+    }
+
+    if (hasTableFields) {
+      drawRelationalTableGrid(x, y, width, height, tableFields);
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 1.5;
+      drawNodeFrame(ctx, shape, x, y, width, height);
+      ctx.stroke();
+      drawResizeHandle(ctx, x, y, width, height);
       ctx.restore();
       return { x, y, width, height };
     }
@@ -282,10 +415,11 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
       const line = typeof attribute === 'string'
         ? attribute
         : `${attribute.name ?? attribute.label ?? 'field'}${attribute.type ? ` : ${attribute.type}` : ''}`;
-      const rowStartY = shape === 'DIAMOND' ? y + 52 : y + 64;
-      ctx.fillText(line, x + 14, rowStartY + rowHeight * index);
+      const rowStartY = shape === 'DIAMOND' ? y + 44 : (isTableNode ? y + 52 : y + 38);
+      ctx.fillText(line, x + 12, rowStartY + rowHeight * index);
     });
 
+    drawResizeHandle(ctx, x, y, width, height);
     ctx.restore();
     return { x, y, width, height };
   }
@@ -296,6 +430,7 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     if (!diagram || (!diagram.nodes?.length && !diagram.edges?.length)) {
       overlayEl.style.display = 'flex';
       renderState.rectMap = new Map();
+      renderState.handleMap = new Map();
       clear();
       return;
     }
@@ -307,29 +442,35 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     const nodes = Array.isArray(diagram.nodes) ? diagram.nodes : [];
     const edges = Array.isArray(diagram.edges) ? diagram.edges : [];
     const rectMap = new Map();
+    const handleMap = new Map();
+    const nodeMap = new Map();
 
     nodes.forEach((node) => {
-      rectMap.set(node.id, drawNode(node));
+      const rect = drawNode(node);
+      rectMap.set(node.id, rect);
+      handleMap.set(node.id, createResizeHandle(node.id, rect));
+      nodeMap.set(node.id, node);
     });
     renderState.rectMap = rectMap;
+    renderState.handleMap = handleMap;
 
     edges.forEach((edge) => {
       const fromRect = rectMap.get(edge.from);
       const toRect = rectMap.get(edge.to);
-      if (!fromRect || !toRect) {
+      const fromNode = nodeMap.get(edge.from);
+      const toNode = nodeMap.get(edge.to);
+      if (!fromRect || !toRect || !fromNode || !toNode) {
         return;
       }
 
-      const fromX = fromRect.x + fromRect.width / 2;
-      const fromY = fromRect.y + fromRect.height;
-      const toX = toRect.x + toRect.width / 2;
-      const toY = toRect.y;
-      drawArrow(fromX, fromY, toX, toY);
+      const fromAnchor = resolveTableFieldAnchor(fromNode, fromRect, edge.fromField, toRect);
+      const toAnchor = resolveTableFieldAnchor(toNode, toRect, edge.toField, fromRect);
+      drawArrow(fromAnchor.x, fromAnchor.y, toAnchor.x, toAnchor.y);
 
       const label = edge.label ?? edge.type;
       if (label) {
-        const midX = (fromX + toX) / 2;
-        const midY = (fromY + toY) / 2;
+        const midX = (fromAnchor.x + toAnchor.x) / 2;
+        const midY = (fromAnchor.y + toAnchor.y) / 2;
         ctx.fillStyle = '#475569';
         ctx.font = '12px Segoe UI';
         ctx.fillText(String(label), midX + 6, midY - 4);
@@ -351,47 +492,150 @@ export function createDiagramRenderer(canvas, overlayEl, options = {}) {
     render,
     clear,
   };
+
+  function drawRelationalTableGrid(x, y, width, height, tableFields) {
+    const headerTop = y + 34;
+    const headerHeight = 24;
+    const rowHeight = 24;
+    const bodyTop = headerTop + headerHeight;
+    const leftPadding = 10;
+    const nameRatio = 0.34;
+    const typeRatio = 0.22;
+    const divider1X = x + width * nameRatio;
+    const divider2X = x + width * (nameRatio + typeRatio);
+    const tableBottom = y + height;
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x + 1, headerTop, width - 2, headerHeight);
+
+    ctx.strokeStyle = '#dbe4f0';
+    ctx.beginPath();
+    ctx.moveTo(divider1X, headerTop);
+    ctx.lineTo(divider1X, tableBottom - 1);
+    ctx.moveTo(divider2X, headerTop);
+    ctx.lineTo(divider2X, tableBottom - 1);
+    ctx.stroke();
+
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillStyle = '#334155';
+    ctx.fillText('Name', x + leftPadding, headerTop + 16);
+    ctx.fillText('Type', divider1X + leftPadding, headerTop + 16);
+    ctx.fillText('Constraints', divider2X + leftPadding, headerTop + 16);
+
+    ctx.font = '11px Cascadia Mono';
+    tableFields.forEach((field, index) => {
+      const rowTop = bodyTop + index * rowHeight;
+      const rowCenterY = rowTop + 16;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(x + 1, rowTop);
+      ctx.lineTo(x + width - 1, rowTop);
+      ctx.stroke();
+
+      const normalized = typeof field === 'string'
+        ? { name: field, type: '', constraints: '' }
+        : field;
+      const nameText = normalized.name ?? normalized.label ?? '-';
+      const typeText = normalized.type ?? '-';
+      const constraintsText = normalized.constraints ?? '-';
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText(truncateText(nameText, divider1X - x - leftPadding * 2), x + leftPadding, rowCenterY);
+      ctx.fillText(truncateText(typeText, divider2X - divider1X - leftPadding * 2), divider1X + leftPadding, rowCenterY);
+      ctx.fillText(truncateText(constraintsText, x + width - divider2X - leftPadding * 2), divider2X + leftPadding, rowCenterY);
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(x + 1, tableBottom - 1);
+    ctx.lineTo(x + width - 1, tableBottom - 1);
+    ctx.stroke();
+  }
+}
+
+function createResizeHandle(nodeId, rect) {
+  const size = 12;
+  return {
+    nodeId,
+    x: rect.x + rect.width - size - 4,
+    y: rect.y + rect.height - size - 4,
+    width: size,
+    height: size,
+  };
+}
+
+function drawResizeHandle(ctx, x, y, width, height) {
+  const size = 12;
+  const handleX = x + width - size - 4;
+  const handleY = y + height - size - 4;
+  ctx.fillStyle = '#dbeafe';
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.rect(handleX, handleY, size, size);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function getNodeSizeScale(shape) {
+  if (shape === 'RECTANGLE') {
+    return { widthScale: 0.82, heightScale: 0.86 };
+  }
+  if (shape === 'ELLIPSE') {
+    return { widthScale: 1, heightScale: 1 };
+  }
+  return { widthScale: 0.78, heightScale: 0.82 };
+}
+
+function getNodeMinSize(shape) {
+  if (shape === 'ELLIPSE') {
+    return { minWidth: 48, minHeight: 28 };
+  }
+  if (shape === 'RECTANGLE') {
+    return { minWidth: 180, minHeight: 100 };
+  }
+  if (shape === 'DIAMOND') {
+    return { minWidth: 90, minHeight: 60 };
+  }
+  return { minWidth: 110, minHeight: 58 };
 }
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function drawNodeFrame(shape, x, y, width, height) {
+function drawNodeFrame(ctx, shape, x, y, width, height) {
   if (shape === 'ELLIPSE') {
-    drawEllipsePath(x, y, width, height);
+    drawEllipsePath(ctx, x, y, width, height);
     return;
   }
 
   if (shape === 'DIAMOND') {
-    drawDiamondPath(x, y, width, height);
+    drawDiamondPath(ctx, x, y, width, height);
     return;
   }
 
   if (shape === 'RECTANGLE') {
-    drawRectanglePath(x, y, width, height);
+    drawRectanglePath(ctx, x, y, width, height);
     return;
   }
 
-  roundRect(ctxRef.current, x, y, width, height, 14);
+  roundRect(ctx, x, y, width, height, 14);
 }
 
-function drawRectanglePath(x, y, width, height) {
-  const ctx = ctxRef.current;
+function drawRectanglePath(ctx, x, y, width, height) {
   ctx.beginPath();
   ctx.rect(x, y, width, height);
   ctx.closePath();
 }
 
-function drawEllipsePath(x, y, width, height) {
-  const ctx = ctxRef.current;
+function drawEllipsePath(ctx, x, y, width, height) {
   ctx.beginPath();
   ctx.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
   ctx.closePath();
 }
 
-function drawDiamondPath(x, y, width, height) {
-  const ctx = ctxRef.current;
+function drawDiamondPath(ctx, x, y, width, height) {
   ctx.beginPath();
   ctx.moveTo(x + width / 2, y);
   ctx.lineTo(x + width, y + height / 2);
@@ -416,4 +660,18 @@ function roundRect(ctx, x, y, width, height, radius, tl = true, tr = true, br = 
   if (tl) ctx.quadraticCurveTo(x, y, x + radius, y);
   else ctx.lineTo(x, y);
   ctx.closePath();
+}
+
+function truncateText(text, maxWidth) {
+  const value = String(text ?? '');
+  if (value.length <= 0) {
+    return '-';
+  }
+
+  const approxMaxChars = Math.max(1, Math.floor(maxWidth / 7));
+  if (value.length <= approxMaxChars) {
+    return value;
+  }
+
+  return `${value.slice(0, Math.max(1, approxMaxChars - 3))}...`;
 }

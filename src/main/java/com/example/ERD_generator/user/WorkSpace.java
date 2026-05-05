@@ -2,11 +2,14 @@ package com.example.ERD_generator.user;
 
 import com.example.ERD_generator.diagram.ErdDiagram;
 import com.example.ERD_generator.diagram.RelationalDiagram;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -44,11 +47,12 @@ public class WorkSpace {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(name = "display_mode", nullable = false, length = 20)
-    private String displayMode;
-
     @Column(nullable = false)
     private boolean selected;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sql_dialect", nullable = false, length = 20)
+    private SqlDialectType sqlDialect = SqlDialectType.MYSQL;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
@@ -74,7 +78,7 @@ public class WorkSpace {
     public WorkSpace(String name, boolean selected) {
         this.name = name;
         this.selected = selected;
-        this.displayMode = "DUAL_MODEL";
+        this.sqlDialect = SqlDialectType.MYSQL;
     }
 
     @PrePersist

@@ -2,6 +2,17 @@ import type { DiagramCommandResponse, DiagramData } from '../types';
 
 const API_BASE = '';
 
+async function extractResponsePayload(response: Response): Promise<unknown> {
+  const contentType = response.headers.get('content-type') ?? '';
+
+  if (contentType.includes('application/json')) {
+    return response.json().catch(() => null);
+  }
+
+  const text = await response.text().catch(() => '');
+  return text ? { message: text } : null;
+}
+
 async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const { method = 'GET', body } = options;
   const response = await fetch(API_BASE + path, {
@@ -11,7 +22,7 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const data = await response.json().catch(() => null) as T | { message?: string } | null;
+  const data = await extractResponsePayload(response) as T | { message?: string } | null;
   if (!response.ok) {
     const message = typeof data === 'object' && data && 'message' in data ? data.message : undefined;
     throw new Error(message || 'Server request failed.');
@@ -23,7 +34,6 @@ export function createLine(payload: {
   workspaceId: number;
   lineNumber: number;
   content: string;
-  displayMode: string;
 }): Promise<DiagramCommandResponse> {
   return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines`, {
     method: 'POST',
@@ -34,22 +44,23 @@ export function createLine(payload: {
 export function deleteLine(payload: {
   workspaceId: number;
   lineNumber: number;
-  displayMode: string;
 }): Promise<DiagramCommandResponse> {
-  const query = new URLSearchParams({ displayMode: payload.displayMode });
-  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines/${payload.lineNumber}?${query.toString()}`, {
+  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines/${payload.lineNumber}`, {
     method: 'DELETE',
   });
 }
 
-export function insertLineSlot(payload: {
-  workspaceId: number;
-  lineNumber: number;
-  displayMode: string;
-}): Promise<DiagramCommandResponse> {
-  const query = new URLSearchParams({ displayMode: payload.displayMode });
-  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines/${payload.lineNumber}/insert?${query.toString()}`, {
+export function drawRelationalModel(workspaceId: number): Promise<DiagramCommandResponse> {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/draw-relational`, {
     method: 'POST',
+    body: {},
+  });
+}
+
+export function getSql(workspaceId: number): Promise<DiagramCommandResponse> {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/sql`, {
+    method: 'POST',
+    body: {},
   });
 }
 

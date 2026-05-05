@@ -99,8 +99,10 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
             CompositeAttribute compAttr = new CompositeAttribute("address", userId);
             Attribute city = new SingleAttribute("city", userId, AttributeType.VARCHAR);
             Attribute zipcode = new SingleAttribute("zipcode", userId, AttributeType.VARCHAR);
+            Attribute history = new MultiAttribute("history", userId, AttributeType.INT);
             compAttr.addChild(city);
             compAttr.addChild(zipcode);
+            compAttr.addChild(history);
             entity.addAttribute(compAttr);
 
             entities.add(entity);
@@ -136,10 +138,17 @@ class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
 
         // Multi Attribute 테이블 일부 샘플 확인
         List<SchemaTable> multiTables = schemaTableRepository.findByTableNameAndWorkspaceIdIn(
-                List.of("Entity_1_phones", "Entity_2_phones"),
+                List.of("Entity_1_phones", "Entity_2_phones", "Entity_1_history", "Entity_2_history"),
                 userId
         );
-        assertThat(multiTables).hasSize(2);
+        assertThat(multiTables).hasSize(4);
+
+        SchemaTable compositeChildMultiTable = schemaTableRepository
+                .findByTableNameAndWorkspaceId("Entity_1_history", userId)
+                .orElseThrow();
+
+        assertThat(compositeChildMultiTable.getColumns().stream().map(SchemaColumn::getName))
+                .contains("history", "Entity_1.id");
 
         // 4. RelationshipType 6개 생성
         List<RelationshipType> relationships = new ArrayList<>();

@@ -57,6 +57,14 @@ public class WorkSpaceLineService {
                 .orElseThrow(() -> new IllegalArgumentException("parent line not found before line " + lineNumber));
     }
 
+    /**
+     * 사용자가 입력한 쿼리를 저장한다.
+     * @param workspaceId
+     * @param lineNumber
+     * @param content
+     * @param indent
+     * @return
+     */
     @Transactional
     public WorkSpaceLine saveLineContent(Long workspaceId, int lineNumber, String content, int indent) {
         WorkSpaceLine line = findLine(workspaceId, lineNumber).orElse(null);

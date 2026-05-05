@@ -70,7 +70,6 @@ export async function signup({ name, email, password }) {
 
   const data = await remoteRequest('/api/auth/signup', { name, email, password });
   const session = normalizeSession(data.user ?? data);
-  saveSession(session);
   return session;
 }
 

@@ -12,6 +12,7 @@ import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaCol
 import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaTableSpec;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -32,7 +33,7 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
         // 컬럼이 추가될 테이블 이름
         String ownerSchemaName = input.ownerTableName();
         // 매핑을 위해 필요한 원본 속성
-        Attribute attr = input.attribute();
+        Attribute attr = unProxy(input.attribute());
         Long workspaceId = input.workspaceId();
 
         if (attr instanceof MultiAttribute multi) {
@@ -63,6 +64,16 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
 
             result.addColumnSpec(new SchemaColumnSpec(col, ownerSchemaName));
         }
+        else {
+            throw new IllegalArgumentException("Unsupported attribute type: " + attr.getClass());
+        }
+    }
+
+    private Attribute unProxy(Attribute attribute) {
+        if (attribute == null) {
+            throw new IllegalArgumentException("Attribute is null");
+        }
+        return (Attribute) Hibernate.unproxy(attribute);
     }
 
     private void addConstraintToColumn(SchemaColumn col, List<Constraint> constraints) {

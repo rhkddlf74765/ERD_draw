@@ -2,15 +2,15 @@ import { requireSession, logout } from '../../services/auth.js';
 import {
   createLine,
   deleteLine as requestDeleteLine,
-  insertLineSlot as requestInsertLineSlot,
+  drawRelationalModel,
+  getSql,
   saveWorkspaceDiagram,
 } from '../../services/api.js';
 import { createDiagramRenderer } from '../../renderers/diagramRenderer.js';
 import {
-  ensureDefaultProject,
-  getProjects,
   createProject,
   deleteProject,
+  getProjects,
   setActiveProject,
   updateProject,
 } from '../../stores/projectStore.js';
@@ -20,12 +20,12 @@ import {
   findLineMappingByLineNumber,
   normalizeLineNumber,
   rehydrateEditorMappings,
-  updateLineNumberView,
 } from './editorSync.js';
 import {
   formatDate,
   renderRepo,
   renderRepoByMode,
+  renderSql,
   renderStoredDiagram,
 } from './repositoryView.js';
 
@@ -34,6 +34,9 @@ export async function bootstrapWorkspaceApp() {
   const state = {
     session: null,
     activeProjectId: null,
+    currentSqlDialect: 'MYSQL',
+    currentDiagram: null,
+    currentRelationalDiagram: null,
     lineCounter: -1,
     lastSentMap: new Map(),
     toastTimer: null,
@@ -42,6 +45,16 @@ export async function bootstrapWorkspaceApp() {
   const diagramRenderer = createDiagramRenderer(dom.diagramCanvas, dom.diagramOverlay, {
     onDiagramChanged: persistCurrentDiagram,
   });
+  const relationalDiagramRenderer = createDiagramRenderer(
+    dom.relationalDiagramCanvas,
+    dom.relationalDiagramOverlay,
+    {
+      onDiagramChanged: async (diagram) => {
+        state.currentRelationalDiagram = diagram;
+        await persistDiagramSnapshot('relational', diagram);
+      },
+    },
+  );
 
   const session = await requireSession();
   if (!session) {
@@ -51,7 +64,11 @@ export async function bootstrapWorkspaceApp() {
   state.session = session;
   dom.accountName.textContent = session.name;
 
-  const projects = await ensureDefaultProject();
+  const projects = await getProjects();
+  if (!Array.isArray(projects) || projects.length === 0) {
+    window.location.href = '/workspace/select';
+    return;
+  }
   const selected = projects.find((project) => project.selected) ?? projects[0];
 
   bindEvents();
@@ -61,7 +78,37 @@ export async function bootstrapWorkspaceApp() {
   function bindEvents() {
     dom.accountMenuBtn.addEventListener('click', (event) => {
       toggleDropdown(dom.accountDropdown, event.currentTarget);
+      hideDropdown(dom.settingsDropdown);
       hideDropdown(dom.placeholderDropdown);
+      hideExportDropdowns();
+    });
+
+    dom.settingsMenuBtn.addEventListener('click', (event) => {
+      dom.settingsDialectSelect.value = state.currentSqlDialect;
+      toggleDropdown(dom.settingsDropdown, event.currentTarget);
+      hideDropdown(dom.accountDropdown);
+      hideDropdown(dom.placeholderDropdown);
+      hideExportDropdowns();
+    });
+
+    dom.saveSettingsBtn.addEventListener('click', async () => {
+      if (!state.activeProjectId) {
+        return;
+      }
+
+      const updated = await updateProject(state.activeProjectId, (project) => ({
+        ...project,
+        sqlDialect: dom.settingsDialectSelect.value,
+      }));
+
+      if (!updated) {
+        showToast('Settings save failed.');
+        return;
+      }
+
+      hideDropdown(dom.settingsDropdown);
+      state.currentSqlDialect = updated.sqlDialect;
+      showToast(`SQL dialect saved: ${updated.sqlDialect}`);
     });
 
     dom.logoutBtn.addEventListener('click', async () => logout());
@@ -69,16 +116,78 @@ export async function bootstrapWorkspaceApp() {
       window.location.href = '/signup';
     });
 
-    dom.displayMode.addEventListener('change', () => {
-      state.activeDiagramType = resolveCurrentDiagramType();
-      renderRepoByMode(dom);
-      persistWorkspaceState().catch(() => {
-        dom.renderStatus.textContent = 'Workspace save failed';
-      });
+    dom.drawRelationalBtn.addEventListener('click', async () => {
+      if (!state.activeProjectId) {
+        return;
+      }
+
+      clearRelationalError();
+      dom.renderStatus.textContent = 'Drawing relational model...';
+      try {
+        const data = await drawRelationalModel(state.activeProjectId);
+        applyServerState(data);
+      } catch (error) {
+        const message = error?.message || 'Relational draw failed';
+        showRelationalError(message);
+        dom.renderStatus.textContent = message;
+        showToast(message);
+      }
+    });
+
+    dom.getSqlBtn.addEventListener('click', async () => {
+      if (!state.activeProjectId) {
+        return;
+      }
+
+      dom.renderStatus.textContent = 'Generating SQL...';
+      try {
+        const data = await getSql(state.activeProjectId);
+        applyServerState(data);
+      } catch (error) {
+        const message = error?.message || 'SQL generation failed';
+        dom.renderStatus.textContent = message;
+        showToast(message);
+      }
     });
 
     dom.projectMenuBtn.addEventListener('click', openProjectModal);
     dom.loadProjectBtn.addEventListener('click', openProjectModal);
+    dom.erdSortBtn.addEventListener('click', async () => {
+      await sortDiagram('erd');
+    });
+    dom.erdToggleBtn.addEventListener('click', () => {
+      toggleSection(dom.erdContent, dom.erdToggleBtn, () => rerenderDiagram('erd'));
+    });
+    dom.erdExportBtn.addEventListener('click', (event) => {
+      toggleExportDropdown(dom.erdExportDropdown, event.currentTarget, dom.relationalExportDropdown);
+    });
+    dom.erdExportPngBtn.addEventListener('click', async () => {
+      await exportDiagram('erd', 'png');
+    });
+    dom.erdExportPdfBtn.addEventListener('click', async () => {
+      await exportDiagram('erd', 'pdf');
+    });
+    dom.relationalToggleBtn.addEventListener('click', () => {
+      toggleSection(dom.relationalContent, dom.relationalToggleBtn, () => rerenderDiagram('relational'));
+    });
+    dom.relationalSortBtn.addEventListener('click', async () => {
+      await sortDiagram('relational');
+    });
+    dom.relationalExportBtn.addEventListener('click', (event) => {
+      toggleExportDropdown(dom.relationalExportDropdown, event.currentTarget, dom.erdExportDropdown);
+    });
+    dom.relationalExportPngBtn.addEventListener('click', async () => {
+      await exportDiagram('relational', 'png');
+    });
+    dom.relationalExportPdfBtn.addEventListener('click', async () => {
+      await exportDiagram('relational', 'pdf');
+    });
+    dom.sqlToggleBtn.addEventListener('click', () => {
+      toggleSection(dom.sqlContent, dom.sqlToggleBtn);
+    });
+    dom.sqlCopyBtn.addEventListener('click', async () => {
+      await copySql();
+    });
     dom.closeProjectModal.addEventListener('click', closeProjectModal);
     dom.projectModalBackdrop.addEventListener('click', (event) => {
       if (event.target === dom.projectModalBackdrop) {
@@ -99,31 +208,39 @@ export async function bootstrapWorkspaceApp() {
       if (!dom.accountDropdown.contains(target) && !dom.accountMenuBtn.contains(target)) {
         hideDropdown(dom.accountDropdown);
       }
+      if (!dom.settingsDropdown.contains(target) && !dom.settingsMenuBtn.contains(target)) {
+        hideDropdown(dom.settingsDropdown);
+      }
+      if (!dom.erdExportDropdown.contains(target) && !dom.erdExportBtn.contains(target)) {
+        hideDropdown(dom.erdExportDropdown);
+      }
+      if (!dom.relationalExportDropdown.contains(target) && !dom.relationalExportBtn.contains(target)) {
+        hideDropdown(dom.relationalExportDropdown);
+      }
     });
   }
 
   async function applyProject(project, shouldSelect = false) {
-    if (!project) {
-      return;
-    }
-
+    let nextProject = project;
     if (shouldSelect || !project.selected) {
-      project = await setActiveProject(project.id);
+      nextProject = await setActiveProject(project.id);
     }
 
-    state.activeProjectId = project.id;
+    state.activeProjectId = nextProject.id;
+    state.currentSqlDialect = nextProject.sqlDialect;
+    state.currentDiagram = nextProject.erdDiagram?.diagramData ?? null;
+    state.currentRelationalDiagram = nextProject.relationalDiagram?.diagramData ?? null;
     state.lineCounter = -1;
     state.lastSentMap.clear();
 
-    dom.activeProjectChip.textContent = `Workspace: ${project.name}`;
-    dom.displayMode.value = project.settings?.displayMode ?? 'DUAL_MODEL';
+    dom.activeProjectChip.textContent = `Workspace: ${nextProject.name}`;
 
-    renderLines(project.lines);
-    rehydrateEditorMappings(dom.editorRoot, project, state);
-    renderRepo(dom.repoA, [], 'A');
-    renderRepo(dom.repoB, [], 'B');
+    renderLines(nextProject.lines);
+    rehydrateEditorMappings(dom.editorRoot, nextProject, state);
+    renderSql(dom.repoB, nextProject.sqlContent);
     renderRepoByMode(dom);
-    renderStoredDiagram(project, diagramRenderer, dom, state);
+    clearRelationalError();
+    renderStoredDiagram(nextProject, diagramRenderer, relationalDiagramRenderer, dom, state);
   }
 
   function renderLines(lines) {
@@ -166,6 +283,21 @@ export async function bootstrapWorkspaceApp() {
       if (event.key === 'Tab') {
         event.preventDefault();
         updateLineIndent(item, event.shiftKey ? -1 : 1);
+        return;
+      }
+
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        const currentLineNumber = normalizeLineNumber(item.dataset.lineNumber);
+        if (currentLineNumber !== null) {
+          const targetLineNumber = event.key === 'ArrowUp'
+            ? currentLineNumber - 1
+            : currentLineNumber + 1;
+          const targetLine = findLineElement(targetLineNumber);
+          if (targetLine) {
+            event.preventDefault();
+            focusLineInput(targetLineNumber, input.selectionStart ?? input.value.length);
+          }
+        }
         return;
       }
 
@@ -248,15 +380,26 @@ export async function bootstrapWorkspaceApp() {
     return dom.editorRoot.querySelector(`.line-item[data-line-number="${lineNumber}"]`);
   }
 
-  function focusLineInput(lineNumber) {
+  function focusLineInput(lineNumber, caretPosition = null) {
     const line = findLineElement(lineNumber);
-    line?.querySelector('.input-field')?.focus();
+    const targetInput = line?.querySelector('.input-field');
+    if (!targetInput) {
+      return;
+    }
+
+    targetInput.focus();
+    if (caretPosition === null) {
+      return;
+    }
+
+    const nextPosition = Math.min(caretPosition, targetInput.value.length);
+    targetInput.setSelectionRange(nextPosition, nextPosition);
   }
 
   async function submitLine(item) {
     const lineNumber = normalizeLineNumber(item.dataset.lineNumber);
     const input = item.querySelector('.input-field');
-    const content = input.value.trim();
+    const content = input?.value.trim() ?? '';
     if (!content || lineNumber === null) {
       if (lineNumber === null) {
         showLineStatus(item, 'error', 'Invalid line number.');
@@ -272,7 +415,6 @@ export async function bootstrapWorkspaceApp() {
         workspaceId: state.activeProjectId,
         lineNumber,
         content,
-        displayMode: dom.displayMode.value,
       };
 
       const data = await createLine(payload);
@@ -286,7 +428,7 @@ export async function bootstrapWorkspaceApp() {
       await persistWorkspaceState();
       return true;
     } catch (error) {
-      showLineStatus(item, 'error', error.message || 'Request failed.');
+      showLineStatus(item, 'error', error?.message || 'Request failed.');
       dom.renderStatus.textContent = 'Server error';
       return false;
     }
@@ -302,7 +444,10 @@ export async function bootstrapWorkspaceApp() {
     }
 
     if (allItems.length === 1) {
-      item.querySelector('.input-field').value = '';
+      const input = item.querySelector('.input-field');
+      if (input) {
+        input.value = '';
+      }
       delete item.dataset.elementId;
       state.lastSentMap.delete(lineNumber);
       showLineStatus(item, 'success', 'Line cleared.');
@@ -314,13 +459,12 @@ export async function bootstrapWorkspaceApp() {
       const data = await requestDeleteLine({
         workspaceId: state.activeProjectId,
         lineNumber,
-        displayMode: dom.displayMode.value,
       });
       state.lastSentMap.delete(lineNumber);
       applyServerState(data, { deletedLineNumber: lineNumber });
       await persistWorkspaceState();
     } catch (error) {
-      showToast(error.message || 'Delete failed.');
+      showToast(error?.message || 'Delete failed.');
     }
   }
 
@@ -359,14 +503,14 @@ export async function bootstrapWorkspaceApp() {
         </div>
       `;
 
-      row.querySelector('[data-action="open"]').addEventListener('click', async () => {
+      row.querySelector('[data-action="open"]')?.addEventListener('click', async () => {
         await applyProject(project, true);
         await renderProjectList();
         closeProjectModal();
         showToast(`Loaded ${project.name}.`);
       });
 
-      row.querySelector('[data-action="delete"]').addEventListener('click', async () => {
+      row.querySelector('[data-action="delete"]')?.addEventListener('click', async () => {
         const projectsNow = await getProjects();
         if (projectsNow.length === 1) {
           showToast('At least one workspace is required.');
@@ -413,30 +557,158 @@ export async function bootstrapWorkspaceApp() {
     dropdown.classList.add('hidden');
   }
 
+  function toggleSection(content, button, onExpand) {
+    const collapsed = content.classList.toggle('collapsed');
+    button.textContent = collapsed ? '펼치기' : '접기';
+    button.setAttribute('aria-expanded', String(!collapsed));
+    if (!collapsed && onExpand) {
+      window.requestAnimationFrame(onExpand);
+    }
+  }
+
+  function toggleExportDropdown(dropdown, anchor, peerDropdown) {
+    hideDropdown(dom.accountDropdown);
+    hideDropdown(dom.settingsDropdown);
+    hideDropdown(peerDropdown);
+    toggleDropdown(dropdown, anchor);
+  }
+
+  function hideExportDropdowns() {
+    hideDropdown(dom.erdExportDropdown);
+    hideDropdown(dom.relationalExportDropdown);
+  }
+
+  function rerenderDiagram(target) {
+    if (target === 'erd') {
+      if (hasDiagramContent(state.currentDiagram)) {
+        diagramRenderer.render(state.currentDiagram);
+      } else {
+        diagramRenderer.clear();
+      }
+      return;
+    }
+
+    if (hasDiagramContent(state.currentRelationalDiagram)) {
+      relationalDiagramRenderer.render(state.currentRelationalDiagram);
+    } else {
+      relationalDiagramRenderer.clear();
+    }
+  }
+
+  function findActiveProjectSnapshot() {
+    if (!state.activeProjectId) {
+      return null;
+    }
+    return null;
+  }
+
+  async function sortDiagram(target) {
+    const current = target === 'erd' ? state.currentDiagram : state.currentRelationalDiagram;
+    if (!hasDiagramContent(current)) {
+      showToast('정렬할 다이어그램이 없습니다.');
+      return;
+    }
+
+    const nextDiagram = cloneDiagram(current);
+    if (target === 'erd') {
+      autoLayoutErd(nextDiagram);
+      state.currentDiagram = nextDiagram;
+      diagramRenderer.render(nextDiagram);
+      await persistDiagramSnapshot('erd', nextDiagram);
+    } else {
+      autoLayoutRelational(nextDiagram);
+      state.currentRelationalDiagram = nextDiagram;
+      relationalDiagramRenderer.render(nextDiagram);
+      await persistDiagramSnapshot('relational', nextDiagram);
+    }
+
+    dom.renderStatus.textContent = `${target === 'erd' ? 'ER-Diagram' : 'Relational Model'} sorted`;
+    showToast(`${target === 'erd' ? 'ER-Diagram' : 'Relational Model'}을 정렬했습니다.`);
+  }
+
+  async function exportDiagram(target, format) {
+    const diagram = target === 'erd' ? state.currentDiagram : state.currentRelationalDiagram;
+    const canvas = target === 'erd' ? dom.diagramCanvas : dom.relationalDiagramCanvas;
+    const dropdown = target === 'erd' ? dom.erdExportDropdown : dom.relationalExportDropdown;
+    const projectLabel = slugify(dom.activeProjectChip.textContent || 'workspace');
+
+    hideDropdown(dropdown);
+
+    if (!hasDiagramContent(diagram)) {
+      showToast('내보낼 다이어그램이 없습니다.');
+      return;
+    }
+
+    try {
+      if (format === 'png') {
+        await downloadCanvasAsPng(canvas, `${projectLabel}-${target}-diagram.png`);
+      } else {
+        await downloadCanvasAsPdf(canvas, `${projectLabel}-${target}-diagram.pdf`);
+      }
+      showToast(`${target === 'erd' ? 'ER-Diagram' : 'Relational Model'} ${format.toUpperCase()} 다운로드를 시작했습니다.`);
+    } catch (error) {
+      showToast(error?.message || '다이어그램 내보내기에 실패했습니다.');
+    }
+  }
+
+  async function copySql() {
+    const sqlText = (dom.repoB.textContent ?? '').trim();
+    if (!sqlText) {
+      showToast('복사할 SQL이 없습니다.');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(sqlText);
+      showToast('SQL을 클립보드에 복사했습니다.');
+    } catch {
+      showToast('SQL 복사에 실패했습니다.');
+    }
+  }
+
   function showToast(message) {
     dom.toast.textContent = message;
     dom.toast.classList.remove('hidden');
-    window.clearTimeout(state.toastTimer);
+    if (state.toastTimer !== null) {
+      window.clearTimeout(state.toastTimer);
+    }
     state.toastTimer = window.setTimeout(() => {
       dom.toast.classList.add('hidden');
     }, 2200);
   }
 
-  function applyServerState(data, context = {}) {
+  function showRelationalError(message) {
+    dom.relationalErrorBox.textContent = message;
+    dom.relationalErrorBox.classList.remove('hidden');
+  }
+
+  function clearRelationalError() {
+    dom.relationalErrorBox.textContent = '';
+    dom.relationalErrorBox.classList.add('hidden');
+  }
+
+  function applyServerState(data) {
     if (Array.isArray(data?.lines)) {
       renderLines(data.lines);
       rehydrateEditorMappings(dom.editorRoot, { lineMappings: data?.lineMappings ?? [] }, state);
     }
-    renderRepo(dom.repoA, data?.repoA ?? [], 'A');
-    renderRepo(dom.repoB, data?.repoB ?? [], 'B');
+    if (typeof data?.sqlContent === 'string') {
+      renderSql(dom.repoB, data.sqlContent);
+    } else {
+      renderRepo(dom.repoB, data?.repoB ?? [], 'B');
+    }
     renderRepoByMode(dom);
     if (data?.diagram) {
+      state.currentDiagram = data.diagram;
       state.activeDiagramType = resolveCurrentDiagramType();
       diagramRenderer.render(data.diagram);
       dom.renderStatus.textContent = 'Server synced';
-    } else {
-      diagramRenderer.clear();
-      dom.renderStatus.textContent = 'Idle';
+    }
+    if (data?.relationalDiagram) {
+      state.currentRelationalDiagram = data.relationalDiagram;
+      clearRelationalError();
+      relationalDiagramRenderer.render(data.relationalDiagram);
+      dom.renderStatus.textContent = 'Relational model drawn';
     }
   }
 
@@ -445,47 +717,16 @@ export async function bootstrapWorkspaceApp() {
     if (currentLineNumber === null) {
       throw new Error('Invalid line number for insertion.');
     }
+    const content = item.querySelector('.input-field')?.value?.trim() ?? '';
 
-    const data = await requestInsertLineSlot({
+    const data = await createLine({
       workspaceId: state.activeProjectId,
       lineNumber: currentLineNumber,
-      displayMode: dom.displayMode.value,
+      content,
     });
-
-    shiftLineNumbersFrom(currentLineNumber + 1, 1);
-    appendLine(
-      { lineNumber: currentLineNumber + 1, content: '', indent: Number(item.dataset.indent ?? 0) },
-      true,
-      item.nextSibling,
-    );
-    applyServerState(data, { insertedLineNumber: currentLineNumber + 1 });
+    applyServerState(data);
     await persistWorkspaceState();
     return currentLineNumber + 1;
-  }
-
-  function shiftLineNumbersFrom(startLineNumber, delta) {
-    const items = [...dom.editorRoot.querySelectorAll('.line-item')];
-
-    items.forEach((item) => {
-      const currentLineNumber = normalizeLineNumber(item.dataset.lineNumber);
-      if (currentLineNumber === null || currentLineNumber < startLineNumber) {
-        return;
-      }
-
-      updateLineNumberView(item, currentLineNumber + delta);
-    });
-
-    const shiftedMap = new Map();
-    state.lastSentMap.forEach((content, lineNumber) => {
-      if (lineNumber < startLineNumber) {
-        shiftedMap.set(lineNumber, content);
-        return;
-      }
-
-      shiftedMap.set(lineNumber + delta, content);
-    });
-    state.lastSentMap = shiftedMap;
-    state.lineCounter += delta;
   }
 
   async function persistCurrentDiagram(diagram) {
@@ -494,34 +735,278 @@ export async function bootstrapWorkspaceApp() {
     }
 
     try {
-      await saveWorkspaceDiagram({
-        workspaceId: state.activeProjectId,
-        diagramType: state.activeDiagramType,
-        nodes: diagram.nodes,
-        edges: diagram.edges,
-      });
+      await persistDiagramSnapshot(state.activeDiagramType, diagram);
     } catch {
       dom.renderStatus.textContent = 'Diagram save failed';
     }
   }
 
-  async function persistWorkspaceState() {
+  async function persistDiagramSnapshot(diagramType, diagram) {
     if (!state.activeProjectId) {
       return;
     }
 
-    await updateProject(state.activeProjectId, (project) => ({
-      ...project,
-      settings: {
-        ...(project.settings ?? {}),
-        displayMode: dom.displayMode.value,
-      },
-    }));
+    await saveWorkspaceDiagram({
+      workspaceId: state.activeProjectId,
+      diagramType,
+      nodes: diagram.nodes,
+      edges: diagram.edges,
+    });
+  }
+
+  async function persistWorkspaceState() {
+    return;
   }
 
   function resolveCurrentDiagramType() {
-    return dom.displayMode.value === 'RELATIONAL_ONLY' ? 'relational' : 'erd';
+    return 'erd';
   }
+}
+
+function hasDiagramContent(diagram) {
+  return Boolean(diagram && (diagram.nodes.length || diagram.edges.length));
+}
+
+async function downloadCanvasAsPng(canvas, filename) {
+  const blob = await canvasToBlob(canvas, 'image/png');
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+async function downloadCanvasAsPdf(canvas, filename) {
+  const jpegBlob = await canvasToBlob(canvas, 'image/jpeg', 0.96);
+  const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+  const pdfBytes = createPdfFromJpeg(jpegBytes, canvas.width, canvas.height);
+  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error('캔버스를 파일로 변환하지 못했습니다.'));
+        return;
+      }
+      resolve(blob);
+    }, type, quality);
+  });
+}
+
+function triggerDownload(url, filename) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function createPdfFromJpeg(jpegBytes, pixelWidth, pixelHeight) {
+  const encoder = new TextEncoder();
+  const pageWidth = Math.max(1, Math.round((pixelWidth / 96) * 72));
+  const pageHeight = Math.max(1, Math.round((pixelHeight / 96) * 72));
+  const contentStream = `q\n${pageWidth} 0 0 ${pageHeight} 0 0 cm\n/Im0 Do\nQ\n`;
+
+  const parts = [];
+  const offsets = [0];
+  let length = 0;
+
+  const pushText = (text) => {
+    const bytes = encoder.encode(text);
+    parts.push(bytes);
+    length += bytes.length;
+  };
+
+  const pushBytes = (bytes) => {
+    parts.push(bytes);
+    length += bytes.length;
+  };
+
+  pushText('%PDF-1.4\n');
+
+  offsets.push(length);
+  pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  offsets.push(length);
+  pushText('2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n');
+
+  offsets.push(length);
+  pushText(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>\nendobj\n`);
+
+  offsets.push(length);
+  pushText(`4 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+  offsets.push(length);
+  pushText(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pixelWidth} /Height ${pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  pushBytes(jpegBytes);
+  pushText('\nendstream\nendobj\n');
+
+  const xrefStart = length;
+  pushText(`xref\n0 ${offsets.length}\n`);
+  pushText('0000000000 65535 f \n');
+  for (let index = 1; index < offsets.length; index += 1) {
+    pushText(`${String(offsets[index]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushText(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+  return concatBytes(parts);
+}
+
+function concatBytes(parts) {
+  const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
+  const result = new Uint8Array(totalLength);
+  let offset = 0;
+  parts.forEach((part) => {
+    result.set(part, offset);
+    offset += part.length;
+  });
+  return result;
+}
+
+function slugify(value) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^workspace:\s*/i, '')
+    .replace(/[^a-z0-9가-힣]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'workspace';
+}
+
+function cloneDiagram(diagram) {
+  return {
+    nodes: diagram.nodes.map((node) => ({ ...node })),
+    edges: diagram.edges.map((edge) => ({ ...edge })),
+  };
+}
+
+function autoLayoutErd(diagram) {
+  const nodes = diagram.nodes;
+  const edges = diagram.edges;
+  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+  const attributeNodes = nodes.filter((node) => String(node.shape ?? '') === 'ELLIPSE');
+  const coreNodes = nodes.filter((node) => String(node.shape ?? '') !== 'ELLIPSE');
+  const coreNodeIds = new Set(coreNodes.map((node) => node.id));
+  const coreEdges = edges.filter((edge) => coreNodeIds.has(edge.from) && coreNodeIds.has(edge.to));
+
+  const layers = buildLayers(coreNodes.map((node) => node.id), coreEdges);
+  const layerSpacingX = 230;
+  const rowSpacingY = 170;
+  const marginX = 50;
+  const marginY = 50;
+
+  layers.forEach((layer, layerIndex) => {
+    layer.forEach((nodeId, rowIndex) => {
+      const node = nodeMap.get(nodeId);
+      if (!node) {
+        return;
+      }
+      node.x = marginX + layerIndex * layerSpacingX;
+      node.y = marginY + rowIndex * rowSpacingY;
+    });
+  });
+
+  const attributesByOwner = new Map();
+  attributeNodes.forEach((node) => {
+    const ownerEdge = edges.find((edge) => edge.to === node.id);
+    if (!ownerEdge) {
+      return;
+    }
+    const list = attributesByOwner.get(ownerEdge.from) ?? [];
+    list.push(node);
+    attributesByOwner.set(ownerEdge.from, list);
+  });
+
+  attributesByOwner.forEach((attributes, ownerId) => {
+    const owner = nodeMap.get(ownerId);
+    if (!owner) {
+      return;
+    }
+
+    attributes.forEach((attributeNode, index) => {
+      attributeNode.x = Number(owner.x ?? 0) + (index % 2) * 150 - 20;
+      attributeNode.y = Number(owner.y ?? 0) + 120 + Math.floor(index / 2) * 90;
+    });
+  });
+}
+
+function autoLayoutRelational(diagram) {
+  const nodes = diagram.nodes;
+  const edges = diagram.edges;
+  const layers = buildLayers(nodes.map((node) => node.id), edges);
+  const marginX = 50;
+  const marginY = 50;
+  const layerSpacingX = 360;
+  const rowSpacingY = 230;
+  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+
+  layers.forEach((layer, layerIndex) => {
+    layer.forEach((nodeId, rowIndex) => {
+      const node = nodeMap.get(nodeId);
+      if (!node) {
+        return;
+      }
+      node.x = marginX + layerIndex * layerSpacingX;
+      node.y = marginY + rowIndex * rowSpacingY;
+    });
+  });
+}
+
+function buildLayers(nodeIds, edges) {
+  if (nodeIds.length === 0) {
+    return [];
+  }
+
+  const outgoing = new Map();
+  const indegree = new Map();
+  nodeIds.forEach((nodeId) => {
+    outgoing.set(nodeId, []);
+    indegree.set(nodeId, 0);
+  });
+
+  edges.forEach((edge) => {
+    if (!outgoing.has(edge.from) || !indegree.has(edge.to)) {
+      return;
+    }
+    outgoing.get(edge.from)?.push(edge.to);
+    indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1);
+  });
+
+  const queue = nodeIds.filter((nodeId) => (indegree.get(nodeId) ?? 0) === 0);
+  const ordered = [];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    ordered.push(current);
+    for (const next of outgoing.get(current) ?? []) {
+      indegree.set(next, (indegree.get(next) ?? 0) - 1);
+      if ((indegree.get(next) ?? 0) === 0) {
+        queue.push(next);
+      }
+    }
+  }
+
+  const remaining = nodeIds.filter((nodeId) => !ordered.includes(nodeId));
+  ordered.push(...remaining);
+
+  const depth = new Map();
+  ordered.forEach((nodeId) => {
+    const incoming = edges.filter((edge) => edge.to === nodeId).map((edge) => edge.from);
+    const nextDepth = incoming.length === 0
+      ? 0
+      : Math.max(...incoming.map((from) => depth.get(from) ?? 0)) + 1;
+    depth.set(nodeId, nextDepth);
+  });
+
+  const layers = [];
+  ordered.forEach((nodeId) => {
+    const layerIndex = depth.get(nodeId) ?? 0;
+    if (!layers[layerIndex]) {
+      layers[layerIndex] = [];
+    }
+    layers[layerIndex].push(nodeId);
+  });
+
+  return layers.filter((layer) => Array.isArray(layer) && layer.length > 0);
 }
 
 bootstrapWorkspaceApp();

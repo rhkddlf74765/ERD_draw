@@ -98,7 +98,35 @@ public interface SchemaTableRepository extends JpaRepository<SchemaTable, Long> 
             """)
     List<SchemaTable> findAllByWorkspaceIdWithPrimaryKeys(@Param("workspaceId") Long workspaceId);
 
+    @EntityGraph(attributePaths = {
+            "columns",
+            "columns.constraints",
+            "primaryKeyGroup",
+            "primaryKeyGroup.members",
+            "primaryKeyGroup.members.column",
+            "foreignKeyColumnGroups",
+            "foreignKeyColumnGroups.members",
+            "foreignKeyColumnGroups.members.localColumn",
+            "foreignKeyColumnGroups.members.referencedColumn",
+            "foreignKeyColumnGroups.referencedTable",
+            "foreignKeyColumnGroups.referencedTable.columns",
+            "foreignKeyColumnGroups.referencedTable.primaryKeyGroup",
+            "foreignKeyColumnGroups.referencedTable.primaryKeyGroup.members",
+            "foreignKeyColumnGroups.referencedTable.primaryKeyGroup.members.column",
+            "compositeColumnGroups",
+            "compositeColumnGroups.members",
+            "compositeColumnGroups.members.column"
+    })
+    @Query("""
+            select distinct t
+            from SchemaTable t
+            where t.workspaceId = :workspaceId
+            """)
+    List<SchemaTable> findAllByWorkspaceIdWithDetails(@Param("workspaceId") Long workspaceId);
+
     List<SchemaTable> findAllByWorkspaceId(Long workspaceId);
+
+    void deleteAllByWorkspaceId(Long workspaceId);
 
     /**
      * 단순 존재 확인/기본 조회용

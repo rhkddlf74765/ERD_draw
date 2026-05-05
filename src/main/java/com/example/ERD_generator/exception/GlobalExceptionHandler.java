@@ -27,6 +27,17 @@ public class GlobalExceptionHandler {
                 .body(new SimpleMessageResponse(e.getMessage()));
     }
 
+    @ExceptionHandler(Exception.class)
+    protected ResponseEntity<SimpleMessageResponse> handleUnexpectedException(Exception e) {
+        log.error("UnexpectedException", e);
+        String message = (e.getMessage() == null || e.getMessage().isBlank())
+                ? "Internal server error"
+                : e.getMessage();
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new SimpleMessageResponse(message));
+    }
+
     public record SimpleMessageResponse(String message) {
     }
 }

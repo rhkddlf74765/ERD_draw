@@ -150,20 +150,16 @@ public class ErdEngine {
 
         if (needParentAttribute) {
             Attribute compositeAttribute = attributeService.getAttributeFromParentByName(dto.getName(), parent);
-            boolean isNewCompositeAttribute = false;
 
             if (compositeAttribute == null) {
                 compositeAttribute = attributeService.createCompositeAttribute(dto.getName());
-                isNewCompositeAttribute = true;
+                attributeService.injectAttributeToParent(parent, compositeAttribute);
+                compositeAttribute = attributeService.save(compositeAttribute);
             }
 
             attributeService.addChildAttributeToComposite(compositeAttribute, newAttr);
-
-            if (isNewCompositeAttribute) {
-                attributeService.injectAttributeToParent(parent, compositeAttribute);
-            }
-
-            return attributeService.save(compositeAttribute);
+            Attribute savedNewAttr = attributeService.save(newAttr);
+            return savedNewAttr;
         }
 
         attributeService.injectAttributeToParent(parent, newAttr);

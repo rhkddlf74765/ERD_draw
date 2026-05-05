@@ -16,7 +16,7 @@
 
       <nav class="toolbar-menu" aria-label="workspace settings">
         <button class="toolbar-btn" data-placeholder="view-menu" type="button">보기</button>
-        <button class="toolbar-btn" data-placeholder="settings-menu" type="button">설정</button>
+        <button class="toolbar-btn" id="settings-menu-btn" type="button">설정</button>
         <button class="toolbar-btn" id="project-menu-btn" type="button">워크스페이스</button>
         <button class="toolbar-btn primary" id="save-project-btn" type="button">저장</button>
         <button class="toolbar-btn" id="load-project-btn" type="button">불러오기</button>
@@ -32,15 +32,8 @@
         </button>
       </div>
 
-      <label class="toolbar-control compact-control">
-        <span class="control-label">Display</span>
-        <select id="display-mode" class="control-input">
-          <option value="DUAL_MODEL" selected>Repo A + B</option>
-          <option value="ERD_ONLY">ERD only</option>
-          <option value="RELATIONAL_ONLY">Relational only</option>
-        </select>
-      </label>
-
+      <button class="toolbar-btn primary" id="draw-relational-btn" type="button">Draw</button>
+      <button class="toolbar-btn accent" id="get-sql-btn" type="button">Get SQL</button>
     </div>
   </header>
 
@@ -50,7 +43,7 @@
         <div>
           <h1 class="panel-title">DSL Editor</h1>
           <p class="panel-description">
-            줄 단위로 ERD DSL을 입력하고, 필요하면 relational model과 SQL로 확장할 수 있습니다.
+            줄 단위로 ERD DSL을 입력하고, 필요하면 relational model과 SQL로 확장합니다.
           </p>
         </div>
         <div class="project-chip" id="active-project-chip">워크스페이스: 기본 Workspace</div>
@@ -59,7 +52,7 @@
       <div class="editor-toolbar">
         <div class="editor-hint-box">
           <span class="hint-strong">TIP</span>
-          <span>Enter로 다음 줄을 만들고, Tab 또는 Shift+Tab으로 들여쓰기를 조절하세요.</span>
+          <span>Enter로 다음 줄을 만들고 Tab 또는 Shift+Tab으로 들여쓰기를 조절하세요.</span>
         </div>
       </div>
 
@@ -70,38 +63,60 @@
       <div class="panel-header viewer-header">
         <div>
           <h1 class="panel-title">Repository Viewer</h1>
-          <p class="panel-description">서버 응답 또는 로컬 미리보기 기준으로 현재 모델 상태를 확인합니다.</p>
+          <p class="panel-description">서버 응답과 저장된 다이어그램 상태를 확인합니다.</p>
         </div>
         <div class="status-pill" id="render-status">대기 중</div>
       </div>
 
       <section class="diagram-section card-surface">
         <div class="section-topline">
-          <div class="section-title">Diagram</div>
-          <div class="section-meta">CSR renderer</div>
+          <div class="section-title">ER-Diagram</div>
+          <div class="section-actions">
+            <div class="section-meta">CSR renderer</div>
+            <button class="toolbar-btn section-action-btn" id="erd-sort-btn" type="button">정렬</button>
+            <button class="toolbar-btn section-collapse-btn" id="erd-toggle-btn" type="button" aria-expanded="true">접기</button>
+            <button class="toolbar-btn section-export-btn" id="erd-export-btn" type="button">내보내기</button>
+          </div>
         </div>
-        <div class="diagram-root" id="diagram-root">
-          <canvas id="diagram-canvas"></canvas>
-          <div class="diagram-overlay" id="diagram-overlay">아직 렌더링할 다이어그램이 없습니다.</div>
+        <div class="collapsible-content" id="erd-content">
+          <div class="diagram-root" id="diagram-root">
+            <canvas id="diagram-canvas"></canvas>
+            <div class="diagram-overlay" id="diagram-overlay">ER 다이어그램이 아직 없습니다.</div>
+          </div>
         </div>
       </section>
 
       <section class="repo-section">
-        <div class="repo-col card-surface">
+        <div class="repo-col repo-primary card-surface">
           <div class="section-topline">
-            <div class="section-title">Repository Viewer A</div>
+            <div class="section-title">Relational Model</div>
+            <div class="section-actions">
+              <button class="toolbar-btn section-action-btn" id="relational-sort-btn" type="button">정렬</button>
+              <button class="toolbar-btn section-collapse-btn" id="relational-toggle-btn" type="button" aria-expanded="true">접기</button>
+              <button class="toolbar-btn section-export-btn" id="relational-export-btn" type="button">내보내기</button>
+            </div>
           </div>
-          <div id="repo-a" class="repo-view">
-            <p class="repo-empty">Repo A 상태가 여기에 표시됩니다.</p>
+          <div class="collapsible-content" id="relational-content">
+            <div id="relational-error-box" class="status-banner error hidden" role="alert"></div>
+            <div class="diagram-root relational-diagram-root" id="relational-diagram-root">
+              <canvas id="relational-diagram-canvas"></canvas>
+              <div class="diagram-overlay" id="relational-diagram-overlay">Relational model diagram이 아직 없습니다.</div>
+            </div>
           </div>
         </div>
 
-        <div class="repo-col card-surface">
+        <div class="repo-col repo-secondary card-surface">
           <div class="section-topline">
-            <div class="section-title">Repository Viewer B</div>
+            <div class="section-title">SQL</div>
+            <div class="section-actions">
+              <button class="toolbar-btn section-collapse-btn" id="sql-toggle-btn" type="button" aria-expanded="true">접기</button>
+              <button class="toolbar-btn" id="sql-copy-btn" type="button">복사</button>
+            </div>
           </div>
-          <div id="repo-b" class="repo-view">
-            <p class="repo-empty">Repo B 상태가 여기에 표시됩니다.</p>
+          <div class="collapsible-content" id="sql-content">
+            <div id="repo-b" class="repo-view">
+              <p class="repo-empty">SQL 결과가 아직 없습니다.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -116,7 +131,31 @@
 
   <div class="dropdown-menu hidden" id="placeholder-dropdown">
     <div class="dropdown-header" id="placeholder-title">준비 중</div>
-    <div class="dropdown-content" id="placeholder-content">이 메뉴는 이후 기능 확장을 위해 자리만 먼저 구성되어 있습니다.</div>
+    <div class="dropdown-content" id="placeholder-content">이 메뉴는 이후 기능 확장을 위해 자리만 구성되어 있습니다.</div>
+  </div>
+
+  <div class="dropdown-menu hidden settings-dropdown" id="settings-dropdown">
+    <div class="dropdown-header">SQL Settings</div>
+    <label class="settings-field" for="settings-dialect-select">
+      <span>SQL Dialect</span>
+      <select id="settings-dialect-select" class="control-input">
+        <option value="MYSQL">MYSQL</option>
+        <option value="POSTGRESQL">POSTGRESQL</option>
+      </select>
+    </label>
+    <button class="toolbar-btn primary settings-save-btn" id="save-settings-btn" type="button">Save</button>
+  </div>
+
+  <div class="dropdown-menu hidden export-dropdown" id="erd-export-dropdown">
+    <div class="dropdown-header">ER-Diagram Export</div>
+    <button class="dropdown-item" id="erd-export-png-btn" type="button">PNG 다운로드</button>
+    <button class="dropdown-item" id="erd-export-pdf-btn" type="button">PDF 다운로드</button>
+  </div>
+
+  <div class="dropdown-menu hidden export-dropdown" id="relational-export-dropdown">
+    <div class="dropdown-header">Relational Export</div>
+    <button class="dropdown-item" id="relational-export-png-btn" type="button">PNG 다운로드</button>
+    <button class="dropdown-item" id="relational-export-pdf-btn" type="button">PDF 다운로드</button>
   </div>
 
   <div class="modal-backdrop hidden" id="project-modal-backdrop">

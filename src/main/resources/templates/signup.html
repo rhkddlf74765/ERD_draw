@@ -11,7 +11,7 @@
     <section class="auth-card">
       <div class="auth-brand">ERD Editor</div>
       <h1>회원가입</h1>
-      <p class="auth-description">계정을 생성하면 기본 워크스페이스가 만들어지고 JWT로 바로 로그인됩니다.</p>
+      <p class="auth-description">회원가입이 완료되면 로그인 화면으로 이동합니다.</p>
 
       <form id="signup-form" class="auth-form">
         <label class="auth-field">
@@ -46,7 +46,7 @@
 
     const existingSession = await fetchCurrentSession();
     if (existingSession) {
-      window.location.href = '/index';
+      window.location.href = '/workspace/select';
     }
 
     const form = document.getElementById('signup-form');
@@ -54,7 +54,7 @@
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      message.textContent = '계정을 생성하는 중입니다...';
+      message.textContent = '계정을 생성하고 있습니다...';
       message.className = 'auth-message visible';
 
       try {
@@ -63,9 +63,9 @@
         const password = document.getElementById('signup-password').value;
 
         const session = await signup({ name, email, password });
-        message.textContent = `${session.name} 계정이 생성되었습니다.`;
+        message.textContent = `${session.name} 계정이 생성되었습니다. 로그인 화면으로 이동합니다.`;
         window.setTimeout(() => {
-          window.location.href = '/index';
+          window.location.href = '/login';
         }, 400);
       } catch (error) {
         message.textContent = error.message || '회원가입에 실패했습니다.';

@@ -26,6 +26,7 @@ import java.util.List;
 @Table(name = "diagram_nodes")
 public class DiagramNode {
 
+    @JsonIgnore
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "persistence_id")
@@ -70,6 +71,14 @@ public class DiagramNode {
     @OrderColumn(name = "attribute_order")
     private List<String> attributes = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(
+            name = "diagram_node_fields",
+            joinColumns = @JoinColumn(name = "diagram_node_persistence_id", referencedColumnName = "persistence_id")
+    )
+    @OrderColumn(name = "field_order")
+    private List<DiagramField> fields = new ArrayList<>();
+
     public DiagramNode() {
     }
 
@@ -86,6 +95,23 @@ public class DiagramNode {
             Double h,
             List<String> attributes
     ) {
+        this(id, label, nodeType, shape, underlineLabel, canHaveAttributeChildren, x, y, w, h, attributes, List.of());
+    }
+
+    public DiagramNode(
+            String id,
+            String label,
+            DiagramNodeType nodeType,
+            DiagramShape shape,
+            boolean underlineLabel,
+            boolean canHaveAttributeChildren,
+            Double x,
+            Double y,
+            Double w,
+            Double h,
+            List<String> attributes,
+            List<DiagramField> fields
+    ) {
         this.id = id;
         this.label = label;
         this.nodeType = nodeType == null ? DiagramNodeType.ENTITY : nodeType;
@@ -97,10 +123,15 @@ public class DiagramNode {
         this.w = w;
         this.h = h;
         this.attributes = attributes == null ? new ArrayList<>() : new ArrayList<>(attributes);
+        this.fields = fields == null ? new ArrayList<>() : new ArrayList<>(fields);
     }
 
 
     public void setAttributes(List<String> attributes) {
         this.attributes = attributes == null ? new ArrayList<>() : new ArrayList<>(attributes);
+    }
+
+    public void setFields(List<DiagramField> fields) {
+        this.fields = fields == null ? new ArrayList<>() : new ArrayList<>(fields);
     }
 }

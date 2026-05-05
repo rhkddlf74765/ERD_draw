@@ -1,11 +1,10 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.application.dto.responseDTO.LineMappingSnapshot;
+import com.example.ERD_generator.controller.workspace.dto.DiagramResponse;
+import com.example.ERD_generator.controller.workspace.dto.DiagramSaveRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
+import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.diagram.DiagramData;
-import com.example.ERD_generator.diagram.DiagramEdge;
-import com.example.ERD_generator.diagram.DiagramNode;
-import com.example.ERD_generator.diagram.ErdDiagram;
-import com.example.ERD_generator.diagram.RelationalDiagram;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
@@ -67,9 +66,13 @@ public class WorkSpaceController {
                 isBlank(request.name()) ? "New Workspace" : request.name().trim(),
                 false
         );
+        if (request.sqlDialect() != null) {
+            workSpace.setSqlDialect(request.sqlDialect());
+        }
+        workSpace.addLine(new WorkSpaceLine(0, "", 0));
 
         user.addWorkSpace(workSpace);
-        userRepository.save(user);
+        workSpaceRepository.save(workSpace);
         return ResponseEntity.ok(toResponse(workSpace));
     }
 
@@ -88,16 +91,16 @@ public class WorkSpaceController {
             workSpace.setName(request.name().trim());
         }
 
+        if (request.sqlDialect() != null) {
+            workSpace.setSqlDialect(request.sqlDialect());
+        }
+
         if (request.lines() != null) {
             List<WorkSpaceLine> lines = request.lines().stream()
                     .map(line -> new WorkSpaceLine(line.lineNumber(), line.content(), line.indent()))
                     .sorted(Comparator.comparingInt(WorkSpaceLine::getLineNumber))
                     .toList();
             workSpace.replaceLines(lines);
-        }
-
-        if (!isBlank(request.displayMode())) {
-            workSpace.setDisplayMode(request.displayMode().trim());
         }
 
         return ResponseEntity.ok(toResponse(workSpace));
@@ -171,125 +174,5 @@ public class WorkSpaceController {
 
     private WorkSpaceResponse toResponse(WorkSpace workSpace) {
         return WorkSpaceResponse.from(workSpace, workSpaceLineService.getSnapshots(workSpace.getId()));
-    }
-
-    public record WorkSpaceUpsertRequest(
-            String name,
-            List<WorkSpaceLinePayload> lines,
-            String displayMode
-    ) {
-    }
-
-    public record WorkSpaceLinePayload(
-            int lineNumber,
-            String content,
-            int indent
-    ) {
-    }
-
-    public record DiagramSaveRequest(
-            List<DiagramNode> nodes,
-            List<DiagramEdge> edges
-    ) {
-    }
-
-    public record WorkSpaceResponse(
-            Long id,
-            String name,
-            List<WorkSpaceLinePayload> lines,
-            String displayMode,
-            boolean selected,
-            String createdAt,
-            String updatedAt,
-            List<LineMappingSnapshot> lineMappings,
-            DiagramResponse erdDiagram,
-            DiagramResponse relationalDiagram
-    ) {
-        static WorkSpaceResponse from(WorkSpace workSpace, List<LineMappingSnapshot> lineMappings) {
-            return new WorkSpaceResponse(
-                    workSpace.getId(),
-                    workSpace.getName(),
-                    workSpace.getLines().stream()
-                            .sorted(Comparator.comparingInt(WorkSpaceLine::getLineNumber))
-                            .map(line -> new WorkSpaceLinePayload(line.getLineNumber(), line.getContent(), line.getIndent()))
-                            .toList(),
-                    workSpace.getDisplayMode(),
-                    workSpace.isSelected(),
-                    workSpace.getCreatedAt() == null ? null : workSpace.getCreatedAt().toString(),
-                    workSpace.getUpdatedAt() == null ? null : workSpace.getUpdatedAt().toString(),
-                    lineMappings == null ? List.of() : List.copyOf(lineMappings),
-                    DiagramResponse.from(workSpace.getErdDiagram()),
-                    DiagramResponse.from(workSpace.getRelationalDiagram())
-            );
-        }
-    }
-
-    public record DiagramResponse(
-            Long id,
-            Long workspaceId,
-            Long version,
-            String createdAt,
-            String updatedAt,
-            DiagramDataResponse diagramData
-    ) {
-        static DiagramResponse from(ErdDiagram diagram) {
-            return fromWorkspaceDiagram(
-                    diagram == null ? null : diagram.getId(),
-                    diagram == null ? null : diagram.getWorkspaceId(),
-                    diagram == null ? null : diagram.getVersion(),
-                    diagram == null ? null : diagram.getCreatedAt(),
-                    diagram == null ? null : diagram.getUpdatedAt(),
-                    diagram == null ? null : diagram.getDiagramData()
-            );
-        }
-
-        static DiagramResponse from(RelationalDiagram diagram) {
-            return fromWorkspaceDiagram(
-                    diagram == null ? null : diagram.getId(),
-                    diagram == null ? null : diagram.getWorkspaceId(),
-                    diagram == null ? null : diagram.getVersion(),
-                    diagram == null ? null : diagram.getCreatedAt(),
-                    diagram == null ? null : diagram.getUpdatedAt(),
-                    diagram == null ? null : diagram.getDiagramData()
-            );
-        }
-
-        private static DiagramResponse fromWorkspaceDiagram(
-                Long id,
-                Long workspaceId,
-                Long version,
-                java.time.LocalDateTime createdAt,
-                java.time.LocalDateTime updatedAt,
-                DiagramData diagramData
-        ) {
-            if (id == null && workspaceId == null && version == null && createdAt == null && updatedAt == null && diagramData == null) {
-                return null;
-            }
-
-            return new DiagramResponse(
-                    id,
-                    workspaceId,
-                    version,
-                    createdAt == null ? null : createdAt.toString(),
-                    updatedAt == null ? null : updatedAt.toString(),
-                    DiagramDataResponse.from(diagramData)
-            );
-        }
-    }
-
-    public record DiagramDataResponse(
-            List<DiagramNode> nodes,
-            List<DiagramEdge> edges
-    ) {
-        static DiagramDataResponse from(DiagramData diagramData) {
-            if (diagramData == null) {
-                return new DiagramDataResponse(List.of(), List.of());
-            }
-
-            return new DiagramDataResponse(
-                    diagramData.getNodes() == null ? List.of() : List.copyOf(diagramData.getNodes()),
-                    diagramData.getEdges() == null ? List.of() : List.copyOf(diagramData.getEdges())
-            );
-        }
     }
 }

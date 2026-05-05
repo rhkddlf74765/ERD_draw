@@ -46,7 +46,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("POST /login redirects to index and stores auth cookie")
+    @DisplayName("POST /login redirects to workspace selection and stores auth cookie")
     void handleLogin_success() throws Exception {
         User user = User.builder()
                 .email("alice@example.com")
@@ -66,7 +66,7 @@ class AuthControllerTest {
                         .param("email", "alice@example.com")
                         .param("password", "password123"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/index"))
+                .andExpect(redirectedUrl("/workspace/select"))
                 .andExpect(cookie().value("AUTH_TOKEN", "jwt-token"))
                 .andReturn();
 

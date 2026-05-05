@@ -10,7 +10,6 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
 import com.example.ERD_generator.ERDEngine.repository.AttributeRepository;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
-import com.example.ERD_generator.application.dto.requestDTO.classifier.DisplayMode;
 import com.example.ERD_generator.diagram.DiagramData;
 import com.example.ERD_generator.diagram.DiagramEdge;
 import com.example.ERD_generator.diagram.DiagramNode;
@@ -36,13 +35,7 @@ public class ErdDiagramService {
     private final WorkSpaceRepository workSpaceRepository;
 
     @Transactional
-    public DiagramData buildAndStore(Long workspaceId, DisplayMode displayMode) {
-        if (displayMode == DisplayMode.RELATIONAL_ONLY) {
-            DiagramData empty = DiagramData.empty();
-            store(workspaceId, empty);
-            return empty;
-        }
-
+    public DiagramData buildAndStore(Long workspaceId) {
         List<SchemaElement> schemaElements = schemaElementRepository.findAllByWorkspaceId(workspaceId);
 
         List<DiagramNode> nodes = new ArrayList<>();
@@ -97,11 +90,7 @@ public class ErdDiagramService {
     }
 
     @Transactional(readOnly = true)
-    public DiagramData readStoredDiagram(Long workspaceId, DisplayMode displayMode) {
-        if (displayMode == DisplayMode.RELATIONAL_ONLY) {
-            return DiagramData.empty();
-        }
-
+    public DiagramData readStoredDiagram(Long workspaceId) {
         WorkSpace workSpace = workSpaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
         workSpace.initializeDiagrams();
@@ -208,7 +197,7 @@ public class ErdDiagramService {
                 return null;
             }
 
-            return new DiagramEdge(parentAttributeNodeId, attributeNodeId, "attribute", "ATTRIBUTE_CHILD");
+            return new DiagramEdge(parentAttributeNodeId, attributeNodeId, null, "ATTRIBUTE_CHILD");
         }
 
         Long ownerId = attributeRepository.findRootOwnerId(attribute.getId()).orElse(null);
@@ -221,7 +210,7 @@ public class ErdDiagramService {
             return null;
         }
 
-        return new DiagramEdge(ownerNodeId, attributeNodeId, "attribute", "ATTRIBUTE_OWNER");
+        return new DiagramEdge(ownerNodeId, attributeNodeId, null, "ATTRIBUTE_OWNER");
     }
 
     private String formatAttribute(Attribute attribute) {
