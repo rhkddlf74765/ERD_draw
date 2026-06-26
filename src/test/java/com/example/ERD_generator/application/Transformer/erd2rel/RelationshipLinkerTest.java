@@ -271,4 +271,26 @@ class RelationshipLinkerTest {
                 .extracting(SchemaColumn::getName)
                 .containsExactly("child_id");
     }
+
+    @Test
+    @DisplayName("multi attribute junction table은 owner FK와 value column을 함께 복합 PK로 가진다")
+    void link_multiAttribute_usesOwnerFkAndValueColumnAsCompositePrimaryKey() {
+        SchemaTable owner = createTableWithPrimaryKey("User", "user_id");
+        SchemaTable subordinate = new SchemaTable("User_phones", userId);
+        SchemaColumn valueColumn = new SchemaColumn("phones", AttributeType.VARCHAR);
+        subordinate.addColumn(valueColumn);
+
+        KeySpec keySpec = KeySpecFactory.createForMultiAttribute("User", "User_phones", "phones");
+
+        linker.link(subordinate, List.of(owner), keySpec);
+
+        SchemaColumn ownerFkColumn = subordinate.getColumnByName("User.user_id");
+        assertThat(ownerFkColumn).isNotNull();
+        assertThat(ownerFkColumn.hasConstraint(ConstraintType.NOT_NULL)).isTrue();
+        assertThat(ownerFkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isFalse();
+
+        assertThat(subordinate.getPrimaryKeys())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("User.user_id", "phones");
+    }
 }

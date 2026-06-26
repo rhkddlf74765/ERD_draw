@@ -1,8 +1,8 @@
 package com.example.ERD_generator.controller.workspace.dto;
 
-import com.example.ERD_generator.diagram.DiagramData;
-import com.example.ERD_generator.diagram.ErdDiagram;
-import com.example.ERD_generator.diagram.RelationalDiagram;
+import com.example.ERD_generator.diagram.domain.DiagramData;
+import com.example.ERD_generator.diagram.domain.ErdDiagram;
+import com.example.ERD_generator.diagram.domain.RelationalDiagram;
 import java.time.LocalDateTime;
 
 public record DiagramResponse(

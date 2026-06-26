@@ -3,7 +3,6 @@ package com.example.ERD_generator.auth;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
-import com.example.ERD_generator.user.WorkSpace;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

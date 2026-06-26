@@ -1,8 +1,8 @@
 package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
-import com.example.ERD_generator.user.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceLine;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

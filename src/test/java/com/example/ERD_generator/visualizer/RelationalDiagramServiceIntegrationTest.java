@@ -2,8 +2,9 @@ package com.example.ERD_generator.visualizer;
 
 import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.diagram.DiagramData;
-import com.example.ERD_generator.diagram.DiagramEdge;
+import com.example.ERD_generator.diagram.domain.DiagramData;
+import com.example.ERD_generator.diagram.domain.DiagramEdge;
+import com.example.ERD_generator.diagram.RelationalDiagramService;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
@@ -12,7 +13,7 @@ import com.example.ERD_generator.relationalModel.repository.SchemaTableRepositor
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
-import com.example.ERD_generator.user.WorkSpace;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import java.util.Comparator;

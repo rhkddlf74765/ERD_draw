@@ -2,17 +2,22 @@ package com.example.ERD_generator;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.ErdEngine;
-import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.*;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.parser.SimpleLexer;
+import com.example.ERD_generator.applicationLayer.SchemaCommandService;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.security.SecurityUtil;
+import com.example.ERD_generator.user.Role;
+import com.example.ERD_generator.user.User;
+import com.example.ERD_generator.user.UserRepository;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+import com.example.ERD_generator.user.WorkSpaceLineService;
+import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
@@ -29,10 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.Assert.assertNotNull;
 
 @SpringBootTest
 @Transactional
@@ -42,7 +44,7 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
     private SingleLineParser parser;
 
     @Autowired
-    private ErdEngine erdEngine;
+    private SchemaCommandService schemaCommandService;
 
     @Autowired
     private EtoRTransformer etoRTransformer;
@@ -54,16 +56,26 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
     private SqlDialectFactory sqlDialectFactory;
 
     @Autowired
-    private SchemaElementRepository schemaElementRepository;
-
-    @Autowired
     private EntityManager em;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private WorkSpaceRepository workSpaceRepository;
+
+    @Autowired
+    private WorkSpaceLineService workSpaceLineService;
+
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
-    private final Long mockedUserId = 100L;
+    private Long mockedUserId;
+    private Long workspaceId;
 
     @BeforeEach
     void setUp() {
+        WorkSpace workspace = createWorkspace();
+        mockedUserId = workspace.getOwner().getId();
+        workspaceId = workspace.getId();
         mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
     }
 
@@ -76,6 +88,7 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
     @DisplayName("사용자 입력 -> ERD -> Relational -> SQL 전체 파이프라인 통합 테스트")
     void fullPipelineTest() throws ParseException {
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
 
         String[] inputs = {
                 "Entity User",
@@ -89,8 +102,11 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
 
         List<SchemaElement> createdElements = new ArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
-            ParsedDTO dto = parser.parse(inputs[i], i + 1);
-            SchemaElement element = erdEngine.add(dto);
+            ParsedDTO dto = parser.parse(inputs[i], i);
+            schemaCommandService.createLine(workspaceId, new LineCommandRequest(i, inputs[i]), dto);
+            SchemaElement element = workSpaceLineService.findLine(workspaceId, i)
+                    .map(WorkSpaceLine::getSchemaElement)
+                    .orElseThrow();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
             }
@@ -136,5 +152,26 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
                 .contains("CONSTRAINT `PK_Post` PRIMARY KEY (`post_id`)")
                 .contains("ALTER TABLE `Post` ADD CONSTRAINT `FK_Post_User`")
                 .contains("FOREIGN KEY (`User.id`) REFERENCES `User` (`id`)");
+    }
+
+    private WorkSpace createWorkspace() {
+        User user = User.builder()
+                .email("dsl-to-sql-test@example.com")
+                .password("password")
+                .name("dsl-to-sql-test")
+                .role(Role.USER)
+                .build();
+
+        WorkSpace workspace = WorkSpace.builder()
+                .name("dsl-to-sql-workspace")
+                .selected(true)
+                .build();
+
+        user.addWorkSpace(workspace);
+        user.selectWorkSpace(workspace);
+        workspace.addLine(new WorkSpaceLine(0, "", 0));
+
+        userRepository.saveAndFlush(user);
+        return workSpaceRepository.findById(workspace.getId()).orElseThrow();
     }
 }

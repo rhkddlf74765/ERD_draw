@@ -1,31 +1,47 @@
 package com.example.ERD_generator.application.Transformer.erd2rel.model;
 
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-
 import java.util.List;
 
 public record KeySpec(
-        // PK 테이블
         List<String> dominantTableName,
-        // FK 테이블
         String subordinateTableName,
-        // 매핑 타입 기록
-        // linker에서 매핑 타입에 따라 다른 제약 조건 부여 전략을 사용함
         RelationMappingType mappingType,
-        // Default는 IDENTIFY
         KeyIdentifyingPolicy keyIdentifyingPolicy,
-        // fk가 갖게되는 제약조건
-        KeySpecConstraint keySpecConstraint
+        KeySpecConstraint keySpecConstraint,
+        /*
+            FK 외에 subordinate 쪽에서 PK로 같이 묶어야 할 컬럼명
+         */
+        List<String> subordinatePrimaryKeyColumnNames
 ) {
 
-    public KeySpec(List<String> dominantTableName, String subordinateTableName, RelationMappingType mappingType, KeySpecConstraint keySpecConstraint) {
-        this(dominantTableName, subordinateTableName, mappingType, KeyIdentifyingPolicy.IDENTIFY, keySpecConstraint);
+    public KeySpec(
+            List<String> dominantTableName,
+            String subordinateTableName,
+            RelationMappingType mappingType,
+            KeySpecConstraint keySpecConstraint
+    ) {
+        this(dominantTableName, subordinateTableName, mappingType, KeyIdentifyingPolicy.IDENTIFY, keySpecConstraint, List.of());
+    }
+
+    public KeySpec(
+            List<String> dominantTableName,
+            String subordinateTableName,
+            RelationMappingType mappingType,
+            KeyIdentifyingPolicy keyIdentifyingPolicy,
+            KeySpecConstraint keySpecConstraint
+    ) {
+        this(dominantTableName, subordinateTableName, mappingType, keyIdentifyingPolicy, keySpecConstraint, List.of());
     }
 
     public KeySpec {
-
         if (keyIdentifyingPolicy == null) {
             keyIdentifyingPolicy = KeyIdentifyingPolicy.IDENTIFY;
+        }
+        if (subordinatePrimaryKeyColumnNames == null) {
+            subordinatePrimaryKeyColumnNames = List.of();
+        } else {
+            subordinatePrimaryKeyColumnNames = List.copyOf(subordinatePrimaryKeyColumnNames);
         }
     }
 }

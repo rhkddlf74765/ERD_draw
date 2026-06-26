@@ -14,6 +14,22 @@ export function updateLineNumberView(item, nextLineNumber) {
   }
 }
 
+export function updateLineIdentity(item, line) {
+  if (line?.lineId) {
+    item.dataset.lineId = line.lineId;
+  }
+  if (typeof line?.sortKey === 'number') {
+    item.dataset.sortKey = String(line.sortKey);
+  }
+  if (typeof line?.indent === 'number') {
+    item.dataset.indent = String(line.indent);
+  }
+}
+
+export function findLineElementByLineId(editorRoot, lineId) {
+  return editorRoot.querySelector(`.line-item[data-line-id="${lineId}"]`);
+}
+
 export function findLineMappingByLineNumber(lineMappings, lineNumber) {
   if (!Array.isArray(lineMappings)) {
     return null;
@@ -35,7 +51,9 @@ export function collectEditorLines(editorRoot) {
       }
 
       return {
+        lineId: item.dataset.lineId,
         lineNumber,
+        sortKey: Number(item.dataset.sortKey ?? 0),
         content: item.querySelector('.input-field')?.value ?? '',
         indent: Number(item.dataset.indent ?? 0),
       };
@@ -63,6 +81,12 @@ export function rehydrateEditorMappings(editorRoot, project, state) {
     }
 
     const mapping = mappingByLineNumber.get(lineNumber);
+    if (mapping?.lineId) {
+      item.dataset.lineId = mapping.lineId;
+    }
+    if (typeof mapping?.sortKey === 'number') {
+      item.dataset.sortKey = String(mapping.sortKey);
+    }
     if (!mapping?.elementId) {
       delete item.dataset.elementId;
       return;

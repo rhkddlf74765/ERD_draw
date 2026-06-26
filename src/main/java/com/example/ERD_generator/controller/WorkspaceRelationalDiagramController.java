@@ -1,6 +1,6 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.applicationLayer.RelationalModelCommandService;
 import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.user.UserDetails;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "auth-token-cookie")
 public class WorkspaceRelationalDiagramController {
 
-    private final SchemaCommandService schemaCommandService;
+    private final RelationalModelCommandService relationalModelCommandService;
     private final WorkspaceAccessService workspaceAccessService;
 
     @PostMapping("/draw-relational")
@@ -35,6 +35,6 @@ public class WorkspaceRelationalDiagramController {
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {
         workspaceAccessService.ensureSelectedWorkspace(userDetails, workspaceId);
-        return ResponseEntity.ok(schemaCommandService.drawRelationalModel(workspaceId));
+        return ResponseEntity.ok(relationalModelCommandService.drawRelationalModel(workspaceId));
     }
 }

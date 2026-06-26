@@ -17,9 +17,12 @@ import {
 import { MAX_INDENT } from './constants.js';
 import { getWorkspaceDom } from './dom.js';
 import {
+  findLineElementByLineId,
   findLineMappingByLineNumber,
   normalizeLineNumber,
   rehydrateEditorMappings,
+  updateLineIdentity,
+  updateLineNumberView,
 } from './editorSync.js';
 import {
   formatDate,
@@ -72,7 +75,7 @@ export async function bootstrapWorkspaceApp() {
   const selected = projects.find((project) => project.selected) ?? projects[0];
 
   bindEvents();
-  await applyProject(selected, true);
+  await applyProject(selected, false);
   await renderProjectList();
 
   function bindEvents() {
@@ -263,6 +266,12 @@ export async function bootstrapWorkspaceApp() {
     const item = document.createElement('div');
     item.className = 'line-item';
     item.dataset.lineNumber = String(normalizedLineNumber);
+    if (line?.lineId) {
+      item.dataset.lineId = line.lineId;
+    }
+    if (typeof line?.sortKey === 'number') {
+      item.dataset.sortKey = String(line.sortKey);
+    }
     item.dataset.indent = String(line.indent ?? 0);
     item.style.setProperty('--indent-size', `${(line.indent ?? 0) * 34}px`);
 
@@ -413,8 +422,10 @@ export async function bootstrapWorkspaceApp() {
     try {
       const payload = {
         workspaceId: state.activeProjectId,
+        lineId: item.dataset.lineId,
         lineNumber,
         content,
+        indent: Number(item.dataset.indent ?? 0),
       };
 
       const data = await createLine(payload);
@@ -458,6 +469,7 @@ export async function bootstrapWorkspaceApp() {
     try {
       const data = await requestDeleteLine({
         workspaceId: state.activeProjectId,
+        lineId: item.dataset.lineId,
         lineNumber,
       });
       state.lastSentMap.delete(lineNumber);
@@ -688,7 +700,12 @@ export async function bootstrapWorkspaceApp() {
   }
 
   function applyServerState(data) {
-    if (Array.isArray(data?.lines)) {
+    const canApplyCommands = Array.isArray(data?.lineCommands) && data.lineCommands.length > 0 && !data?.rebaseRequired;
+    if (canApplyCommands) {
+      applyLineCommands(data.lineCommands);
+      rehydrateEditorMappings(dom.editorRoot, { lineMappings: data?.lineMappings ?? [] }, state);
+    }
+    if (!canApplyCommands && Array.isArray(data?.lines)) {
       renderLines(data.lines);
       rehydrateEditorMappings(dom.editorRoot, { lineMappings: data?.lineMappings ?? [] }, state);
     }
@@ -698,10 +715,16 @@ export async function bootstrapWorkspaceApp() {
       renderRepo(dom.repoB, data?.repoB ?? [], 'B');
     }
     renderRepoByMode(dom);
-    if (data?.diagram) {
-      state.currentDiagram = data.diagram;
+    if (data?.diagram || data?.diagramDelta) {
+      state.currentDiagram = data?.diagramDelta
+        ? mergeDiagramPatch(state.currentDiagram, data?.diagram ?? { nodes: [], edges: [] }, data?.removedDiagramNodeIds ?? [])
+        : (data?.diagram ?? null);
       state.activeDiagramType = resolveCurrentDiagramType();
-      diagramRenderer.render(data.diagram);
+      if (hasDiagramContent(state.currentDiagram)) {
+        diagramRenderer.render(state.currentDiagram);
+      } else {
+        diagramRenderer.clear();
+      }
       dom.renderStatus.textContent = 'Server synced';
     }
     if (data?.relationalDiagram) {
@@ -721,8 +744,10 @@ export async function bootstrapWorkspaceApp() {
 
     const data = await createLine({
       workspaceId: state.activeProjectId,
+      lineId: item.dataset.lineId,
       lineNumber: currentLineNumber,
       content,
+      indent: Number(item.dataset.indent ?? 0),
     });
     applyServerState(data);
     await persistWorkspaceState();
@@ -748,7 +773,7 @@ export async function bootstrapWorkspaceApp() {
 
     await saveWorkspaceDiagram({
       workspaceId: state.activeProjectId,
-      diagramType,
+      diagramType: diagramType === 'erd' ? 'ERD' : 'RELATIONAL',
       nodes: diagram.nodes,
       edges: diagram.edges,
     });
@@ -761,10 +786,128 @@ export async function bootstrapWorkspaceApp() {
   function resolveCurrentDiagramType() {
     return 'erd';
   }
+
+  function applyLineCommands(commands) {
+    commands.forEach((command) => {
+      switch (command?.type) {
+        case 'insert_line':
+          upsertLineFromCommand(command, true);
+          break;
+        case 'update_line':
+          upsertLineFromCommand(command, false);
+          break;
+        case 'remove_line':
+          if (command?.lineId) {
+            findLineElementByLineId(dom.editorRoot, command.lineId)?.remove();
+          }
+          break;
+        case 'update_mapping': {
+          if (!command?.lineId) {
+            break;
+          }
+          const item = findLineElementByLineId(dom.editorRoot, command.lineId);
+          if (!item) {
+            break;
+          }
+          if (command.elementId == null) {
+            delete item.dataset.elementId;
+          } else {
+            item.dataset.elementId = String(command.elementId);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    });
+    normalizeEditorOrder();
+  }
+
+  function upsertLineFromCommand(command, preferInsert) {
+    if (!command?.lineId || command?.lineNumber == null) {
+      return;
+    }
+
+    const existing = findLineElementByLineId(dom.editorRoot, command.lineId);
+    if (existing) {
+      updateLineNumberView(existing, command.lineNumber);
+      updateLineIdentity(existing, {
+        lineId: command.lineId,
+        sortKey: command.sortKey ?? undefined,
+        indent: command.indent ?? undefined,
+      });
+      const input = existing.querySelector('.input-field');
+      if (input && command.content != null) {
+        input.value = command.content;
+      }
+      if (command.indent != null) {
+        existing.style.setProperty('--indent-size', `${command.indent * 34}px`);
+      }
+      return;
+    }
+
+    if (!preferInsert) {
+      return;
+    }
+
+    appendLine({
+      lineId: command.lineId,
+      lineNumber: command.lineNumber,
+      sortKey: command.sortKey ?? undefined,
+      content: command.content ?? '',
+      indent: command.indent ?? 0,
+    });
+  }
+
+  function normalizeEditorOrder() {
+    const items = [...dom.editorRoot.querySelectorAll('.line-item')]
+      .sort((left, right) => {
+        const leftSortKey = Number(left.dataset.sortKey ?? Number.MAX_SAFE_INTEGER);
+        const rightSortKey = Number(right.dataset.sortKey ?? Number.MAX_SAFE_INTEGER);
+        return leftSortKey - rightSortKey;
+      });
+
+    items.forEach((item, index) => {
+      updateLineNumberView(item, index);
+      dom.editorRoot.appendChild(item);
+    });
+    state.lineCounter = items.length - 1;
+  }
 }
 
 function hasDiagramContent(diagram) {
   return Boolean(diagram && (diagram.nodes.length || diagram.edges.length));
+}
+
+function mergeDiagramPatch(current, patch, removedNodeIds) {
+  const nextNodes = [...(current?.nodes ?? [])]
+    .filter((node) => !removedNodeIds.includes(node.id));
+  const nextEdges = [...(current?.edges ?? [])]
+    .filter((edge) => !removedNodeIds.includes(edge.from) && !removedNodeIds.includes(edge.to));
+
+  const patchNodeIds = new Set((patch.nodes ?? []).map((node) => node.id));
+  const baseNodes = nextNodes.filter((node) => !patchNodeIds.has(node.id));
+  const mergedNodes = [...baseNodes, ...(patch.nodes ?? []).map((node) => ({ ...node }))];
+
+  const patchEdgeKeys = new Set((patch.edges ?? []).map(edgeKey));
+  const baseEdges = nextEdges.filter((edge) => !patchEdgeKeys.has(edgeKey(edge)));
+  const mergedEdges = [...baseEdges, ...(patch.edges ?? []).map((edge) => ({ ...edge }))];
+
+  return {
+    nodes: mergedNodes,
+    edges: mergedEdges,
+  };
+}
+
+function edgeKey(edge) {
+  return [
+    edge.from,
+    edge.to,
+    edge.fromField ?? '',
+    edge.toField ?? '',
+    edge.label ?? '',
+    edge.type ?? '',
+  ].join('|');
 }
 
 async function downloadCanvasAsPng(canvas, filename) {

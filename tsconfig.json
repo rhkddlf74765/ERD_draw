@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "strict": true,
     "noImplicitAny": true,
     "noEmit": true,
@@ -10,5 +11,5 @@
     "allowJs": false,
     "skipLibCheck": true
   },
-  "include": ["src/main/frontend/**/*.ts"]
+  "include": ["src/main/frontend/**/*.ts", "src/main/frontend/**/*.tsx", "vite.config.ts"]
 }

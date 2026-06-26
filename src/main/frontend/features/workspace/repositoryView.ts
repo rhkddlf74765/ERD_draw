@@ -2,7 +2,11 @@ import type { DiagramData, WorkspaceProject } from '../../types';
 import type { WorkspaceDom } from './dom';
 
 export function renderRepoByMode(dom: WorkspaceDom): void {
-  dom.repoB.parentElement!.style.display = 'block';
+  const container = dom.repoB.parentElement;
+  if (!container) {
+    return;
+  }
+  container.style.removeProperty('display');
 }
 
 export function renderSql(container: HTMLElement, sqlContent: string | null | undefined): void {

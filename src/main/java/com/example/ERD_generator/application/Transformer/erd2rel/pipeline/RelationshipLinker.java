@@ -50,7 +50,7 @@ public class RelationshipLinker {
         else if (policy == KeyIdentifyingPolicy.NON_IDENTIFY_COMPOSITE) {
             // FK들로 복합PK 생성 후 저장
             // 별도의 PK가 존재하지 않음
-            applyNonIdentifyCompositePolicy(subordinate, newlyAddedFkColumns);
+            applyNonIdentifyCompositePolicy(subordinate, newlyAddedFkColumns, keySpec.subordinatePrimaryKeyColumnNames());
         }
         else if (policy == KeyIdentifyingPolicy.NON_IDENTIFY_INDEPENDENT){
             applyNonIdentifyIndependentPolicy(subordinate, newlyAddedFkColumns, keySpec.mappingType());
@@ -201,7 +201,11 @@ public class RelationshipLinker {
         return "UQ_"+subordinate.getTableName()+"_"+joinedNames;
     }
 
-    private void applyNonIdentifyCompositePolicy(SchemaTable subordinate, List<SchemaColumn> fkColumns) {
+    private void applyNonIdentifyCompositePolicy(
+            SchemaTable subordinate,
+            List<SchemaColumn> fkColumns,
+            List<String> subordinatePrimaryKeyColumnNames
+    ) {
         // subordinate table의 pk가 존재하면 작업 중단하고 사용자에게 PK 자동 삭제 유무 메시지 전달
         // 피드백 루프
         // 나중에 구현
@@ -212,8 +216,16 @@ public class RelationshipLinker {
         PrimaryKeyGroup pkGroup = new PrimaryKeyGroup("PK_" + subordinate.getTableName());
         subordinate.setPrimaryKeyGroup(pkGroup);
 
-        for (SchemaColumn fkColumn : fkColumns) {
+        for (SchemaColumn fkColumn : distinctByColumnName(fkColumns)) {
             pkGroup.addColumn(fkColumn);
+        }
+
+        for (String columnName : subordinatePrimaryKeyColumnNames) {
+            SchemaColumn column = subordinate.getColumnByName(columnName);
+            if (column == null) {
+                throw new IllegalStateException("Primary key column not found in subordinate table: " + columnName);
+            }
+            pkGroup.addColumn(column);
         }
     }
 

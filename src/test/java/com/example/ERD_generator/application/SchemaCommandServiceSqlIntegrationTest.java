@@ -1,17 +1,20 @@
 package com.example.ERD_generator.application;
 
 import com.example.ERD_generator.AbstractintegrationTest;
-import com.example.ERD_generator.application.dto.requestDTO.LineCommandRequest;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
 import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
+import com.example.ERD_generator.applicationLayer.RelationalModelCommandService;
 import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.applicationLayer.SqlCommandService;
+import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
-import com.example.ERD_generator.user.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceLine;
-import com.example.ERD_generator.user.WorkSpaceRepository;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
 import java.text.ParseException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,15 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
 
     @Autowired
     private SchemaCommandService schemaCommandService;
+
+    @Autowired
+    private RelationalModelCommandService relationalModelCommandService;
+
+    @Autowired
+    private SqlCommandService sqlCommandService;
+
+    @Autowired
+    private SingleLineParser singleLineParser;
 
     @Autowired
     private UserRepository userRepository;
@@ -64,8 +76,8 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
         createLine(workspaceId, 4, "post_id INT PK");
         createLine(workspaceId, 5, "Relation Write [User ONE TOTAL] -- [Post MANY PARTIAL]");
 
-        schemaCommandService.drawRelationalModel(workspaceId);
-        DiagramCommandResponse response = schemaCommandService.getSql(workspaceId);
+        relationalModelCommandService.drawRelationalModel(workspaceId);
+        DiagramCommandResponse response = sqlCommandService.getSql(workspaceId);
 
         assertThat(response.sqlContent()).isNotBlank();
         assertThat(response.sqlContent()).contains("CREATE TABLE `User`");
@@ -87,15 +99,16 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
         createLine(workspaceId, 0, "Entity User");
         createLine(workspaceId, 1, "id INT PK");
 
-        schemaCommandService.drawRelationalModel(workspaceId);
-        DiagramCommandResponse response = schemaCommandService.getSql(workspaceId);
+        relationalModelCommandService.drawRelationalModel(workspaceId);
+        DiagramCommandResponse response = sqlCommandService.getSql(workspaceId);
 
         assertThat(response.sqlContent()).contains("CREATE TABLE \"User\"");
         assertThat(response.sqlContent()).contains("CONSTRAINT \"PK_User\" PRIMARY KEY (\"id\")");
     }
 
     private void createLine(Long workspaceId, int lineNumber, String content) throws ParseException {
-        schemaCommandService.createLine(workspaceId, new LineCommandRequest(lineNumber, content));
+        ParsedDTO parsedDTO = singleLineParser.parse(content, lineNumber);
+        schemaCommandService.createLine(workspaceId, new LineCommandRequest(lineNumber, content), parsedDTO);
     }
 
     private WorkSpace createWorkspaceWithInitialLine() {

@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import com.example.ERD_generator.diagram.domain.DiagramData;
+import com.example.ERD_generator.diagram.domain.DiagramEdge;
+import com.example.ERD_generator.diagram.domain.DiagramNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

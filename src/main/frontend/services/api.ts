@@ -32,8 +32,10 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
 
 export function createLine(payload: {
   workspaceId: number;
+  lineId?: string;
   lineNumber: number;
   content: string;
+  indent?: number;
 }): Promise<DiagramCommandResponse> {
   return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines`, {
     method: 'POST',
@@ -43,9 +45,10 @@ export function createLine(payload: {
 
 export function deleteLine(payload: {
   workspaceId: number;
+  lineId?: string;
   lineNumber: number;
 }): Promise<DiagramCommandResponse> {
-  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines/${payload.lineNumber}`, {
+  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/lines/${encodeURIComponent(payload.lineId ?? String(payload.lineNumber))}`, {
     method: 'DELETE',
   });
 }
@@ -84,13 +87,14 @@ export function updateWorkspace(workspaceId: number, body: unknown): Promise<unk
 
 export function saveWorkspaceDiagram(payload: {
   workspaceId: number;
-  diagramType: string;
+  diagramType: 'ERD' | 'RELATIONAL';
   nodes: DiagramData['nodes'];
   edges: DiagramData['edges'];
 }): Promise<unknown> {
-  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/diagrams/${encodeURIComponent(payload.diagramType)}`, {
+  return request(`/api/workspaces/${encodeURIComponent(payload.workspaceId)}/diagrams`, {
     method: 'PUT',
     body: {
+      diagramType: payload.diagramType,
       nodes: Array.isArray(payload.nodes) ? payload.nodes : [],
       edges: Array.isArray(payload.edges) ? payload.edges : [],
     },

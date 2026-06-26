@@ -2,7 +2,6 @@ package com.example.ERD_generator;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.ErdEngine;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
@@ -10,7 +9,9 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectFactory;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.applicationLayer.SchemaCommandService;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
@@ -18,6 +19,12 @@ import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGr
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.security.SecurityUtil;
+import com.example.ERD_generator.user.Role;
+import com.example.ERD_generator.user.User;
+import com.example.ERD_generator.user.UserRepository;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+import com.example.ERD_generator.user.WorkSpaceLineService;
+import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
@@ -45,7 +52,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     private SingleLineParser parser;
 
     @Autowired
-    private ErdEngine erdEngine;
+    private SchemaCommandService schemaCommandService;
 
     @Autowired
     private EtoRTransformer etoRTransformer;
@@ -59,11 +66,24 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     @Autowired
     private EntityManager em;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private WorkSpaceRepository workSpaceRepository;
+
+    @Autowired
+    private WorkSpaceLineService workSpaceLineService;
+
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
-    private final Long mockedUserId = 100L;
+    private Long workspaceId;
+    private Long mockedUserId;
 
     @BeforeEach
     void setUp() {
+        WorkSpace workspace = createWorkspaceWithInitialLine();
+        workspaceId = workspace.getId();
+        mockedUserId = workspace.getOwner().getId();
         mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
     }
@@ -272,12 +292,12 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
 
         assertThat(userPhones.getPrimaryKeys())
                 .extracting(SchemaColumn::getName)
-                .containsExactly("User.user_id");
+                .containsExactly("phones", "User.user_id");
 
         SchemaColumn ownerFk = userPhones.getColumnByName("User.user_id");
         assertThat(ownerFk).isNotNull();
         assertThat(ownerFk.hasConstraint(ConstraintType.NOT_NULL)).isTrue();
-        assertThat(ownerFk.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+        assertThat(ownerFk.hasConstraint(ConstraintType.UNIQUE_KEY)).isFalse();
 
         assertThat(userPhones.getForeignKeyColumnGroups()).hasSize(1);
         assertFkGroup(
@@ -291,8 +311,9 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
         assertThat(userPhonesSql)
                 .contains("CREATE TABLE `User_phones`")
                 .contains("`phones` VARCHAR(255)")
-                .contains("`User.user_id` INT NOT NULL UNIQUE")
-                .contains("CONSTRAINT `PK_User_phones` PRIMARY KEY (`User.user_id`)")
+                .contains("`User.user_id` INT NOT NULL")
+                .doesNotContain("`User.user_id` INT NOT NULL UNIQUE")
+                .contains("CONSTRAINT `PK_User_phones` PRIMARY KEY (`phones`, `User.user_id`)")
                 .contains("ALTER TABLE `User_phones` ADD CONSTRAINT `FK_User_phones_User`")
                 .contains("FOREIGN KEY (`User.user_id`) REFERENCES `User` (`user_id`)");
     }
@@ -301,8 +322,11 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
         List<SchemaElement> createdElements = new ArrayList<>();
 
         for (int i = 0; i < inputs.length; i++) {
-            ParsedDTO dto = parser.parse(inputs[i], i + 1);
-            SchemaElement element = erdEngine.add(dto);
+            ParsedDTO dto = parser.parse(inputs[i], i);
+            schemaCommandService.createLine(workspaceId, new LineCommandRequest(i, inputs[i]), dto);
+            SchemaElement element = workSpaceLineService.findLine(workspaceId, i)
+                    .map(WorkSpaceLine::getSchemaElement)
+                    .orElseThrow();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
             }
@@ -348,6 +372,27 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
         assertThat(group.getMembers())
                 .extracting(member -> member.getReferencedColumn().getName())
                 .containsExactlyElementsOf(expectedReferencedColumns);
+    }
+
+    private WorkSpace createWorkspaceWithInitialLine() {
+        User user = User.builder()
+                .email("complex-dsl-test@example.com")
+                .password("password")
+                .name("complex-dsl-test")
+                .role(Role.USER)
+                .build();
+
+        WorkSpace workspace = WorkSpace.builder()
+                .name("complex-dsl-workspace")
+                .selected(true)
+                .build();
+
+        user.addWorkSpace(workspace);
+        user.selectWorkSpace(workspace);
+        workspace.addLine(new WorkSpaceLine(0, "", 0));
+
+        userRepository.saveAndFlush(user);
+        return workSpaceRepository.findById(workspace.getId()).orElseThrow();
     }
 
     private record PipelineResult(

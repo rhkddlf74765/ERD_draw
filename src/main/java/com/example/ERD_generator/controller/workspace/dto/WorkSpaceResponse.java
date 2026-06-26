@@ -2,12 +2,9 @@ package com.example.ERD_generator.controller.workspace.dto;
 
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.application.dto.responseDTO.LineMappingSnapshot;
-import com.example.ERD_generator.user.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceLine;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+
 import java.util.List;
-import java.util.Map;
 
 public record WorkSpaceResponse(
         Long id,
@@ -22,34 +19,36 @@ public record WorkSpaceResponse(
         DiagramResponse relationalDiagram
 ) {
     public static WorkSpaceResponse from(WorkSpace workSpace, List<LineMappingSnapshot> lineMappings) {
-        List<WorkSpaceLinePayload> deduplicatedLines = deduplicateLines(workSpace.getLines());
+        return full(workSpace, lineMappings);
+    }
+
+    public static WorkSpaceResponse full(WorkSpace workSpace, List<LineMappingSnapshot> lineMappings) {
         return new WorkSpaceResponse(
                 workSpace.getId(),
                 workSpace.getName(),
-                deduplicatedLines,
+                List.of(),
                 workSpace.isSelected(),
                 workSpace.getSqlDialect() == null ? SqlDialectType.MYSQL.name() : workSpace.getSqlDialect().name(),
                 workSpace.getCreatedAt() == null ? null : workSpace.getCreatedAt().toString(),
                 workSpace.getUpdatedAt() == null ? null : workSpace.getUpdatedAt().toString(),
                 lineMappings == null ? List.of() : List.copyOf(lineMappings),
-                DiagramResponse.from(workSpace.getErdDiagram()),
-                DiagramResponse.from(workSpace.getRelationalDiagram())
+                null,
+                null
         );
     }
 
-    private static List<WorkSpaceLinePayload> deduplicateLines(List<WorkSpaceLine> lines) {
-        if (lines == null || lines.isEmpty()) {
-            return List.of();
-        }
-
-        Map<Integer, WorkSpaceLinePayload> lineByNumber = new LinkedHashMap<>();
-        lines.stream()
-                .sorted(Comparator.comparingInt(WorkSpaceLine::getLineNumber))
-                .forEach(line -> lineByNumber.putIfAbsent(
-                        line.getLineNumber(),
-                        new WorkSpaceLinePayload(line.getLineNumber(), line.getContent(), line.getIndent())
-                ));
-
-        return List.copyOf(lineByNumber.values());
+    public static WorkSpaceResponse selection(WorkSpace workSpace) {
+        return new WorkSpaceResponse(
+                workSpace.getId(),
+                workSpace.getName(),
+                List.of(),
+                workSpace.isSelected(),
+                workSpace.getSqlDialect() == null ? SqlDialectType.MYSQL.name() : workSpace.getSqlDialect().name(),
+                workSpace.getCreatedAt() == null ? null : workSpace.getCreatedAt().toString(),
+                workSpace.getUpdatedAt() == null ? null : workSpace.getUpdatedAt().toString(),
+                List.of(),
+                null,
+                null
+        );
     }
 }

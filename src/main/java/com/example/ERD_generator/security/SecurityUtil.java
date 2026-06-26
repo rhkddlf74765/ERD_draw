@@ -1,8 +1,8 @@
 package com.example.ERD_generator.security;
 
 import com.example.ERD_generator.user.UserDetails;
-import com.example.ERD_generator.user.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceRepository;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 

@@ -6,13 +6,17 @@ export interface Session {
 }
 
 export interface LineData {
+  lineId?: string;
   lineNumber: number;
+  sortKey?: number;
   content: string;
   indent: number;
 }
 
 export interface LineMappingSnapshot {
+  lineId?: string;
   lineNumber: number;
+  sortKey?: number;
   elementId: number | null;
   elementType: string;
 }
@@ -76,6 +80,8 @@ export interface WorkspaceProject {
 export interface DiagramCommandResponse {
   message?: string;
   diagram?: DiagramData | null;
+  diagramDelta?: boolean;
+  removedDiagramNodeIds?: string[];
   relationalDiagram?: DiagramData | null;
   sqlContent?: string | null;
   repoA?: unknown[];
@@ -83,4 +89,15 @@ export interface DiagramCommandResponse {
   lines?: LineData[];
   lineMappings?: LineMappingSnapshot[];
   removedLineNumbers?: number[];
+  lineCommands?: Array<{
+    type: string;
+    lineId?: string | null;
+    lineNumber?: number | null;
+    sortKey?: number | null;
+    content?: string | null;
+    indent?: number | null;
+    elementId?: number | null;
+    elementType?: string | null;
+  }>;
+  rebaseRequired?: boolean;
 }

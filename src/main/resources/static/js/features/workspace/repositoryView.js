@@ -1,5 +1,9 @@
 export function renderRepoByMode(dom) {
-  dom.repoB.parentElement.style.display = 'block';
+  const container = dom.repoB.parentElement;
+  if (!container) {
+    return;
+  }
+  container.style.removeProperty('display');
 }
 
 export function renderSql(container, sqlContent) {

@@ -1,8 +1,8 @@
 package com.example.ERD_generator.controller.workspace.dto;
 
-import com.example.ERD_generator.diagram.DiagramData;
-import com.example.ERD_generator.diagram.DiagramEdge;
-import com.example.ERD_generator.diagram.DiagramNode;
+import com.example.ERD_generator.diagram.domain.DiagramData;
+import com.example.ERD_generator.diagram.domain.DiagramEdge;
+import com.example.ERD_generator.diagram.domain.DiagramNode;
 import java.util.List;
 
 public record DiagramDataResponse(

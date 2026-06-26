@@ -75,6 +75,7 @@ class AttributeToRelationalConverterTest {
         KeySpec keySpec = result.getKeySpec().get(0);
         assertThat(keySpec.subordinateTableName()).isEqualTo(expectedJunctionTable);
         assertThat(keySpec.dominantTableName()).containsExactly(ownerTable);
+        assertThat(keySpec.subordinatePrimaryKeyColumnNames()).containsExactly("hobbies");
     }
 
     @Test

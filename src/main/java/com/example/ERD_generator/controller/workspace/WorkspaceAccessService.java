@@ -1,10 +1,8 @@
 package com.example.ERD_generator.controller.workspace;
 
-import com.example.ERD_generator.user.User;
-import com.example.ERD_generator.user.UserDetails;
-import com.example.ERD_generator.user.UserRepository;
-import com.example.ERD_generator.user.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceRepository;
+import com.example.ERD_generator.user.*;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +13,7 @@ public class WorkspaceAccessService {
     private final UserRepository userRepository;
     private final WorkSpaceRepository workSpaceRepository;
 
-    public void ensureSelectedWorkspace(UserDetails userDetails, Long workspaceId) {
+    public WorkSpace ensureSelectedWorkspace(UserDetails userDetails, Long workspaceId) {
         User user = userRepository.findById(userDetails.getId())
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
         WorkSpace workSpace = workSpaceRepository.findByIdAndOwnerId(workspaceId, userDetails.getId())
@@ -25,5 +23,6 @@ public class WorkspaceAccessService {
             user.selectWorkSpace(workSpace);
             userRepository.save(user);
         }
+        return workSpace;
     }
 }

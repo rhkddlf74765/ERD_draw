@@ -16,6 +16,22 @@ export function updateLineNumberView(item: HTMLElement, nextLineNumber: number):
   }
 }
 
+export function updateLineIdentity(item: HTMLElement, line: Partial<LineData>): void {
+  if (line.lineId) {
+    item.dataset.lineId = line.lineId;
+  }
+  if (typeof line.sortKey === 'number') {
+    item.dataset.sortKey = String(line.sortKey);
+  }
+  if (typeof line.indent === 'number') {
+    item.dataset.indent = String(line.indent);
+  }
+}
+
+export function findLineElementByLineId(editorRoot: HTMLElement, lineId: string): HTMLElement | null {
+  return editorRoot.querySelector<HTMLElement>(`.line-item[data-line-id="${lineId}"]`);
+}
+
 export function findLineMappingByLineNumber(
   lineMappings: LineMappingSnapshot[] | undefined,
   lineNumber: number,
@@ -40,7 +56,9 @@ export function collectEditorLines(editorRoot: HTMLElement): LineData[] {
       }
 
       return {
+        lineId: item.dataset.lineId,
         lineNumber,
+        sortKey: Number(item.dataset.sortKey ?? 0),
         content: item.querySelector<HTMLInputElement>('.input-field')?.value ?? '',
         indent: Number(item.dataset.indent ?? 0),
       };
@@ -72,6 +90,12 @@ export function rehydrateEditorMappings(
     }
 
     const mapping = mappingByLineNumber.get(lineNumber);
+    if (mapping?.lineId) {
+      item.dataset.lineId = mapping.lineId;
+    }
+    if (typeof mapping?.sortKey === 'number') {
+      item.dataset.sortKey = String(mapping.sortKey);
+    }
     if (!mapping?.elementId) {
       delete item.dataset.elementId;
       return;

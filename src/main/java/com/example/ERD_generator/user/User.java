@@ -1,5 +1,6 @@
 package com.example.ERD_generator.user;
 
+import com.example.ERD_generator.user.workSpace.WorkSpace;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -61,7 +62,6 @@ public class User {
     public void addWorkSpace(WorkSpace workSpace) {
         workSpaces.add(workSpace);
         workSpace.setOwner(this);
-        workSpace.initializeDiagrams();
         workSpace.setSelected(false);
     }
 

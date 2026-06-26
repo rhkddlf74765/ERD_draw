@@ -26,15 +26,15 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-export function createLine({ workspaceId, lineNumber, content }) {
+export function createLine({ workspaceId, lineId, lineNumber, content, indent }) {
   return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines`, {
     method: 'POST',
-    body: { lineNumber, content },
+    body: { lineId, lineNumber, content, indent },
   });
 }
 
-export function deleteLine({ workspaceId, lineNumber }) {
-  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${lineNumber}`, {
+export function deleteLine({ workspaceId, lineId, lineNumber }) {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/lines/${encodeURIComponent(lineId ?? String(lineNumber))}`, {
     method: 'DELETE',
   });
 }
@@ -72,9 +72,10 @@ export function updateWorkspace(workspaceId, body) {
 }
 
 export function saveWorkspaceDiagram({ workspaceId, diagramType, nodes, edges }) {
-  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/diagrams/${encodeURIComponent(diagramType)}`, {
+  return request(`/api/workspaces/${encodeURIComponent(workspaceId)}/diagrams`, {
     method: 'PUT',
     body: {
+      diagramType,
       nodes: Array.isArray(nodes) ? nodes : [],
       edges: Array.isArray(edges) ? edges : [],
     },

@@ -49,7 +49,7 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
 
             result.addColumnSpec(new SchemaColumnSpec(col, junctionTableName));
 
-            result.addKeySpec(KeySpecFactory.createForMultiAttribute(ownerSchemaName, junctionTableName));
+            result.addKeySpec(KeySpecFactory.createForMultiAttribute(ownerSchemaName, junctionTableName, multi.getName()));
         }
         else if (attr instanceof CompositeAttribute compAttr) {
             // Preorder Traversal

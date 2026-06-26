@@ -8,6 +8,7 @@ import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
+import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
 import com.example.ERD_generator.ERDEngine.service.AttributeService;
 import com.example.ERD_generator.ERDEngine.service.EntityTypeService;
 import com.example.ERD_generator.ERDEngine.service.RelationshipService;
@@ -17,12 +18,14 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEnti
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedParticipantDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedRelationshipDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
-import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import com.example.ERD_generator.applicationLayer.WorkSpaceLineQueryService;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.user.WorkSpaceLineService;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
 import jakarta.transaction.Transactional;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -33,22 +36,23 @@ public class ErdEngine {
     private final EntityTypeService entityTypeService;
     private final AttributeService attributeService;
     private final RelationshipService relationshipService;
+    private final RelationshipRepository relationshipRepository;
     private final SchemaElementRepository schemaElementRepository;
-    private final WorkSpaceLineService workSpaceLineService;
+    private final WorkSpaceLineQueryService workSpaceLineQueryService;
 
     @Transactional
-    public SchemaElement add(ParsedDTO dto) {
+    public SchemaElement add(Long workspaceId, ParsedDTO dto, WorkSpaceLine line) {
         return switch (dto.getEntryType()) {
             case ENTITY -> addEntity((ParsedEntityDTO) dto);
             case RELATIONSHIP -> addRelationship((ParsedRelationshipDTO) dto);
-            case ATTRIBUTE -> addAttribute((ParsedAttributeDTO) dto);
+            case ATTRIBUTE -> addAttribute(workspaceId, (ParsedAttributeDTO) dto, line);
             default -> throw new IllegalArgumentException("Invalid EntryType: " + dto.getEntryType());
         };
     }
 
     @Transactional
-    public SchemaElement update(ParsedDTO dto, int lineNum) {
-        Long existingId = workSpaceLineService.resolveElementId(lineNum);
+    public SchemaElement update(Long workspaceId, ParsedDTO dto, WorkSpaceLine line) {
+        Long existingId = resolveElementId(line);
         SchemaElement existing = getEntry(existingId);
 
         if (!existing.getEntryType().equals(dto.getEntryType())) {
@@ -75,8 +79,15 @@ public class ErdEngine {
     }
 
     @Transactional
-    public SchemaElement delete(int lineNum) {
-        Long prevEntryId = workSpaceLineService.resolveElementId(lineNum);
+    public Set<Long> collectAffectedElementIds(Long rootElementId) {
+        Set<Long> affectedIds = new HashSet<>();
+        collectAffectedElementIds(getEntry(rootElementId), affectedIds);
+        return affectedIds;
+    }
+
+    @Transactional
+    public SchemaElement delete(Long workspaceId, WorkSpaceLine line) {
+        Long prevEntryId = resolveElementId(line);
         return deleteByElementId(prevEntryId);
     }
 
@@ -125,8 +136,8 @@ public class ErdEngine {
     }
 
     @Transactional
-    protected Attribute addAttribute(ParsedAttributeDTO dto) {
-        Long parentId = workSpaceLineService.findParentElementId(dto.getLineNumber());
+    protected Attribute addAttribute(Long workspaceId, ParsedAttributeDTO dto, WorkSpaceLine line) {
+        Long parentId = findParentElementId(line);
         SchemaElement parent = getEntry(parentId);
         AttributeKind kind = dto.getAttributeKind();
 
@@ -178,5 +189,38 @@ public class ErdEngine {
 
     private Constraint createConstraint(ParsedConstraintDTO dto) {
         return ConstraintFactory.createConstraint(dto.getType(), dto.getValues());
+    }
+
+    private void collectAffectedElementIds(SchemaElement schemaElement, Set<Long> affectedIds) {
+        if (schemaElement == null || schemaElement.getId() == null || !affectedIds.add(schemaElement.getId())) {
+            return;
+        }
+
+        if (schemaElement instanceof EntityType entityType) {
+            entityType.getAttributes().forEach(attribute -> collectAffectedElementIds(attribute, affectedIds));
+            relationshipRepository.findAllByEntityId(entityType.getId())
+                    .forEach(relationship -> collectAffectedElementIds(relationship, affectedIds));
+            return;
+        }
+
+        if (schemaElement instanceof RelationshipType relationshipType) {
+            relationshipType.getAttributes().forEach(attribute -> collectAffectedElementIds(attribute, affectedIds));
+            return;
+        }
+
+        if (schemaElement instanceof Attribute attribute) {
+            attribute.getChildAttributes().forEach(child -> collectAffectedElementIds(child, affectedIds));
+        }
+    }
+
+    private Long resolveElementId(WorkSpaceLine line) {
+        if (line.getSchemaElement() == null) {
+            throw new IllegalArgumentException("line does not reference a schema element: " + line.getLineId());
+        }
+        return line.getSchemaElement().getId();
+    }
+
+    private Long findParentElementId(WorkSpaceLine line) {
+        return workSpaceLineQueryService.findParentCandidateBefore(line).getSchemaElement().getId();
     }
 }
