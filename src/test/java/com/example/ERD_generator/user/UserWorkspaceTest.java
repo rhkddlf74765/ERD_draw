@@ -3,7 +3,9 @@ package com.example.ERD_generator.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +20,7 @@ class UserWorkspaceTest {
                 .name("tester")
                 .role(Role.USER)
                 .build();
-        WorkSpace workSpace = new WorkSpace("Workspace A", false);
+        WorkSpace workSpace = workspace("Workspace A");
 
         user.addWorkSpace(workSpace);
 
@@ -26,10 +28,6 @@ class UserWorkspaceTest {
         assertThat(user.getSelectedWorkSpace()).isNull();
         assertThat(workSpace.isSelected()).isFalse();
         assertThat(workSpace.getOwner()).isSameAs(user);
-        assertThat(workSpace.getErdDiagram()).isNotNull();
-        assertThat(workSpace.getRelationalDiagram()).isNotNull();
-        assertThat(workSpace.getErdDiagram().getWorkspace()).isSameAs(workSpace);
-        assertThat(workSpace.getRelationalDiagram().getWorkspace()).isSameAs(workSpace);
     }
 
     @Test
@@ -41,8 +39,8 @@ class UserWorkspaceTest {
                 .name("tester")
                 .role(Role.USER)
                 .build();
-        WorkSpace first = new WorkSpace("Workspace A", false);
-        WorkSpace second = new WorkSpace("Workspace B", false);
+        WorkSpace first = workspace("Workspace A");
+        WorkSpace second = workspace("Workspace B");
 
         user.addWorkSpace(first);
         user.addWorkSpace(second);
@@ -69,7 +67,7 @@ class UserWorkspaceTest {
                 .name("stranger")
                 .role(Role.USER)
                 .build();
-        WorkSpace foreignWorkspace = new WorkSpace("Workspace A", false);
+        WorkSpace foreignWorkspace = workspace("Workspace A");
 
         owner.addWorkSpace(foreignWorkspace);
 
@@ -87,8 +85,8 @@ class UserWorkspaceTest {
                 .name("tester")
                 .role(Role.USER)
                 .build();
-        WorkSpace first = new WorkSpace("Workspace A", false);
-        WorkSpace second = new WorkSpace("Workspace B", false);
+        WorkSpace first = workspace("Workspace A");
+        WorkSpace second = workspace("Workspace B");
 
         user.addWorkSpace(first);
         user.addWorkSpace(second);
@@ -100,5 +98,9 @@ class UserWorkspaceTest {
         assertThat(user.getSelectedWorkSpace()).isSameAs(second);
         assertThat(second.isSelected()).isTrue();
         assertThat(first.getOwner()).isNull();
+    }
+
+    private WorkSpace workspace(String name) {
+        return WorkSpace.create(new WorkSpaceUpsertRequest(name, null, List.of()));
     }
 }

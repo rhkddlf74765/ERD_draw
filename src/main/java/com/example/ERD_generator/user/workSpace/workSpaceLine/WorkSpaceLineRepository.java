@@ -12,24 +12,35 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+/**
+ * 워크스페이스 라인 저장과 조회를 담당하는 JPA 리포지토리이다.
+ */
 public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Long> {
 
+    /**
+     * 워크스페이스가 가진 라인 수를 조회한다.
+     *
+     * @param workSpaceId 워크스페이스 id
+     * @return 라인 수
+     */
     long countByWorkSpaceId(Long workSpaceId);
 
     /**
-     * workspace id와 line id로 {@link WorkSpaceLine}객체를 조회한다.
-     * @param workSpaceId
-     * @param lineId
-     * @return
+     * 워크스페이스 id와 line id로 라인을 조회한다.
+     *
+     * @param workSpaceId 워크스페이스 id
+     * @param lineId 라인 id
+     * @return 조회된 라인
      */
     @Deprecated
     Optional<WorkSpaceLine> findByWorkSpaceIdAndLineId(Long workSpaceId, String lineId);
 
     /**
-     * 전달된 SortKey 다음 값을 갖는 {@link WorkSpaceLine}객체를 조회한다.
-     * @param workspaceId
-     * @param sortKey
-     * @return
+     * 지정한 sort key보다 뒤에 있는 첫 라인을 조회한다.
+     *
+     * @param workspaceId 워크스페이스 id
+     * @param sortKey 기준 sort key
+     * @return 다음 라인
      */
     @Deprecated
     default Optional<WorkSpaceLine> findNextLine(Long workspaceId, Long sortKey) {
@@ -41,12 +52,12 @@ public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Lo
     }
 
     /**
-     * Workspace가 가지는 모든 라인들 중 전달된 sort key보다 큰 라인들을
-     * 오름차순으로 정렬한 리스트를 반환한다.
-     * @param workspaceId
-     * @param sortKey
-     * @param pageable
-     * @return
+     * 기준 sort key보다 큰 라인들을 오름차순으로 조회한다.
+     *
+     * @param workspaceId 워크스페이스 id
+     * @param sortKey 기준 sort key
+     * @param pageable 조회 범위
+     * @return 기준 라인 뒤의 라인 목록
      */
     @Query("""
             select line
@@ -62,23 +73,35 @@ public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Lo
     );
 
     /**
-     * 맨 처음 line을 조회한다.
-     * @param workspaceId
-     * @return
+     * 워크스페이스의 마지막 라인을 조회한다.
+     *
+     * @param workspaceId 워크스페이스 id
+     * @return sort key가 가장 큰 라인
      */
+    @Deprecated
+    default Optional<WorkSpaceLine> findFirstByWorkSpaceIdOrderBySortKeyDesc(Long workspaceId) {
+        return findByWorkSpaceIdOrderBySortKeyValueDesc(
+                workspaceId,
+                PageRequest.of(0, 1)
+        ).stream().findFirst();
+    }
+
     @Query("""
             select line
             from WorkSpaceLine line
             where line.workSpaceId = :workspaceId
             order by line.sortKey.value desc
             """)
-    @Deprecated
-    Optional<WorkSpaceLine> findFirstByWorkSpaceIdOrderBySortKeyDesc(@Param("workspaceId") Long workspaceId);
+    List<WorkSpaceLine> findByWorkSpaceIdOrderBySortKeyValueDesc(
+            @Param("workspaceId") Long workspaceId,
+            Pageable pageable
+    );
 
     /**
-     * 특정 workspace가 가지는 모든 라인을 sort key 오름차순으로 정렬된 리스트로 반환한다.
-     * @param workspaceId
-     * @return
+     * 워크스페이스의 모든 라인을 sort key 오름차순으로 조회한다.
+     *
+     * @param workspaceId 워크스페이스 id
+     * @return 정렬된 전체 라인 목록
      */
     @Query("""
             select line
@@ -89,8 +112,10 @@ public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Lo
     List<WorkSpaceLine> findAllByWorkSpaceIdOrderBySortKeyAsc(@Param("workspaceId") Long workspaceId);
 
     /**
-     * 전달된 Workspace에서 line id에 대응되는 모든 라인들을 삭제한다.
-     * @param lineIds
+     * 워크스페이스 안에서 지정된 line id 목록에 해당하는 라인들을 삭제한다.
+     *
+     * @param workSpaceId 워크스페이스 id
+     * @param lineIds 삭제할 라인 id 목록
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -103,18 +128,20 @@ public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Lo
                                          @Param("lineIds") List<String> lineIds);
 
     /**
-     * 전달된 lineId 리스트에 속한 라인 객체들이 워크스페이스에 몇 개 있는지 확인한다.
-     * @param workSpaceId
-     * @param lineIds
-     * @return
+     * 지정된 line id 목록 중 워크스페이스에 실제로 속한 라인 개수를 센다.
+     *
+     * @param workSpaceId 워크스페이스 id
+     * @param lineIds 확인할 라인 id 목록
+     * @return 워크스페이스에 속한 대상 라인 수
      */
     long countByWorkSpaceIdAndLineIdIn(Long workSpaceId, List<String> lineIds);
 
     /**
-     * 특정 타입의 모든 라인들을 조회한다.
-     * @param workspaceId
-     * @param elementIds
-     * @return
+     * 특정 스키마 요소 id에 연결된 라인들을 sort key 순서로 조회한다.
+     *
+     * @param workspaceId 워크스페이스 id
+     * @param elementIds 스키마 요소 id 목록
+     * @return 대상 스키마 요소에 연결된 라인 목록
      */
     @Query("""
             select line
@@ -130,16 +157,14 @@ public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Lo
 
 
     /**
-     * 현재 라인보다 앞에 있는 라인들 중, 스키마 요소에 바인딩된 라인을 조회한다.
+     * 현재 라인보다 앞에 있는 스키마 요소 연결 라인을 조회한다.
      * <p>
-     * {@link com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute}같은 하위 요소를 추가할 때
-     * 부모가 될 수 있는 직전 스키마 라인을 찾는데 사용한다.
-     * <br>
-     * 종속관계 대상이 될 수 있는 라인을 반환한다.
-     * @param workspaceId
-     * @param sortKey
-     * @param pageable
-     * @return
+     * 하위 요소를 추가할 때 부모가 될 수 있는 직전 스키마 라인을 찾는 데 사용한다.
+     *
+     * @param workspaceId 워크스페이스 id
+     * @param sortKey 현재 라인의 sort key
+     * @param pageable 조회 범위
+     * @return 현재 라인 앞의 부모 후보 라인 목록
      */
     @Query("""
             select line
@@ -156,11 +181,11 @@ public interface WorkSpaceLineRepository extends JpaRepository<WorkSpaceLine, Lo
     );
 
     /**
-     * 프론트에 가상 스크롤을 지원하기 위한 라인 조회 메서드
-     * 화면에 필요한 일부 라인만 DTO로 직접 조회한다.
-     * @param workSpaceId
-     * @param pageable
-     * @return
+     * 프론트엔드의 가상 스크롤을 위해 필요한 라인 필드만 DTO로 조회한다.
+     *
+     * @param workSpaceId 워크스페이스 id
+     * @param pageable 조회 범위
+     * @return 라인 슬라이스
      */
     @Query("""
             select new com.example.ERD_generator.user.workSpace.workSpaceLine.dto.WorkSpaceLineSliceRow(

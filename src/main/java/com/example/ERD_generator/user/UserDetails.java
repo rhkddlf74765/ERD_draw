@@ -2,9 +2,12 @@ package com.example.ERD_generator.user;
 
 import java.util.Collection;
 import java.util.List;
+
+import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+@Getter
 public class UserDetails implements org.springframework.security.core.userdetails.UserDetails {
 
     private final Long id;
@@ -21,16 +24,8 @@ public class UserDetails implements org.springframework.security.core.userdetail
         this.role = user.getRole();
     }
 
-    public Long getId() {
-        return id;
-    }
-
     public String getDisplayName() {
         return name;
-    }
-
-    public Role getRole() {
-        return role;
     }
 
     @Override

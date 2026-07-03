@@ -3,7 +3,7 @@ package com.example.ERD_generator.controller.workspace.dto;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.application.dto.responseDTO.LineMappingSnapshot;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
-
+import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
 import java.util.List;
 
 public record WorkSpaceResponse(
@@ -18,11 +18,7 @@ public record WorkSpaceResponse(
         DiagramResponse erdDiagram,
         DiagramResponse relationalDiagram
 ) {
-    public static WorkSpaceResponse from(WorkSpace workSpace, List<LineMappingSnapshot> lineMappings) {
-        return full(workSpace, lineMappings);
-    }
-
-    public static WorkSpaceResponse full(WorkSpace workSpace, List<LineMappingSnapshot> lineMappings) {
+    public static WorkSpaceResponse full(WorkSpace workSpace, List<WorkSpaceLine> orderedLines) {
         return new WorkSpaceResponse(
                 workSpace.getId(),
                 workSpace.getName(),
@@ -31,24 +27,19 @@ public record WorkSpaceResponse(
                 workSpace.getSqlDialect() == null ? SqlDialectType.MYSQL.name() : workSpace.getSqlDialect().name(),
                 workSpace.getCreatedAt() == null ? null : workSpace.getCreatedAt().toString(),
                 workSpace.getUpdatedAt() == null ? null : workSpace.getUpdatedAt().toString(),
-                lineMappings == null ? List.of() : List.copyOf(lineMappings),
+                toLineMappings(orderedLines),
                 null,
                 null
         );
     }
 
-    public static WorkSpaceResponse selection(WorkSpace workSpace) {
-        return new WorkSpaceResponse(
-                workSpace.getId(),
-                workSpace.getName(),
-                List.of(),
-                workSpace.isSelected(),
-                workSpace.getSqlDialect() == null ? SqlDialectType.MYSQL.name() : workSpace.getSqlDialect().name(),
-                workSpace.getCreatedAt() == null ? null : workSpace.getCreatedAt().toString(),
-                workSpace.getUpdatedAt() == null ? null : workSpace.getUpdatedAt().toString(),
-                List.of(),
-                null,
-                null
-        );
+    private static List<LineMappingSnapshot> toLineMappings(List<WorkSpaceLine> orderedLines) {
+        if (orderedLines == null || orderedLines.isEmpty()) {
+            return List.of();
+        }
+
+        return orderedLines.stream()
+                .map(LineMappingSnapshot::from)
+                .toList();
     }
 }

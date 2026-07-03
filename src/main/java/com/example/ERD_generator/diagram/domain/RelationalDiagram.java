@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "relational_diagrams")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @DiscriminatorValue("RELATIONAL_DIAGRAM")
 public class RelationalDiagram extends WorkSpaceDiagram {

@@ -2,11 +2,12 @@ package com.example.ERD_generator.application;
 
 import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.applicationLayer.RelationalModelCommandService;
 import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.parser.ParserRequest;
 import com.example.ERD_generator.applicationLayer.SqlCommandService;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.security.SecurityUtil;
@@ -15,6 +16,7 @@ import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
 import java.text.ParseException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +50,9 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
     @Autowired
     private WorkSpaceRepository workSpaceRepository;
 
+    @Autowired
+    private WorkSpaceLineEditor workSpaceLineEditor;
+
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
 
     @BeforeEach
@@ -61,7 +66,7 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
     }
 
     @Test
-    @DisplayName("draw 이후 getSql은 workspace의 relational tables를 SQL 문자열로 반환한다")
+    @DisplayName("draw ?댄썑 getSql? workspace??relational tables瑜?SQL 臾몄옄?대줈 諛섑솚?쒕떎")
     void getSql_returnsSqlForGeneratedTables() throws ParseException {
         WorkSpace workspace = createWorkspaceWithInitialLine();
         Long workspaceId = workspace.getId();
@@ -86,7 +91,7 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
     }
 
     @Test
-    @DisplayName("workspace sql dialect가 POSTGRESQL이면 getSql은 해당 dialect 기준 SQL을 반환한다")
+    @DisplayName("workspace sql dialect媛 POSTGRESQL?대㈃ getSql? ?대떦 dialect 湲곗? SQL??諛섑솚?쒕떎")
     void getSql_usesWorkspaceSqlDialect() throws ParseException {
         WorkSpace workspace = createWorkspaceWithInitialLine();
         workspace.setSqlDialect(SqlDialectType.POSTGRESQL);
@@ -107,8 +112,8 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
     }
 
     private void createLine(Long workspaceId, int lineNumber, String content) throws ParseException {
-        ParsedDTO parsedDTO = singleLineParser.parse(content, lineNumber);
-        schemaCommandService.createLine(workspaceId, new LineCommandRequest(lineNumber, content), parsedDTO);
+        ParsedDTO parsedDTO = singleLineParser.parse(new ParserRequest(content, lineNumber));
+        schemaCommandService.createLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
     }
 
     private WorkSpace createWorkspaceWithInitialLine() {
@@ -119,16 +124,13 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
                 .role(Role.USER)
                 .build();
 
-        WorkSpace workspace = WorkSpace.builder()
-                .name("sql-workspace")
-                .selected(true)
-                .build();
+        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("sql-workspace", null, java.util.List.of()));
 
         user.addWorkSpace(workspace);
         user.selectWorkSpace(workspace);
-        workspace.addLine(new WorkSpaceLine(0, "", 0));
 
         userRepository.saveAndFlush(user);
+        workSpaceLineEditor.initializeLines(workspace.getId());
         return workSpaceRepository.findById(workspace.getId()).orElseThrow();
     }
 }

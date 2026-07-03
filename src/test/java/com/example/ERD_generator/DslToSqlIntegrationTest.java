@@ -6,9 +6,10 @@ import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.*;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.parser.ParserRequest;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.security.SecurityUtil;
@@ -16,8 +17,9 @@ import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceLineService;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
@@ -65,7 +67,10 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
     private WorkSpaceRepository workSpaceRepository;
 
     @Autowired
-    private WorkSpaceLineService workSpaceLineService;
+    private WorkSpaceLineQueryService workSpaceLineQueryService;
+
+    @Autowired
+    private WorkSpaceLineEditor workSpaceLineEditor;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long mockedUserId;
@@ -85,7 +90,7 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
     }
 
     @Test
-    @DisplayName("사용자 입력 -> ERD -> Relational -> SQL 전체 파이프라인 통합 테스트")
+    @DisplayName("full pipeline converts DSL to ERD, relational model, and SQL")
     void fullPipelineTest() throws ParseException {
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
         mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
@@ -102,11 +107,9 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
 
         List<SchemaElement> createdElements = new ArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
-            ParsedDTO dto = parser.parse(inputs[i], i);
-            schemaCommandService.createLine(workspaceId, new LineCommandRequest(i, inputs[i]), dto);
-            SchemaElement element = workSpaceLineService.findLine(workspaceId, i)
-                    .map(WorkSpaceLine::getSchemaElement)
-                    .orElseThrow();
+            ParsedDTO dto = parser.parse(new ParserRequest(inputs[i], i));
+            schemaCommandService.createLine(workspaceId, new UpsertLineRequest(i, inputs[i]), dto);
+            SchemaElement element = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElement();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
             }
@@ -162,16 +165,13 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
                 .role(Role.USER)
                 .build();
 
-        WorkSpace workspace = WorkSpace.builder()
-                .name("dsl-to-sql-workspace")
-                .selected(true)
-                .build();
+        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("dsl-to-sql-workspace", null, java.util.List.of()));
 
         user.addWorkSpace(workspace);
         user.selectWorkSpace(workspace);
-        workspace.addLine(new WorkSpaceLine(0, "", 0));
 
         userRepository.saveAndFlush(user);
+        workSpaceLineEditor.initializeLines(workspace.getId());
         return workSpaceRepository.findById(workspace.getId()).orElseThrow();
     }
 }

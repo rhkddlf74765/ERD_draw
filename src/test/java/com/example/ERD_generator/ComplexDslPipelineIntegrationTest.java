@@ -9,9 +9,10 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectFactory;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.parser.ParserRequest;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
@@ -23,8 +24,9 @@ import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
-import com.example.ERD_generator.user.WorkSpaceLineService;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
@@ -73,7 +75,10 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     private WorkSpaceRepository workSpaceRepository;
 
     @Autowired
-    private WorkSpaceLineService workSpaceLineService;
+    private WorkSpaceLineQueryService workSpaceLineQueryService;
+
+    @Autowired
+    private WorkSpaceLineEditor workSpaceLineEditor;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long workspaceId;
@@ -94,7 +99,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     }
 
     @Test
-    @DisplayName("복합 PK를 가진 부모와의 1:1 관계는 자식에 복합 FK + 복합 UNIQUE 그룹을 만든다")
+    @DisplayName("one-to-one with composite parent PK generates composite FK and unique group")
     void oneToOne_withCompositeParentPk_generatesCompositeFkAndCompositeUnique() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity Account",
@@ -150,7 +155,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     }
 
     @Test
-    @DisplayName("복합 PK를 가진 두 엔티티의 M:N 관계와 관계 속성은 교차 테이블의 복합 PK와 2개의 FK 그룹으로 변환된다")
+    @DisplayName("many-to-many with relationship attribute and composite parents generates junction table")
     void manyToMany_withRelationshipAttribute_andCompositeParents_generatesJunctionTable() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity Student",
@@ -215,7 +220,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     }
 
     @Test
-    @DisplayName("현재 구현의 N-ary 관계는 모든 참여자를 dominant로 보고 junction table의 복합 PK로 변환한다")
+    @DisplayName("n-ary relationship with attribute generates composite PK from all participants")
     void nAry_withRelationshipAttribute_generatesCompositePkFromAllParticipants() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity Supplier",
@@ -275,7 +280,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     }
 
     @Test
-    @DisplayName("다중값 속성은 현재 구현상 별도 테이블과 소유자 FK 기반 PK로 변환된다")
+    @DisplayName("multivalued attribute documents current behavior")
     void multivaluedAttribute_documentsCurrentBehavior() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity User",
@@ -322,11 +327,9 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
         List<SchemaElement> createdElements = new ArrayList<>();
 
         for (int i = 0; i < inputs.length; i++) {
-            ParsedDTO dto = parser.parse(inputs[i], i);
-            schemaCommandService.createLine(workspaceId, new LineCommandRequest(i, inputs[i]), dto);
-            SchemaElement element = workSpaceLineService.findLine(workspaceId, i)
-                    .map(WorkSpaceLine::getSchemaElement)
-                    .orElseThrow();
+            ParsedDTO dto = parser.parse(new ParserRequest(inputs[i], i));
+            schemaCommandService.createLine(workspaceId, new UpsertLineRequest(i, inputs[i]), dto);
+            SchemaElement element = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElement();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
             }
@@ -382,16 +385,13 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
                 .role(Role.USER)
                 .build();
 
-        WorkSpace workspace = WorkSpace.builder()
-                .name("complex-dsl-workspace")
-                .selected(true)
-                .build();
+        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("complex-dsl-workspace", null, java.util.List.of()));
 
         user.addWorkSpace(workspace);
         user.selectWorkSpace(workspace);
-        workspace.addLine(new WorkSpaceLine(0, "", 0));
 
         userRepository.saveAndFlush(user);
+        workSpaceLineEditor.initializeLines(workspace.getId());
         return workSpaceRepository.findById(workspace.getId()).orElseThrow();
     }
 

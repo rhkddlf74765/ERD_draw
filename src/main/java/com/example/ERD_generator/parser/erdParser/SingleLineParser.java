@@ -23,12 +23,16 @@ public class SingleLineParser implements Parser {
     
     private final Lexer lexer;
 
-    public SingleLineParser( Lexer lexer) {
+    public SingleLineParser(Lexer lexer) {
         this.lexer = lexer;
     }
 
     @Override
-    public ParsedDTO parse(String input, int lineNum) throws ParseException {
+    public ParsedDTO parse(ParserRequest request) throws ParseException {
+
+        String input = request.input();
+        int lineNum = request.lineNum();
+
         TokenStream stream = lexer.tokenize(input);
 
         Token first = stream.peek();
@@ -234,14 +238,14 @@ public class SingleLineParser implements Parser {
         Participation participation;
 
         switch(stream.peek().getType()){
-            case TokenType.ONE -> {consume(stream, TokenType.ONE); cardinality = Cardinality.ONE;}
-            case TokenType.MANY -> {consume(stream, TokenType.MANY); cardinality = Cardinality.MANY;}
+            case ONE -> {consume(stream, TokenType.ONE); cardinality = Cardinality.ONE;}
+            case MANY -> {consume(stream, TokenType.MANY); cardinality = Cardinality.MANY;}
             default -> throw new ParseException("알 수 없는 Cardinaltiy : "+stream.peek().getLexeme(), 0);
         }
 
         switch (stream.peek().getType()){
-            case TokenType.TOTAL -> {consume(stream, TokenType.TOTAL); participation = Participation.TOTAL;}
-            case TokenType.PARTIAL -> {consume(stream, TokenType.PARTIAL); participation = Participation.PARTIAL;}
+            case TOTAL -> {consume(stream, TokenType.TOTAL); participation = Participation.TOTAL;}
+            case PARTIAL -> {consume(stream, TokenType.PARTIAL); participation = Participation.PARTIAL;}
             default -> throw new ParseException("알 수 없는 Participation : "+stream.peek().getLexeme(), 0);
         }
         consume(stream, TokenType.RBRACKET);

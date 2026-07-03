@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 워크스페이스의 관계형 모델을 SQL 문자열로 변환하는 command 컨트롤러이다.
+ */
 @RestController
 @RequestMapping("/api/workspaces/{workspaceId}")
 @RequiredArgsConstructor
@@ -27,6 +30,13 @@ public class WorkspaceSqlCommandController {
     private final SqlCommandService sqlCommandService;
     private final WorkspaceAccessService workspaceAccessService;
 
+    /**
+     * 현재 워크스페이스의 관계형 모델 테이블을 SQL로 변환한다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param workspaceId SQL 생성 대상 워크스페이스 id
+     * @return SQL 생성 command 응답
+     */
     @PostMapping("/sql")
     @Transactional
     @Operation(summary = "Generate SQL", description = "Generates SQL from the current relational model tables in the workspace.")

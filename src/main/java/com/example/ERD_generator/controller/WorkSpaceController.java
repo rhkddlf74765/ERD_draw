@@ -3,7 +3,7 @@ package com.example.ERD_generator.controller;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.user.UserDetails;
-import com.example.ERD_generator.user.workSpace.WorkSpaceService;
+import com.example.ERD_generator.user.workSpace.WorkSpaceLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 워크스페이스 생성, 수정, 선택, 삭제를 제공하는 REST 컨트롤러이다.
+ */
 @RestController
 @RequestMapping("/api/workspaces")
 @RequiredArgsConstructor
@@ -27,8 +30,15 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "auth-token-cookie")
 public class WorkSpaceController {
 
-    private final WorkSpaceService workSpaceService;
+    private final WorkSpaceLifecycleService workSpaceLifecycleService;
 
+    /**
+     * 인증된 사용자의 새 워크스페이스를 생성한다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param request 생성할 워크스페이스 메타데이터
+     * @return 생성된 워크스페이스 응답
+     */
     @PostMapping
     @Transactional
     @Operation(summary = "Create workspace", description = "Creates a new workspace for the authenticated user.")
@@ -36,9 +46,17 @@ public class WorkSpaceController {
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestBody WorkSpaceUpsertRequest request
     ) {
-        return ResponseEntity.ok(workSpaceService.createWorkspace(userDetails.getId(), request));
+        return ResponseEntity.ok(workSpaceLifecycleService.createWorkspace(userDetails.getId(), request));
     }
 
+    /**
+     * 인증된 사용자가 소유한 워크스페이스 메타데이터를 수정한다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param workspaceId 수정할 워크스페이스 id
+     * @param request 변경할 워크스페이스 메타데이터
+     * @return 수정된 워크스페이스 응답
+     */
     @PutMapping("/{workspaceId}")
     @Transactional
     @Operation(summary = "Update workspace", description = "Updates workspace metadata such as name and SQL dialect.")
@@ -47,9 +65,16 @@ public class WorkSpaceController {
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
             @RequestBody WorkSpaceUpsertRequest request
     ) {
-        return ResponseEntity.ok(workSpaceService.updateWorkspace(userDetails.getId(), workspaceId, request));
+        return ResponseEntity.ok(workSpaceLifecycleService.updateWorkspaceMeta(userDetails.getId(), workspaceId, request));
     }
 
+    /**
+     * 인증된 사용자의 현재 선택 워크스페이스를 변경한다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param workspaceId 선택할 워크스페이스 id
+     * @return 선택된 워크스페이스 응답
+     */
     @PostMapping("/{workspaceId}/select")
     @Transactional
     @Operation(summary = "Select workspace", description = "Marks the target workspace as selected and returns editor lines with ER diagram data.")
@@ -57,9 +82,16 @@ public class WorkSpaceController {
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {
-        return ResponseEntity.ok(workSpaceService.selectWorkspace(userDetails.getId(), workspaceId));
+        return ResponseEntity.ok(workSpaceLifecycleService.selectWorkspace(userDetails.getId(), workspaceId));
     }
 
+    /**
+     * 인증된 사용자가 소유한 워크스페이스를 삭제한다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param workspaceId 삭제할 워크스페이스 id
+     * @return 본문 없는 삭제 응답
+     */
     @DeleteMapping("/{workspaceId}")
     @Transactional
     @Operation(summary = "Delete workspace", description = "Deletes a workspace owned by the authenticated user.")
@@ -67,7 +99,7 @@ public class WorkSpaceController {
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {
-        workSpaceService.deleteWorkspace(userDetails.getId(), workspaceId);
+        workSpaceLifecycleService.deleteWorkspace(userDetails.getId(), workspaceId);
         return ResponseEntity.noContent().build();
     }
 }

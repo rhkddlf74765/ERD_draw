@@ -19,13 +19,11 @@ import lombok.NoArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * WorkSpace가 가지는 에디터 내 개별 라인의 데이터 표현 객체
+ * 워크스페이스 에디터의 한 줄을 저장하는 엔티티이다.
  * <p>
- * 각 라인의 고유 식별자, 내용, 정렬 기준이 되는 핵심 키인 {@link SortKey}를 관리한다.
- * <br>
- * 자신이 속한 부모 워크스페이스의 식별자를 논리적 외래키 형태로 보존한다.
- * <br>
- * 정렬 키 변경이나 본문 수정 등 자기 자신에 국한된 상태 변경 행위 수행
+ * 각 라인은 고유한 lineId, 표시 내용, 정렬 기준인 {@link SortKey},
+ * 그리고 ERD 스키마 요소와의 연결 상태를 가진다.
+ * 성능과 결합도 관리를 위해 {@code WorkSpace} 엔티티를 직접 참조하지 않고 workspaceId만 저장한다.
  */
 @Entity
 @Table(
@@ -51,9 +49,7 @@ public class WorkSpaceLine {
     private String lineId;
 
     /**
-     * {@link com.example.ERD_generator.user.workSpace.WorkSpace}를 직접적으로 참조하지 않고 외래키 참조로 설정한다.
-     * 라인을 조회하거나 수정할때마다 {@link com.example.ERD_generator.user.workSpace.WorkSpace} 프록시/영속성 그래프가
-     * 따라 붙는 문제를 막기 위해서 이와 같이 설정했음
+     * 라인 조회와 정렬에서 워크스페이스 엔티티 그래프가 함께 로딩되는 것을 피하기 위한 외래키 값이다.
      */
     @Column(name = "workspace_id", nullable = false, updatable = false)
     private Long workSpaceId;
@@ -67,6 +63,15 @@ public class WorkSpaceLine {
     @Embedded
     private LineBinding lineBinding;
 
+    /**
+     * 유효한 라인 엔티티를 생성한다.
+     *
+     * @param workSpaceId 소속 워크스페이스 id
+     * @param lineId 클라이언트 동기화에 사용하는 라인 id
+     * @param lineContent 라인 내용
+     * @param sortKey 정렬 키
+     * @param lineBinding 스키마 요소 연결 상태
+     */
     private WorkSpaceLine(
             Long workSpaceId,
             String lineId,
@@ -101,6 +106,14 @@ public class WorkSpaceLine {
         this.lineBinding = lineBinding;
     }
 
+    /**
+     * 새 라인 엔티티를 생성한다.
+     *
+     * @param workSpaceId 소속 워크스페이스 id
+     * @param lineContent 라인 내용
+     * @param sortKey 정렬 키
+     * @return 스키마 요소와 아직 연결되지 않은 라인
+     */
     public static WorkSpaceLine create(
             Long workSpaceId,
             LineContent lineContent,
@@ -115,6 +128,13 @@ public class WorkSpaceLine {
         );
     }
 
+    /**
+     * 내용이 없는 빈 슬롯 라인을 생성한다.
+     *
+     * @param workSpaceId 소속 워크스페이스 id
+     * @param sortKey 정렬 키
+     * @return 빈 라인
+     */
     public static WorkSpaceLine blank(Long workSpaceId, SortKey sortKey) {
         return create(
                 workSpaceId,
@@ -123,6 +143,11 @@ public class WorkSpaceLine {
         );
     }
 
+    /**
+     * 라인 내용을 새 값 객체로 교체한다.
+     *
+     * @param newLineContent 새 라인 내용
+     */
     @Transactional
     public void updateContent(LineContent newLineContent) {
         if (newLineContent == null) {
@@ -132,7 +157,11 @@ public class WorkSpaceLine {
         this.lineContent = newLineContent;
     }
 
-
+    /**
+     * 라인의 정렬 키를 변경한다.
+     *
+     * @param newSortKey 새 정렬 키
+     */
     public void changeSortKey(SortKey newSortKey) {
         if (newSortKey == null) {
             throw new IllegalArgumentException("sortKey is null");
@@ -141,45 +170,98 @@ public class WorkSpaceLine {
         this.sortKey = newSortKey;
     }
 
+    /**
+     * 라인을 스키마 요소에 연결한다.
+     *
+     * @param schemaElement 연결할 스키마 요소
+     */
     @Transactional
     public void bind(SchemaElement schemaElement) {
         this.lineBinding = LineBinding.bind(schemaElement);
     }
 
+    /**
+     * 라인과 스키마 요소의 연결을 제거한다.
+     */
     public void unbind() {
         this.lineBinding = LineBinding.empty();
     }
 
+    /**
+     * 라인 내용이 비어 있는지 확인한다.
+     *
+     * @return 빈 라인 여부
+     */
     public boolean isBlank() {
         return lineContent.isBlank();
     }
 
+    /**
+     * 스키마 요소와 연결되어 있는지 확인한다.
+     *
+     * @return 연결 여부
+     */
     public boolean isBound() {
         return lineBinding.isBound();
     }
 
+    /**
+     * 스키마 요소와 연결되지 않았는지 확인한다.
+     *
+     * @return 미연결 여부
+     */
     public boolean isUnbound() {
         return lineBinding.isUnbound();
     }
 
+    /**
+     * 현재 라인 내용과 전달받은 라인 내용이 같은지 비교한다.
+     *
+     * @param newContent 비교할 라인 내용
+     * @return 같은 내용인지 여부
+     */
     public boolean hasSameContent(LineContent newContent) {
         return lineContent.equals(newContent);
     }
 
+    /**
+     * 라인 문자열을 반환한다.
+     *
+     * @return 라인 문자열
+     */
     public String getContent() {
         return lineContent.getContent();
     }
 
+    /**
+     * 라인의 들여쓰기 깊이를 반환한다.
+     *
+     * @return 들여쓰기 깊이
+     */
     public int getIndent() {
         return lineContent.getIndent();
     }
 
+    /**
+     * 라인에 연결된 스키마 요소를 반환한다.
+     *
+     * @return 연결된 스키마 요소, 없으면 null
+     */
     public SchemaElement getSchemaElement() {
         return lineBinding.getSchemaElement();
     }
 
+    /**
+     * 연결된 스키마 요소의 타입을 반환한다.
+     *
+     * @return 연결이 없으면 {@link EntryType#EMPTY_SLOT}, 있으면 해당 스키마 요소 타입
+     */
     public EntryType getElementType() {
         SchemaElement schemaElement = getSchemaElement();
         return schemaElement == null ? EntryType.EMPTY_SLOT : schemaElement.getEntryType();
+    }
+
+    public boolean isEmptySlot() {
+        return lineBinding.isUnbound();
     }
 }

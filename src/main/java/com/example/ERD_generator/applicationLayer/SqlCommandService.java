@@ -5,11 +5,12 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
 import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
+import com.example.ERD_generator.application.dto.responseDTO.LineCommandSync;
 import com.example.ERD_generator.diagram.domain.DiagramData;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
-import com.example.ERD_generator.user.workSpace.WorkSpaceService;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineReadService;
 import com.example.ERD_generator.diagram.RelationalDiagramService;
 import java.util.Comparator;
 import java.util.List;
@@ -27,7 +28,7 @@ public class SqlCommandService {
     private final SqlDialectFactory sqlDialectFactory;
     private final WorkSpaceRepository workSpaceRepository;
     private final RelationalDiagramService relationalDiagramService;
-    private final WorkSpaceService workSpaceService;
+    private final WorkSpaceLineReadService workSpaceLineReadService;
 
     @Transactional(readOnly = true)
     public DiagramCommandResponse getSql(Long workspaceId) {
@@ -46,20 +47,14 @@ public class SqlCommandService {
         String sqlContent = buildSqlContent(tables, sqlDialectType);
         DiagramData relationalDiagram = relationalDiagramService.readStoredDiagram(workspaceId);
 
-        return new DiagramCommandResponse(
+        return DiagramCommandResponse.sql(
                 "sql generated",
-                null,
-                false,
-                List.of(),
                 relationalDiagram,
                 sqlContent,
-                List.of(),
-                List.of(),
-                workSpaceService.getLineStates(workspaceId),
-                workSpaceService.getLineMappings(workspaceId),
-                List.of(),
-                List.of(),
-                false
+                LineCommandSync.full(
+                        workSpaceLineReadService.getLineStates(workspaceId),
+                        workSpaceLineReadService.getLineMappings(workspaceId)
+                )
         );
     }
 

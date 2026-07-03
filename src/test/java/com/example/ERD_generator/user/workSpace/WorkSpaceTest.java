@@ -3,160 +3,61 @@ package com.example.ERD_generator.user.workSpace;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.LineContent;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.LineGapSortKeyPolicy;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKey;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKeyPolicy;
-import org.assertj.core.groups.Tuple;
+import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
+import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class WorkSpaceTest {
 
-    private final SortKeyPolicy sortKeyPolicy = new LineGapSortKeyPolicy();
-
     @Test
-    @DisplayName("create initializes diagrams and one blank line")
-    void create_initializesDiagramsAndBlankLine() {
-        WorkSpace workSpace = WorkSpace.create("Workspace A", sortKeyPolicy);
+    @DisplayName("create validates name and defaults SQL dialect to MYSQL")
+    void create_validatesNameAndDefaultsSqlDialect() {
+        WorkSpace workSpace = WorkSpace.create(request(" Workspace A ", null));
 
-        assertThat(workSpace.getErdDiagram()).isNotNull();
-        assertThat(workSpace.getRelationalDiagram()).isNotNull();
-        assertThat(workSpace.getOrderedLines()).hasSize(1);
-
-        WorkSpaceLine initialLine = workSpace.getOrderedLines().getFirst();
-        assertThat(initialLine.getWorkSpace()).isSameAs(workSpace);
-        assertThat(initialLine.isBlank()).isTrue();
-        assertThat(initialLine.isUnbound()).isTrue();
-        assertThat(initialLine.getSortKey().getValue()).isZero();
+        assertThat(workSpace.getName()).isEqualTo("Workspace A");
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.MYSQL);
     }
 
     @Test
-    @DisplayName("findLineByLineId returns matching line")
-    void findLineByLineId_returnsMatchingLine() {
-        WorkSpace workSpace = emptyWorkspace();
-        WorkSpaceLine first = line(workSpace, "entity A", 0, 0L);
-        WorkSpaceLine second = line(workSpace, "entity B", 1, 1024L);
+    @DisplayName("create uses requested SQL dialect")
+    void create_usesRequestedSqlDialect() {
+        WorkSpace workSpace = WorkSpace.create(request("Workspace A", SqlDialectType.POSTGRESQL));
 
-        workSpace.addLine(first);
-        workSpace.addLine(second);
-
-        assertThat(workSpace.findLineByLineId(second.getLineId())).isSameAs(second);
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.POSTGRESQL);
     }
 
     @Test
-    @DisplayName("findLineByLineId throws when line does not exist")
-    void findLineByLineId_throwsWhenMissing() {
-        WorkSpace workSpace = emptyWorkspace();
-
-        assertThatThrownBy(() -> workSpace.findLineByLineId("missing-line-id"))
+    @DisplayName("create rejects blank name")
+    void create_rejectsBlankName() {
+        assertThatThrownBy(() -> WorkSpace.create(request(" ", null)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    @DisplayName("findNextLine returns the next line by sort key")
-    void findNextLine_returnsNextLineBySortKey() {
-        WorkSpace workSpace = emptyWorkspace();
-        WorkSpaceLine first = line(workSpace, "entity A", 0, 0L);
-        WorkSpaceLine second = line(workSpace, "entity B", 0, 1024L);
-        WorkSpaceLine third = line(workSpace, "entity C", 0, 2048L);
+    @DisplayName("update changes non-blank name and non-null SQL dialect")
+    void update_changesProvidedFields() {
+        WorkSpace workSpace = WorkSpace.create(request("Workspace A", null));
 
-        workSpace.addLine(second);
-        workSpace.addLine(third);
-        workSpace.addLine(first);
+        workSpace.update(request(" Workspace B ", SqlDialectType.POSTGRESQL));
 
-        assertThat(workSpace.findNextLine(first)).isSameAs(second);
-        assertThat(workSpace.findNextLine(second)).isSameAs(third);
-        assertThat(workSpace.findNextLine(third)).isNull();
+        assertThat(workSpace.getName()).isEqualTo("Workspace B");
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.POSTGRESQL);
     }
 
     @Test
-    @DisplayName("findNextLine rejects null target")
-    void findNextLine_rejectsNullTarget() {
-        WorkSpace workSpace = emptyWorkspace();
+    @DisplayName("update ignores blank name and null SQL dialect")
+    void update_ignoresBlankNameAndNullDialect() {
+        WorkSpace workSpace = WorkSpace.create(request("Workspace A", SqlDialectType.POSTGRESQL));
 
-        assertThatThrownBy(() -> workSpace.findNextLine(null))
-                .isInstanceOf(IllegalArgumentException.class);
+        workSpace.update(request(" ", null));
+
+        assertThat(workSpace.getName()).isEqualTo("Workspace A");
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.POSTGRESQL);
     }
 
-    @Test
-    @DisplayName("getOrderedLines returns lines sorted by sort key")
-    void getOrderedLines_returnsLinesSortedBySortKey() {
-        WorkSpace workSpace = emptyWorkspace();
-        WorkSpaceLine last = line(workSpace, "entity C", 2, 2048L);
-        WorkSpaceLine first = line(workSpace, "entity A", 0, 0L);
-        WorkSpaceLine middle = line(workSpace, "entity B", 1, 1024L);
-
-        workSpace.addLine(last);
-        workSpace.addLine(first);
-        workSpace.addLine(middle);
-
-        assertThat(workSpace.getOrderedLines())
-                .extracting(
-                        line -> line.getLineContent().getContent(),
-                        line -> line.getLineContent().getIndent(),
-                        line -> line.getSortKey().getValue()
-                )
-                .containsExactly(
-                        Tuple.tuple("entity A", 0, 0L),
-                        Tuple.tuple("entity B", 1, 1024L),
-                        Tuple.tuple("entity C", 2, 2048L)
-                );
-    }
-
-    @Test
-    @DisplayName("rebalanceLines reassigns sequential sort keys in current order")
-    void rebalanceLines_reassignsSequentialSortKeysInCurrentOrder() {
-        WorkSpace workSpace = emptyWorkspace();
-        WorkSpaceLine first = line(workSpace, "entity A", 0, 500L);
-        WorkSpaceLine second = line(workSpace, "entity B", 1, 900L);
-        WorkSpaceLine third = line(workSpace, "entity C", 2, 3000L);
-
-        workSpace.addLine(third);
-        workSpace.addLine(first);
-        workSpace.addLine(second);
-
-        workSpace.rebalanceLines(sortKeyPolicy);
-
-        assertThat(workSpace.getOrderedLines())
-                .extracting(
-                        line -> line.getLineContent().getContent(),
-                        line -> line.getSortKey().getValue()
-                )
-                .containsExactly(
-                        Tuple.tuple("entity A", 0L),
-                        Tuple.tuple("entity B", 1024L),
-                        Tuple.tuple("entity C", 2048L)
-                );
-    }
-
-    @Test
-    @DisplayName("deleteLine removes only the requested line")
-    void deleteLine_removesOnlyRequestedLine() {
-        WorkSpace workSpace = emptyWorkspace();
-        WorkSpaceLine first = line(workSpace, "entity A", 0, 0L);
-        WorkSpaceLine second = line(workSpace, "entity B", 0, 1024L);
-
-        workSpace.addLine(first);
-        workSpace.addLine(second);
-
-        workSpace.deleteLine(first);
-
-        assertThat(workSpace.getOrderedLines()).containsExactly(second);
-    }
-
-    private WorkSpace emptyWorkspace() {
-        WorkSpace workSpace = WorkSpace.create("Workspace A", sortKeyPolicy);
-        workSpace.deleteLine(workSpace.getOrderedLines().getFirst());
-        return workSpace;
-    }
-
-    private WorkSpaceLine line(WorkSpace workSpace, String content, int indent, long sortKeyValue) {
-        return WorkSpaceLine.create(
-                workSpace,
-                LineContent.of(content, indent),
-                SortKey.of(sortKeyValue)
-        );
+    private WorkSpaceUpsertRequest request(String name, SqlDialectType sqlDialect) {
+        return new WorkSpaceUpsertRequest(name, sqlDialect, List.of());
     }
 }

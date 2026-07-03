@@ -53,4 +53,6 @@ public abstract class SchemaElement {
         this.workspaceId = workspaceId;
     }
 
+    public abstract <R> R accept(SchemaElementVisitor<R> visitor);
+
 }

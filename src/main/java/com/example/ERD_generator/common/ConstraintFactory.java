@@ -12,8 +12,8 @@ import java.util.UUID;
 public class ConstraintFactory {
     public static Constraint createConstraint(ConstraintType type, String param) {
         return switch (type){
-            case ConstraintType.DEFAULT -> new DefaultConstraint(param);
-            case ConstraintType.FOREIGN_KEY -> new ForeignKeyConstraint(Long.parseLong(param));
+            case DEFAULT -> new DefaultConstraint(param);
+            case FOREIGN_KEY -> new ForeignKeyConstraint(Long.parseLong(param));
             default -> new FlagConstraint(type);
         };
     }
@@ -25,8 +25,8 @@ public class ConstraintFactory {
      */
     public static Constraint createCopy(Constraint original) {
         return switch (original.getType()) {
-            case ConstraintType.DEFAULT -> new DefaultConstraint(original.getValue());
-            case ConstraintType.FOREIGN_KEY -> new ForeignKeyConstraint(Long.parseLong(original.getValue()));
+            case DEFAULT -> new DefaultConstraint(original.getValue());
+            case FOREIGN_KEY -> new ForeignKeyConstraint(Long.parseLong(original.getValue()));
             default -> new FlagConstraint(original.getType());
         };
     }

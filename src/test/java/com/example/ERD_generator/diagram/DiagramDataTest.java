@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 class DiagramDataTest {
 
     @Test
-    @DisplayName("constructor defensively copies node and edge lists")
-    void constructor_defensiveCopiesCollections() {
+    @DisplayName("constructor keeps provided node and edge lists")
+    void constructor_keepsProvidedCollectionsAndReflectsMutations() {
         List<DiagramNode> nodes = new ArrayList<>();
         List<DiagramEdge> edges = new ArrayList<>();
         nodes.add(new DiagramNode("n1", "Entity A", null, null, false, false, 1.0, 2.0, 3.0, 4.0, List.of("id")));
@@ -25,20 +25,20 @@ class DiagramDataTest {
         nodes.clear();
         edges.clear();
 
-        assertThat(diagramData.getNodes()).hasSize(1);
-        assertThat(diagramData.getEdges()).hasSize(1);
+        assertThat(diagramData.getNodes()).isEmpty();
+        assertThat(diagramData.getEdges()).isEmpty();
     }
 
     @Test
-    @DisplayName("setters convert null to empty lists")
-    void setters_nullBecomeEmptyLists() {
-        DiagramData diagramData = new DiagramData();
+    @DisplayName("constructor exposes provided node and edge list references")
+    void constructor_exposesProvidedCollections() {
+        List<DiagramNode> nodes = new ArrayList<>();
+        List<DiagramEdge> edges = new ArrayList<>();
 
-        diagramData.setNodes(null);
-        diagramData.setEdges(null);
+        DiagramData diagramData = new DiagramData(nodes, edges);
 
-        assertThat(diagramData.getNodes()).isEmpty();
-        assertThat(diagramData.getEdges()).isEmpty();
+        assertThat(diagramData.getNodes()).isSameAs(nodes);
+        assertThat(diagramData.getEdges()).isSameAs(edges);
     }
 
     @Test

@@ -29,6 +29,11 @@ public class EntityType extends SchemaElement {
         super(name, EntryType.ENTITY, workspaceId);
     }
 
+    @Override
+    public <R> R accept(SchemaElementVisitor<R> visitor) {
+        return visitor.visitEntity(this);
+    }
+
     /**
      * EntityType에 Attribute를 추가한다.
      * Attribute가 이미 다른 EntityType에 속해있었다면 owner_id를 자동으로 새로운 EntityType의 ID로 덮어씌운다.

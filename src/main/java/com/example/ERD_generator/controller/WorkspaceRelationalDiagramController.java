@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 워크스페이스의 ERD 요소를 관계형 모델 다이어그램으로 변환하는 command 컨트롤러이다.
+ */
 @RestController
 @RequestMapping("/api/workspaces/{workspaceId}")
 @RequiredArgsConstructor
@@ -27,6 +30,13 @@ public class WorkspaceRelationalDiagramController {
     private final RelationalModelCommandService relationalModelCommandService;
     private final WorkspaceAccessService workspaceAccessService;
 
+    /**
+     * 현재 워크스페이스의 ERD 모델을 관계형 모델로 변환하고 다이어그램 응답을 반환한다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param workspaceId 변환 대상 워크스페이스 id
+     * @return 관계형 모델 다이어그램 command 응답
+     */
     @PostMapping("/draw-relational")
     @Transactional
     @Operation(summary = "Draw relational model", description = "Transforms current workspace ER elements into relational tables and returns the relational diagram state.")

@@ -18,9 +18,9 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEnti
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedParticipantDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedRelationshipDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
-import com.example.ERD_generator.applicationLayer.WorkSpaceLineQueryService;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
 import jakarta.transaction.Transactional;
 import java.util.HashSet;
@@ -41,17 +41,17 @@ public class ErdEngine {
     private final WorkSpaceLineQueryService workSpaceLineQueryService;
 
     @Transactional
-    public SchemaElement add(Long workspaceId, ParsedDTO dto, WorkSpaceLine line) {
+    public SchemaElement add(ParsedDTO dto, WorkSpaceLine line) {
         return switch (dto.getEntryType()) {
             case ENTITY -> addEntity((ParsedEntityDTO) dto);
             case RELATIONSHIP -> addRelationship((ParsedRelationshipDTO) dto);
-            case ATTRIBUTE -> addAttribute(workspaceId, (ParsedAttributeDTO) dto, line);
+            case ATTRIBUTE -> addAttribute((ParsedAttributeDTO) dto, line);
             default -> throw new IllegalArgumentException("Invalid EntryType: " + dto.getEntryType());
         };
     }
 
     @Transactional
-    public SchemaElement update(Long workspaceId, ParsedDTO dto, WorkSpaceLine line) {
+    public SchemaElement update(ParsedDTO dto, WorkSpaceLine line) {
         Long existingId = resolveElementId(line);
         SchemaElement existing = getEntry(existingId);
 
@@ -86,7 +86,7 @@ public class ErdEngine {
     }
 
     @Transactional
-    public SchemaElement delete(Long workspaceId, WorkSpaceLine line) {
+    public SchemaElement delete(WorkSpaceLine line) {
         Long prevEntryId = resolveElementId(line);
         return deleteByElementId(prevEntryId);
     }
@@ -136,7 +136,7 @@ public class ErdEngine {
     }
 
     @Transactional
-    protected Attribute addAttribute(Long workspaceId, ParsedAttributeDTO dto, WorkSpaceLine line) {
+    protected Attribute addAttribute(ParsedAttributeDTO dto, WorkSpaceLine line) {
         Long parentId = findParentElementId(line);
         SchemaElement parent = getEntry(parentId);
         AttributeKind kind = dto.getAttributeKind();

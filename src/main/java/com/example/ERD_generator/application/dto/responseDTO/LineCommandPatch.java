@@ -55,7 +55,7 @@ public record LineCommandPatch(
         return new LineCommandPatch(
                 "update_mapping",
                 mapping.lineId(),
-                mapping.lineNumber(),
+                null,
                 mapping.sortKey(),
                 null,
                 null,

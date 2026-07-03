@@ -2,6 +2,7 @@ package com.example.ERD_generator.ERDEngine.Domain.Relationship;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
@@ -39,6 +40,11 @@ public class RelationshipType extends SchemaElement {
 
     public RelationshipType(String name, Long workspaceId){
         super(name, EntryType.RELATIONSHIP, workspaceId);
+    }
+
+    @Override
+    public <R> R accept(SchemaElementVisitor<R> visitor) {
+        return visitor.visitRelationship(this);
     }
 
     // update mapping type and verify dominant and subordinate

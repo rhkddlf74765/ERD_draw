@@ -15,7 +15,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -86,15 +85,6 @@ public class ErdDiagramSynchronizer {
                 .sorted(Comparator.comparingLong(SchemaElement::getId))
                 .toList();
 
-        Map<Long, String> nodeIdsByElementId = erdDiagram.getDiagramData().getNodes().stream()
-                .filter(node -> node.getId() != null)
-                .filter(node -> extractElementId(node.getId()) != null)
-                .collect(Collectors.toMap(
-                        node -> Objects.requireNonNull(extractElementId(node.getId())),
-                        DiagramNode::getId,
-                        (left, right) -> left
-                ));
-
         List<DiagramNode> patchNodes = new ArrayList<>();
         List<DiagramEdge> patchEdges = new ArrayList<>();
 
@@ -102,11 +92,10 @@ public class ErdDiagramSynchronizer {
             DiagramNode node = erdDiagramBuilder.createNode(element, nextNodeIndex(erdDiagram, element));
             erdDiagram.updateNode(node);
             patchNodes.add(copyNode(node));
-            nodeIdsByElementId.put(element.getId(), node.getId());
         }
 
         for (SchemaElement element : elements) {
-            patchEdges.addAll(replaceEdgesForElement(erdDiagram, element, nodeIdsByElementId));
+            patchEdges.addAll(replaceEdgesForElement(erdDiagram, element));
         }
 
         return new DiagramData(patchNodes, patchEdges);
@@ -140,28 +129,25 @@ public class ErdDiagramSynchronizer {
         return expanded;
     }
 
-    private List<DiagramEdge> replaceEdgesForElement(ErdDiagram erdDiagram, SchemaElement element, Map<Long, String> nodeIdsByElementId) {
+    private List<DiagramEdge> replaceEdgesForElement(ErdDiagram erdDiagram, SchemaElement element) {
         String nodeId = resolveNodeId(element);
 
         if (element instanceof RelationshipType relationshipType) {
-            List<DiagramEdge> replacementEdges = new ArrayList<>(erdDiagramBuilder.createRelationshipEdges(relationshipType, nodeIdsByElementId));
+            List<DiagramEdge> replacementEdges = new ArrayList<>(erdDiagramBuilder.createEdges(relationshipType));
             for (Attribute attribute : relationshipType.getAttributes()) {
-                DiagramEdge attributeEdge = erdDiagramBuilder.createAttributeEdge(attribute, nodeIdsByElementId);
-                if (attributeEdge != null) {
-                    replacementEdges.add(attributeEdge);
-                }
+                replacementEdges.addAll(erdDiagramBuilder.createEdges(attribute));
             }
             erdDiagram.replaceEdgesConnectedTo(nodeId, replacementEdges);
             return replacementEdges.stream().map(this::copyEdge).toList();
         }
 
         if (element instanceof Attribute attribute) {
-            DiagramEdge edge = erdDiagramBuilder.createAttributeEdge(attribute, nodeIdsByElementId);
+            List<DiagramEdge> replacementEdges = erdDiagramBuilder.createEdges(attribute);
             erdDiagram.deleteIncomingEdgesTo(nodeId);
-            if (edge != null) {
+            for (DiagramEdge edge : replacementEdges) {
                 erdDiagram.createEdge(edge);
-                return List.of(copyEdge(edge));
             }
+            return replacementEdges.stream().map(this::copyEdge).toList();
         }
 
         return List.of();

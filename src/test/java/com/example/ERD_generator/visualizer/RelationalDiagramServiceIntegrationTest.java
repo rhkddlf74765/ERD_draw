@@ -102,10 +102,7 @@ class RelationalDiagramServiceIntegrationTest extends AbstractintegrationTest {
                 .role(Role.USER)
                 .build();
 
-        WorkSpace workspace = WorkSpace.builder()
-                .name("relational-edge-workspace")
-                .selected(true)
-                .build();
+        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("relational-edge-workspace", null, java.util.List.of()));
 
         user.addWorkSpace(workspace);
         user.selectWorkSpace(workspace);

@@ -1,15 +1,21 @@
 package com.example.ERD_generator.diagram.service;
 
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.diagram.DiagramMutationResult;
 import com.example.ERD_generator.diagram.ErdDiagramBuilder;
 import com.example.ERD_generator.diagram.ErdDiagramSynchronizer;
+import com.example.ERD_generator.diagram.domain.DiagramEdge;
 import com.example.ERD_generator.diagram.domain.DiagramData;
 import com.example.ERD_generator.diagram.domain.DiagramNode;
 import com.example.ERD_generator.diagram.domain.ErdDiagram;
 import com.example.ERD_generator.diagram.repository.ErdDiagramRepository;
 import com.example.ERD_generator.log.MeasureExecutionTime;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Collection;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +26,13 @@ public class ErdDiagramService {
 
     private final WorkSpaceRepository workSpaceRepository;
     private final ErdDiagramRepository erdDiagramRepository;
+    private final SchemaElementRepository schemaElementRepository;
     private final ErdDiagramBuilder erdDiagramBuilder;
     private final ErdDiagramSynchronizer erdDiagramSynchronizer;
 
     @Transactional
     public DiagramData buildAndStore(Long workspaceId) {
-        DiagramData diagramData = erdDiagramBuilder.build(workspaceId);
+        DiagramData diagramData = buildDiagramData(workspaceId);
         loadErdDiagram(workspaceId).recalculate(diagramData);
         return diagramData;
     }
@@ -67,5 +74,22 @@ public class ErdDiagramService {
         if (!workSpaceRepository.existsById(workspaceId)) {
             throw new IllegalArgumentException("workspace not found");
         }
+    }
+
+    private DiagramData buildDiagramData(Long workspaceId) {
+        List<SchemaElement> elements = schemaElementRepository.findAllByWorkspaceId(workspaceId).stream()
+                .sorted(Comparator.comparingLong(SchemaElement::getId))
+                .toList();
+
+        List<DiagramNode> nodes = new ArrayList<>();
+        List<DiagramEdge> edges = new ArrayList<>();
+
+        for (int order = 0; order < elements.size(); order++) {
+            DiagramData diagramData = erdDiagramBuilder.build(elements.get(order), order);
+            nodes.addAll(diagramData.getNodes());
+            edges.addAll(diagramData.getEdges());
+        }
+
+        return new DiagramData(nodes, edges);
     }
 }

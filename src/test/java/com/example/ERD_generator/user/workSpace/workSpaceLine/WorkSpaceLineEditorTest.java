@@ -16,6 +16,7 @@ import com.example.ERD_generator.user.workSpace.workSpaceLine.exception.Rebalnci
 import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKey;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKeyPolicy;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,10 +39,6 @@ class WorkSpaceLineEditorTest {
 
     private WorkSpaceLineEditor editor;
 
-    @BeforeEach
-    void setUp() {
-        editor = new WorkSpaceLineEditor(sortKeyPolicy, lineRepository);
-    }
 
     @Test
     @DisplayName("initializeLines creates initial blank line when workspace has no line")
@@ -204,24 +201,24 @@ class WorkSpaceLineEditorTest {
     }
 
     @Test
-    @DisplayName("attachSchemaElement binds schema element when entry type is not empty slot")
+    @DisplayName("attachSchemaElement binds schema element")
     void attachSchemaElement_bindsSchemaElement() {
         WorkSpaceLine line = WorkSpaceLine.blank(WORKSPACE_ID, SortKey.initial());
         EntityType entityType = new EntityType("User", WORKSPACE_ID);
 
-        editor.attachSchemaElement(line, entityType, EntryType.ENTITY);
+        editor.attachSchemaElement(line, entityType);
 
         assertThat(line.getSchemaElement()).isSameAs(entityType);
         assertThat(line.getElementType()).isEqualTo(EntryType.ENTITY);
     }
 
     @Test
-    @DisplayName("attachSchemaElement unbinds line when entry type is empty slot")
-    void attachSchemaElement_unbindsWhenEntryTypeIsEmptySlot() {
+    @DisplayName("detachSchemaElement unbinds line")
+    void detachSchemaElement_unbindsLine() {
         WorkSpaceLine line = WorkSpaceLine.blank(WORKSPACE_ID, SortKey.initial());
         line.bind(new EntityType("User", WORKSPACE_ID));
 
-        editor.attachSchemaElement(line, null, EntryType.EMPTY_SLOT);
+        editor.detachSchemaElement(line);
 
         assertThat(line.isUnbound()).isTrue();
     }
@@ -229,7 +226,14 @@ class WorkSpaceLineEditorTest {
     @Test
     @DisplayName("attachSchemaElement rejects null line")
     void attachSchemaElement_rejectsNullLine() {
-        assertThatThrownBy(() -> editor.attachSchemaElement(null, new EntityType("User", WORKSPACE_ID), EntryType.ENTITY))
+        assertThatThrownBy(() -> editor.attachSchemaElement(null, new EntityType("User", WORKSPACE_ID)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("detachSchemaElement rejects null line")
+    void detachSchemaElement_rejectsNullLine() {
+        assertThatThrownBy(() -> editor.detachSchemaElement(null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -300,7 +304,7 @@ class WorkSpaceLineEditorTest {
         when(lineRepository.countByWorkSpaceIdAndLineIdIn(WORKSPACE_ID, List.of("a", "b"))).thenReturn(2L);
         when(lineRepository.countByWorkSpaceId(WORKSPACE_ID)).thenReturn(3L);
 
-        editor.deleteLines(WORKSPACE_ID, List.of("a", null, "", " ", "a", "b"));
+        editor.deleteLines(WORKSPACE_ID, Arrays.asList("a", null, "", " ", "a", "b"));
 
         verify(lineRepository).deleteByWorkSpaceIdAndLineIdIn(WORKSPACE_ID, List.of("a", "b"));
         verify(lineRepository).flush();

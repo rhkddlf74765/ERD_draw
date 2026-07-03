@@ -1,6 +1,7 @@
 package com.example.ERD_generator.ERDEngine.Domain.attribute;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -53,6 +54,11 @@ public abstract class Attribute extends SchemaElement {
     public Attribute(String name, Long workspaceId, AttributeKind kind) {
         super(name, EntryType.ATTRIBUTE, workspaceId);
         this.kind = kind;
+    }
+
+    @Override
+    public <R> R accept(SchemaElementVisitor<R> visitor) {
+        return visitor.visitAttribute(this);
     }
 
     /**

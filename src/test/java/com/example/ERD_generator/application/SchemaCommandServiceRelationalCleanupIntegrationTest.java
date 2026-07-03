@@ -2,10 +2,11 @@ package com.example.ERD_generator.application;
 
 import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.LineCommandRequest;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
 import com.example.ERD_generator.applicationLayer.RelationalModelCommandService;
 import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.parser.ParserRequest;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
@@ -15,6 +16,7 @@ import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
 import java.text.ParseException;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -50,6 +52,9 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
     @Autowired
     private WorkSpaceRepository workSpaceRepository;
 
+    @Autowired
+    private WorkSpaceLineEditor workSpaceLineEditor;
+
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
 
     @BeforeEach
@@ -63,7 +68,7 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
     }
 
     @Test
-    @DisplayName("draw relational model을 다시 호출해도 기존 FK 구조를 먼저 정리하고 다시 생성한다")
+    @DisplayName("draw relational model???ㅼ떆 ?몄텧?대룄 湲곗〈 FK 援ъ“瑜?癒쇱? ?뺣━?섍퀬 ?ㅼ떆 ?앹꽦?쒕떎")
     void redrawRelationalModelAfterForeignKeyCreation() throws ParseException {
         WorkSpace workspace = createWorkspaceWithInitialLine();
         Long workspaceId = workspace.getId();
@@ -99,8 +104,8 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
     }
 
     private void createLine(Long workspaceId, int lineNumber, String content) throws ParseException {
-        ParsedDTO parsedDTO = singleLineParser.parse(content, lineNumber);
-        schemaCommandService.createLine(workspaceId, new LineCommandRequest(lineNumber, content), parsedDTO);
+        ParsedDTO parsedDTO = singleLineParser.parse(new ParserRequest(content, lineNumber));
+        schemaCommandService.createLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
     }
 
     private WorkSpace createWorkspaceWithInitialLine() {
@@ -111,16 +116,13 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
                 .role(Role.USER)
                 .build();
 
-        WorkSpace workspace = WorkSpace.builder()
-                .name("cleanup-workspace")
-                .selected(true)
-                .build();
+        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("cleanup-workspace", null, java.util.List.of()));
 
         user.addWorkSpace(workspace);
         user.selectWorkSpace(workspace);
-        workspace.addLine(new WorkSpaceLine(0, "", 0));
 
         userRepository.saveAndFlush(user);
+        workSpaceLineEditor.initializeLines(workspace.getId());
         return workSpaceRepository.findById(workspace.getId())
                 .orElseThrow();
     }

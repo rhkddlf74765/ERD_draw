@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "erd_diagrams")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @DiscriminatorValue("ERD")
 public class ErdDiagram extends WorkSpaceDiagram {
