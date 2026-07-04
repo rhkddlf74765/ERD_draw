@@ -24,7 +24,7 @@ public class SchemaCommandService {
 
     @Transactional
     @MeasureExecutionTime
-    public DiagramCommandResponse createLine(Long workspaceId, UpsertLineRequest request) throws ParseException {
+    public DiagramCommandResponse upsertLine(Long workspaceId, UpsertLineRequest request) throws ParseException {
         return toResponse(workspaceId, upsertHandler.upsert(workspaceId, request));
     }
 

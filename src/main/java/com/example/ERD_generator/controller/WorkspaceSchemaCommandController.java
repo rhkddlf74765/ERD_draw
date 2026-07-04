@@ -62,7 +62,7 @@ public class WorkspaceSchemaCommandController {
             @RequestBody UpsertLineRequest request
     ) throws ParseException {
         workspaceAccessService.ensureSelectedWorkspace(userDetails, workspaceId);
-        return ResponseEntity.ok(schemaCommandService.createLine(workspaceId, request));
+        return ResponseEntity.ok(schemaCommandService.upsertLine(workspaceId, request));
     }
 
     /**

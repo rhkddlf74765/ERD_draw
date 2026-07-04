@@ -5,7 +5,6 @@ import com.example.ERD_generator.application.dto.responseDTO.LineCommandSync;
 import com.example.ERD_generator.application.dto.responseDTO.LineMappingSnapshot;
 import com.example.ERD_generator.application.dto.responseDTO.LineStateResponse;
 import com.example.ERD_generator.diagram.DiagramMutationResult;
-import com.example.ERD_generator.diagram.service.ErdDiagramService;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineReadService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

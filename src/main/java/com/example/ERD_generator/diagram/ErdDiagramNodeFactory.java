@@ -1,89 +1,35 @@
 package com.example.ERD_generator.diagram;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
-import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
+import com.example.ERD_generator.diagram.domain.DiagramElementSource;
 import com.example.ERD_generator.diagram.domain.DiagramNode;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+/**
+ * DiagramElementSource와 위치 정보를 이용해 DiagramNode를 생성하는 factory이다.
+ * <p>
+ * node 생성 규칙을 builder에서 분리해 node 필드 구성 책임을 한 곳에 모으기 위해 존재한다.
+ */
 @Component
 public class ErdDiagramNodeFactory {
 
-    public DiagramNode create(SchemaElement element, DiagramPosition position) {
-        return element.accept(new NodeVisitor(position));
-    }
-
-    private record NodeVisitor(DiagramPosition position) implements SchemaElementVisitor<DiagramNode> {
-
-        @Override
-        public DiagramNode visitEntity(EntityType entity) {
-            return new DiagramNode(
-                    "entity-" + entity.getId(),
-                    entity.getName(),
-                    DiagramNodeType.ENTITY,
-                    DiagramShape.ROUNDED_RECTANGLE,
-                    false,
-                    false,
-                    position.x(),
-                    position.y(),
-                    position.w(),
-                    position.h(),
-                    List.of()
-            );
-        }
-
-        @Override
-        public DiagramNode visitRelationship(RelationshipType relationship) {
-            return new DiagramNode(
-                    "relationship-" + relationship.getId(),
-                    relationship.getName(),
-                    DiagramNodeType.RELATIONSHIP,
-                    DiagramShape.DIAMOND,
-                    false,
-                    false,
-                    position.x(),
-                    position.y(),
-                    position.w(),
-                    position.h(),
-                    List.of()
-            );
-        }
-
-        @Override
-        public DiagramNode visitAttribute(Attribute attribute) {
-            return new DiagramNode(
-                    "attribute-" + attribute.getId(),
-                    attribute.getName(),
-                    resolveAttributeNodeType(attribute),
-                    DiagramShape.ELLIPSE,
-                    attribute instanceof MultiAttribute,
-                    attribute instanceof CompositeAttribute,
-                    position.x(),
-                    position.y(),
-                    position.w(),
-                    position.h(),
-                    List.of()
-            );
-        }
-
-        private DiagramNodeType resolveAttributeNodeType(Attribute attribute) {
-            if (attribute instanceof CompositeAttribute) {
-                return DiagramNodeType.COMPOSITE_ATTRIBUTE;
-            }
-            if (attribute instanceof MultiAttribute) {
-                return DiagramNodeType.MULTIVALUED_ATTRIBUTE;
-            }
-            if (attribute instanceof SingleAttribute) {
-                return DiagramNodeType.SINGLE_ATTRIBUTE;
-            }
-            return DiagramNodeType.SINGLE_ATTRIBUTE;
-        }
+    /**
+     * source의 표현 정보와 layout 위치를 합쳐 DiagramNode를 생성한다.
+     */
+    public DiagramNode create(DiagramElementSource source, DiagramPosition position) {
+        return new DiagramNode(
+                source.nodeId(),
+                source.label(),
+                source.nodeType(),
+                source.shape(),
+                source.underlineLabel(),
+                source.canHaveAttributeChildren(),
+                position.x(),
+                position.y(),
+                position.w(),
+                position.h(),
+                List.of()
+        );
     }
 }

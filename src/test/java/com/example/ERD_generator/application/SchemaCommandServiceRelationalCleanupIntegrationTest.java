@@ -76,11 +76,11 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(workspace.getOwner().getId());
         mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
 
-        createLine(workspaceId, 0, "Entity User");
-        createLine(workspaceId, 1, "id INT PK");
-        createLine(workspaceId, 2, "Entity Post");
-        createLine(workspaceId, 3, "post_id INT PK");
-        createLine(workspaceId, 4, "Relation Write [User ONE TOTAL] -- [Post MANY PARTIAL]");
+        upsertLine(workspaceId, 0, "Entity User");
+        upsertLine(workspaceId, 1, "id INT PK");
+        upsertLine(workspaceId, 2, "Entity Post");
+        upsertLine(workspaceId, 3, "post_id INT PK");
+        upsertLine(workspaceId, 4, "Relation Write [User ONE TOTAL] -- [Post MANY PARTIAL]");
 
         DiagramCommandResponse firstDraw = relationalModelCommandService.drawRelationalModel(workspaceId);
         List<String> firstTableNames = schemaTableRepository.findAllByWorkspaceId(workspaceId).stream()
@@ -103,9 +103,9 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
         assertThat(schemaTableRepository.findAllByWorkspaceId(workspaceId)).hasSize(2);
     }
 
-    private void createLine(Long workspaceId, int lineNumber, String content) throws ParseException {
+    private void upsertLine(Long workspaceId, int lineNumber, String content) throws ParseException {
         ParsedDTO parsedDTO = singleLineParser.parse(new ParserRequest(content, lineNumber));
-        schemaCommandService.createLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
+        schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
     }
 
     private WorkSpace createWorkspaceWithInitialLine() {

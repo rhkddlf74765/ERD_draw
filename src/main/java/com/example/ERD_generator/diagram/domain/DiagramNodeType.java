@@ -1,4 +1,4 @@
-package com.example.ERD_generator.diagram;
+package com.example.ERD_generator.diagram.domain;
 
 public enum DiagramNodeType {
     ENTITY,

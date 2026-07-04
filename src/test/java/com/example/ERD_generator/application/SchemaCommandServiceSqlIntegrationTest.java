@@ -74,12 +74,12 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(workspace.getOwner().getId());
         mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
 
-        createLine(workspaceId, 0, "Entity User");
-        createLine(workspaceId, 1, "id INT PK");
-        createLine(workspaceId, 2, "name VARCHAR NOT NULL");
-        createLine(workspaceId, 3, "Entity Post");
-        createLine(workspaceId, 4, "post_id INT PK");
-        createLine(workspaceId, 5, "Relation Write [User ONE TOTAL] -- [Post MANY PARTIAL]");
+        upsertLine(workspaceId, 0, "Entity User");
+        upsertLine(workspaceId, 1, "id INT PK");
+        upsertLine(workspaceId, 2, "name VARCHAR NOT NULL");
+        upsertLine(workspaceId, 3, "Entity Post");
+        upsertLine(workspaceId, 4, "post_id INT PK");
+        upsertLine(workspaceId, 5, "Relation Write [User ONE TOTAL] -- [Post MANY PARTIAL]");
 
         relationalModelCommandService.drawRelationalModel(workspaceId);
         DiagramCommandResponse response = sqlCommandService.getSql(workspaceId);
@@ -101,8 +101,8 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(workspace.getOwner().getId());
         mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
 
-        createLine(workspaceId, 0, "Entity User");
-        createLine(workspaceId, 1, "id INT PK");
+        upsertLine(workspaceId, 0, "Entity User");
+        upsertLine(workspaceId, 1, "id INT PK");
 
         relationalModelCommandService.drawRelationalModel(workspaceId);
         DiagramCommandResponse response = sqlCommandService.getSql(workspaceId);
@@ -111,9 +111,9 @@ class SchemaCommandServiceSqlIntegrationTest extends AbstractintegrationTest {
         assertThat(response.sqlContent()).contains("CONSTRAINT \"PK_User\" PRIMARY KEY (\"id\")");
     }
 
-    private void createLine(Long workspaceId, int lineNumber, String content) throws ParseException {
+    private void upsertLine(Long workspaceId, int lineNumber, String content) throws ParseException {
         ParsedDTO parsedDTO = singleLineParser.parse(new ParserRequest(content, lineNumber));
-        schemaCommandService.createLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
+        schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
     }
 
     private WorkSpace createWorkspaceWithInitialLine() {

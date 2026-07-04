@@ -1,6 +1,5 @@
 package com.example.ERD_generator.diagram.domain;
 
-import com.example.ERD_generator.diagram.DiagramNodeType;
 import com.example.ERD_generator.diagram.DiagramShape;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.CollectionTable;

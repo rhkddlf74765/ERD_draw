@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.example.ERD_generator.diagram.domain.DiagramNode;
+import com.example.ERD_generator.diagram.domain.DiagramNodeType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
