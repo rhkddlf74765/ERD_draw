@@ -6,6 +6,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
+import com.example.ERD_generator.ERDEngine.service.AttributeService;
 import com.example.ERD_generator.diagram.domain.DiagramEdge;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,14 +18,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ErdDiagramEdgeFactory {
 
-    private final AttributeOwnerResolver attributeOwnerResolver;
+    private final AttributeService attributeService;
 
     public List<DiagramEdge> create(SchemaElement element) {
-        return element.accept(new EdgeVisitor(attributeOwnerResolver));
+        return element.accept(new EdgeVisitor(attributeService));
     }
 
     private record EdgeVisitor(
-            AttributeOwnerResolver attributeOwnerResolver
+            AttributeService attributeService
     ) implements SchemaElementVisitor<List<DiagramEdge>> {
 
         @Override
@@ -34,7 +35,7 @@ public class ErdDiagramEdgeFactory {
 
         @Override
         public List<DiagramEdge> visitRelationship(RelationshipType relationship) {
-            if (relationship.getParticipants() == null || relationship.getParticipants().isEmpty()) {
+            if (!relationship.hasParticipants()) {
                 return List.of();
             }
 
@@ -70,10 +71,22 @@ public class ErdDiagramEdgeFactory {
                 ));
             }
 
-            return attributeOwnerResolver.resolveOwnerNodeId(attribute)
-                    .map(ownerNodeId -> new DiagramEdge(ownerNodeId, attributeNodeId, null, "ATTRIBUTE_OWNER"))
-                    .map(List::of)
-                    .orElseGet(List::of);
+            SchemaElement parent = attributeService.getParent(attribute.getId());
+            return List.of(new DiagramEdge(
+                    toNodeId(parent),
+                    attributeNodeId,
+                    null,
+                    "ATTRIBUTE_OWNER"
+            ));
+        }
+
+        private String toNodeId(SchemaElement schemaElement) {
+            return switch (schemaElement.getEntryType()) {
+                case ENTITY -> "entity-" + schemaElement.getId();
+                case RELATIONSHIP -> "relationship-" + schemaElement.getId();
+                case ATTRIBUTE -> "attribute-" + schemaElement.getId();
+                default -> throw new IllegalArgumentException("Unsupported schema element type");
+            };
         }
     }
 }

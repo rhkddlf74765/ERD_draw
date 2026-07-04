@@ -135,15 +135,6 @@ public class RelationshipType extends SchemaElement {
         return attributes.remove(attr);
     }
 
-    private Attribute getAttribute(Long attrId){
-        for (Attribute attr : attributes) {
-            if (attr.getId().equals(attrId)) {
-                return attr;
-            }
-        }
-        return null;
-    }
-
     //
     // 참여자 관련 메서드
     //
@@ -200,4 +191,7 @@ public class RelationshipType extends SchemaElement {
                 '}';
     }
 
+    public boolean hasParticipants() {
+        return participants == null || participants.isEmpty();
+    }
 }
