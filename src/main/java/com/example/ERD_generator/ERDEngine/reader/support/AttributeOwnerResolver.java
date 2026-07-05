@@ -1,8 +1,8 @@
-package com.example.ERD_generator.application.schema.source.mapper;
+package com.example.ERD_generator.ERDEngine.reader.support;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.ERDEngine.service.AttributeService;
+import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
 import com.example.ERD_generator.application.schema.source.SchemaElementSourceType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AttributeOwnerResolver {
 
-    private final AttributeService attributeService;
+    private final SchemaElementReader schemaElementReader;
 
     /**
      * 주어진 Attribute가 연결되어야 할 owner id와 owner type을 반환한다.
@@ -27,7 +27,7 @@ public class AttributeOwnerResolver {
             return new AttributeOwner(attribute.getParentAttribute().getId(), SchemaElementSourceType.ATTRIBUTE);
         }
 
-        SchemaElement owner = attributeService.getParent(attribute.getId());
+        SchemaElement owner = schemaElementReader.getAttributeOwner(attribute.getId());
         return new AttributeOwner(owner.getId(), SchemaElementSourceType.fromEntryType(owner.getEntryType()));
     }
 }

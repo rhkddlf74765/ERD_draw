@@ -327,8 +327,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
         List<SchemaElement> createdElements = new ArrayList<>();
 
         for (int i = 0; i < inputs.length; i++) {
-            ParsedDTO dto = parser.parse(new ParserRequest(inputs[i], i));
-            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i, inputs[i]), dto);
+            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i, inputs[i]));
             SchemaElement element = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElement();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);

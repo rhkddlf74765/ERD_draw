@@ -1,12 +1,9 @@
 package com.example.ERD_generator.application.dto.requestDTO.ParsedDTO;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
-import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.common.type.AttributeType;
-import lombok.Builder;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.util.List;

@@ -7,6 +7,8 @@ import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
+import com.example.ERD_generator.ERDEngine.reader.support.AttributeOwner;
+import com.example.ERD_generator.ERDEngine.reader.support.AttributeOwnerResolver;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.schema.source.AttributeSource;
 import com.example.ERD_generator.application.schema.source.AttributeSourceType;

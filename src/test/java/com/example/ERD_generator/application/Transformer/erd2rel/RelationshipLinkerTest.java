@@ -1,17 +1,10 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
-import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
-import com.example.ERD_generator.application.Transformer.erd2rel.converter.AttributeToRelationalConverter;
-import com.example.ERD_generator.application.Transformer.erd2rel.converter.EntityTypeToRelationalConverter;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationshipLinker;
-import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
-import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
@@ -20,8 +13,6 @@ import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 

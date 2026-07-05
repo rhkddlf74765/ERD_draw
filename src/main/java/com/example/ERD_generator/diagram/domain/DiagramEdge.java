@@ -62,5 +62,4 @@ public class DiagramEdge {
         this.label = label;
         this.type = type;
     }
-
 }

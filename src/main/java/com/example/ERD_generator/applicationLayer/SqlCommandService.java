@@ -10,7 +10,7 @@ import com.example.ERD_generator.diagram.domain.DiagramData;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpaceRepository;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineReadService;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import com.example.ERD_generator.diagram.RelationalDiagramService;
 import java.util.Comparator;
 import java.util.List;
@@ -28,7 +28,7 @@ public class SqlCommandService {
     private final SqlDialectFactory sqlDialectFactory;
     private final WorkSpaceRepository workSpaceRepository;
     private final RelationalDiagramService relationalDiagramService;
-    private final WorkSpaceLineReadService workSpaceLineReadService;
+    private final WorkSpaceLineQueryService workSpaceLineQueryService;
 
     @Transactional(readOnly = true)
     public DiagramCommandResponse getSql(Long workspaceId) {
@@ -52,8 +52,8 @@ public class SqlCommandService {
                 relationalDiagram,
                 sqlContent,
                 LineCommandSync.full(
-                        workSpaceLineReadService.getLineStates(workspaceId),
-                        workSpaceLineReadService.getLineMappings(workspaceId)
+                        workSpaceLineQueryService.getLineStates(workspaceId),
+                        workSpaceLineQueryService.getLineMappings(workspaceId)
                 )
         );
     }

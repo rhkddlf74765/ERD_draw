@@ -5,7 +5,8 @@ import com.example.ERD_generator.application.dto.responseDTO.LineCommandSync;
 import com.example.ERD_generator.application.dto.responseDTO.LineMappingSnapshot;
 import com.example.ERD_generator.application.dto.responseDTO.LineStateResponse;
 import com.example.ERD_generator.diagram.DiagramMutationResult;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineReadService;
+import com.example.ERD_generator.diagram.domain.DiagramData;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,8 +21,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SchemaCommandResponseAssembler {
 
-    private final ErdDiagramService erdDiagramService;
-    private final WorkSpaceLineReadService workSpaceLineReadService;
+    private final WorkSpaceLineQueryService workSpaceLineQueryService;
 
     /**
      * 스키마 command 결과를 응답 DTO로 변환한다.
@@ -61,11 +61,7 @@ public class SchemaCommandResponseAssembler {
             Long workspaceId,
             SchemaCommandResult.LineCreated result
     ) {
-        DiagramMutationResult mutationResult = erdDiagramService.applyMutation(
-                workspaceId,
-                result.elementIdsToUpsert(),
-                List.of()
-        );
+        DiagramMutationResult mutationResult = emptyDiagramMutation();
 
         return DiagramCommandResponse.schemaChanged(
                 result.message(),
@@ -81,11 +77,7 @@ public class SchemaCommandResponseAssembler {
             Long workspaceId,
             SchemaCommandResult.LineUpdated result
     ) {
-        DiagramMutationResult mutationResult = erdDiagramService.applyMutation(
-                workspaceId,
-                result.elementIdsToUpsert(),
-                result.elementIdsToRemove()
-        );
+        DiagramMutationResult mutationResult = emptyDiagramMutation();
 
         return DiagramCommandResponse.schemaChanged(
                 result.message(),
@@ -101,11 +93,7 @@ public class SchemaCommandResponseAssembler {
             Long workspaceId,
             SchemaCommandResult.LineDeleted result
     ) {
-        DiagramMutationResult mutationResult = erdDiagramService.applyMutation(
-                workspaceId,
-                List.of(),
-                result.removedElementIds()
-        );
+        DiagramMutationResult mutationResult = emptyDiagramMutation();
 
         return DiagramCommandResponse.schemaChanged(
                 result.message(),
@@ -122,11 +110,11 @@ public class SchemaCommandResponseAssembler {
             return fullSync(workspaceId);
         }
 
-        List<LineStateResponse> changedLines = workSpaceLineReadService.그러므getLineStatesByLineIds(workspaceId, changedLineIds);
-        List<LineMappingSnapshot> changedMappings = workSpaceLineReadService.getLineMappingsByLineIds(workspaceId, changedLineIds);
+        List<LineStateResponse> changedLines = workSpaceLineQueryService.getLineStatesByLineIds(workspaceId, changedLineIds);
+        List<LineMappingSnapshot> changedMappings = workSpaceLineQueryService.getLineMappingsByLineIds(workspaceId, changedLineIds);
         return LineCommandSync.changed(
-                workSpaceLineReadService.getLineStates(workspaceId),
-                workSpaceLineReadService.getLineMappings(workspaceId),
+                workSpaceLineQueryService.getLineStates(workspaceId),
+                workSpaceLineQueryService.getLineMappings(workspaceId),
                 changedLines,
                 changedMappings
         );
@@ -134,8 +122,12 @@ public class SchemaCommandResponseAssembler {
 
     private LineCommandSync fullSync(Long workspaceId) {
         return LineCommandSync.full(
-                workSpaceLineReadService.getLineStates(workspaceId),
-                workSpaceLineReadService.getLineMappings(workspaceId)
+                workSpaceLineQueryService.getLineStates(workspaceId),
+                workSpaceLineQueryService.getLineMappings(workspaceId)
         );
+    }
+
+    private DiagramMutationResult emptyDiagramMutation() {
+        return new DiagramMutationResult(DiagramData.empty(), List.of());
     }
 }

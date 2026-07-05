@@ -7,8 +7,6 @@ import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpec;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecConstraint;
 import com.example.ERD_generator.common.ConstraintFactory;
 import com.example.ERD_generator.common.type.ConstraintType;
-import com.example.ERD_generator.relationalModel.domain.ConstraintBundle;
-import com.example.ERD_generator.relationalModel.domain.ConstraintColumn;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
@@ -17,7 +15,6 @@ import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * RelationshipType을 relational model로 매핑하기 위해 fk를 생성하고 테이블 간에 연결시켜준다.

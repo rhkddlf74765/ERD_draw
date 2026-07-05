@@ -1,0 +1,66 @@
+package com.example.ERD_generator.ERDEngine.update.support;
+
+import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
+import com.example.ERD_generator.ERDEngine.command.DeleteSchemaCommand;
+import com.example.ERD_generator.ERDEngine.create.SchemaElementCreator;
+import com.example.ERD_generator.ERDEngine.delete.SchemaElementDeleter;
+import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
+import com.example.ERD_generator.ERDEngine.result.SchemaDeleteResult;
+import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
+import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedRelationshipDTO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+/**
+ * SchemaElement를 삭제 후 재생성하는 공통 replace 정책을 수행한다.
+ * 타입별 update handler가 replace를 선택할 때 중복 로직을 갖지 않도록 분리한다.
+ */
+public class SchemaElementReplaceExecutor {
+
+    private final SchemaElementDeleter deleter;
+    private final SchemaElementCreator creator;
+
+    /**
+     * 기존 element를 삭제하고 ParsedDTO 기반으로 새 element를 생성한 뒤 update 결과를 반환한다.
+     */
+    public SchemaUpdateResult replace(
+            SchemaElement existing,
+            ParsedDTO parsedDTO,
+            Long ownerElementId
+    ) {
+        SchemaDeleteResult deleteResult = deleter.delete(new DeleteSchemaCommand(existing.getId()));
+        SchemaCreateResult createResult = creator.create(createCommand(parsedDTO, ownerElementId));
+
+        return new SchemaUpdateResult(
+                existing.getId(),
+                deleteResult.deletedElementIds(),
+                createResult.createdElementId(),
+                createResult.createdElement()
+        );
+    }
+
+    /**
+     * ParsedDTO 타입에 맞는 생성 command를 만든다.
+     */
+    private CreateSchemaCommand createCommand(ParsedDTO parsedDTO, Long ownerElementId) {
+        return switch (parsedDTO.getEntryType()) {
+            case ENTITY -> new CreateSchemaCommand.CreateEntityCommand(
+                    (ParsedEntityDTO) parsedDTO
+            );
+            case RELATIONSHIP -> new CreateSchemaCommand.CreateRelationshipCommand(
+                    (ParsedRelationshipDTO) parsedDTO
+            );
+            case ATTRIBUTE -> new CreateSchemaCommand.CreateAttributeCommand(
+                    (ParsedAttributeDTO) parsedDTO,
+                    ownerElementId
+            );
+            default -> throw new IllegalArgumentException("Invalid EntryType: " + parsedDTO.getEntryType());
+        };
+    }
+}

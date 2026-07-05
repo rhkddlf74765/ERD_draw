@@ -1,6 +1,8 @@
 package com.example.ERD_generator.applicationLayer;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
+import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
@@ -41,7 +43,8 @@ class SchemaLineUpsertHandler {
             WorkSpaceLine line,
             UpsertLineRequest request
     ) throws ParseException {
-        SchemaElement element = erdFacade.add(request, line);
+        SchemaCreateResult result = erdFacade.add(request, line);
+        SchemaElement element = erdFacade.getEntry(result.createdElementId());
 
         lineEditor.saveLineContent(line, request.content(), request.indent());
         lineEditor.attachSchemaElement(line, element);
@@ -50,7 +53,7 @@ class SchemaLineUpsertHandler {
 
         return new SchemaCommandResult.LineCreated(
                 List.of(line.getLineId(), insertedLine.getLineId()),
-                List.of(element.getId())
+                List.of(result.createdElementId())
         );
     }
 
@@ -58,20 +61,16 @@ class SchemaLineUpsertHandler {
             WorkSpaceLine line,
             UpsertLineRequest request
     ) throws ParseException {
-        Long previousElementId = line.getSchemaElement() == null ? null : line.getSchemaElement().getId();
-        SchemaElement element = erdFacade.update(request, line);
+        SchemaUpdateResult result = erdFacade.update(request, line);
+        SchemaElement element = erdFacade.getEntry(result.createdElementId());
 
         lineEditor.saveLineContent(line, request.content(), request.indent());
         lineEditor.attachSchemaElement(line, element);
 
-        List<Long> removedElementIds = previousElementId != null && !previousElementId.equals(element.getId())
-                ? List.of(previousElementId)
-                : List.of();
-
         return new SchemaCommandResult.LineUpdated(
                 List.of(line.getLineId()),
-                List.of(element.getId()),
-                removedElementIds
+                List.of(result.createdElementId()),
+                result.removedElementIds()
         );
     }
 

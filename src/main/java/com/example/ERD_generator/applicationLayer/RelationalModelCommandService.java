@@ -10,7 +10,7 @@ import com.example.ERD_generator.diagram.domain.DiagramData;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.relationalModel.service.RelationalCleanupService;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineReadService;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import com.example.ERD_generator.diagram.RelationalDiagramService;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import java.util.Comparator;
@@ -28,7 +28,7 @@ public class RelationalModelCommandService {
     private final EtoRTransformer etoRTransformer;
     private final RelationalCleanupService relationalCleanupService;
     private final RelationalDiagramService relationalDiagramService;
-    private final WorkSpaceLineReadService workSpaceLineReadService;
+    private final WorkSpaceLineQueryService workSpaceLineQueryService;
 
     @Transactional
     public DiagramCommandResponse drawRelationalModel(Long workspaceId) {
@@ -50,8 +50,8 @@ public class RelationalModelCommandService {
                 "relational model drawn",
                 relationalDiagram,
                 LineCommandSync.full(
-                        workSpaceLineReadService.getLineStates(workspaceId),
-                        workSpaceLineReadService.getLineMappings(workspaceId)
+                        workSpaceLineQueryService.getLineStates(workspaceId),
+                        workSpaceLineQueryService.getLineMappings(workspaceId)
                 )
         );
     }

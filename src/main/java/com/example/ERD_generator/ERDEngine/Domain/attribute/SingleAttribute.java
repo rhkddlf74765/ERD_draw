@@ -2,7 +2,6 @@ package com.example.ERD_generator.ERDEngine.Domain.attribute;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.common.type.ConstraintType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

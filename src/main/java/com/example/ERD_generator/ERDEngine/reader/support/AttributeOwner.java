@@ -1,4 +1,4 @@
-package com.example.ERD_generator.application.schema.source.mapper;
+package com.example.ERD_generator.ERDEngine.reader.support;
 
 import com.example.ERD_generator.application.schema.source.SchemaElementSourceType;
 

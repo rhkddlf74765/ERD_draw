@@ -53,13 +53,13 @@ class SchemaLineDeleteHandler {
                 .map(WorkSpaceLine::getLineId)
                 .toList();
 
+        List<Long> removedElementIds = erdFacade.deleteByElementId(rootElementId).deletedElementIds();
         affectedLines.forEach(lineEditor::deleteLine);
-        erdFacade.deleteByElementId(rootElementId);
 
         return new SchemaCommandResult.LineDeleted(
                 removedLineNumbers,
                 removedLineIds,
-                affectedElementIds.stream().sorted().toList()
+                removedElementIds
         );
     }
 }

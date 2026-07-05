@@ -104,8 +104,7 @@ class SchemaCommandServiceRelationalCleanupIntegrationTest extends Abstractinteg
     }
 
     private void upsertLine(Long workspaceId, int lineNumber, String content) throws ParseException {
-        ParsedDTO parsedDTO = singleLineParser.parse(new ParserRequest(content, lineNumber));
-        schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, content), parsedDTO);
+        schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, content));
     }
 
     private WorkSpace createWorkspaceWithInitialLine() {

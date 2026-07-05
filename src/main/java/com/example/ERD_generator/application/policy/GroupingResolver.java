@@ -1,12 +1,6 @@
 package com.example.ERD_generator.application.policy;
 
-import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
-import com.example.ERD_generator.common.type.ConstraintType;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Component
 public class GroupingResolver {

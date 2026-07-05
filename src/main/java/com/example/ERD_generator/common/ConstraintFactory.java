@@ -6,9 +6,6 @@ import com.example.ERD_generator.ERDEngine.Domain.Constraints.FlagConstraint;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.ForeignKeyConstraint;
 import com.example.ERD_generator.common.type.ConstraintType;
 
-import java.util.List;
-import java.util.UUID;
-
 public class ConstraintFactory {
     public static Constraint createConstraint(ConstraintType type, String param) {
         return switch (type){
