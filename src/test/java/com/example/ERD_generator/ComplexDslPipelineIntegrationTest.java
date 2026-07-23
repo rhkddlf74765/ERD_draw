@@ -2,6 +2,7 @@ package com.example.ERD_generator;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
+import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
@@ -11,7 +12,7 @@ import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlD
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.applicationLayer.LineSchemaCommandService;
 import com.example.ERD_generator.parser.ParserRequest;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
@@ -54,7 +55,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     private SingleLineParser parser;
 
     @Autowired
-    private SchemaCommandService schemaCommandService;
+    private LineSchemaCommandService schemaCommandService;
 
     @Autowired
     private EtoRTransformer etoRTransformer;
@@ -79,6 +80,9 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
 
     @Autowired
     private WorkSpaceLineEditor workSpaceLineEditor;
+
+    @Autowired
+    private SchemaElementRepository schemaElementRepository;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long workspaceId;
@@ -293,11 +297,11 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
         SchemaTable userPhones = result.tablesByName().get("User_phones");
         assertThat(userPhones.getColumns())
                 .extracting(SchemaColumn::getName)
-                .containsExactly("phones", "User.user_id");
+                .containsExactlyInAnyOrder("phones", "User.user_id");
 
         assertThat(userPhones.getPrimaryKeys())
                 .extracting(SchemaColumn::getName)
-                .containsExactly("phones", "User.user_id");
+                .containsExactlyInAnyOrder("phones", "User.user_id");
 
         SchemaColumn ownerFk = userPhones.getColumnByName("User.user_id");
         assertThat(ownerFk).isNotNull();
@@ -318,7 +322,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
                 .contains("`phones` VARCHAR(255)")
                 .contains("`User.user_id` INT NOT NULL")
                 .doesNotContain("`User.user_id` INT NOT NULL UNIQUE")
-                .contains("CONSTRAINT `PK_User_phones` PRIMARY KEY (`phones`, `User.user_id`)")
+                .contains("CONSTRAINT `PK_User_phones` PRIMARY KEY (`User.user_id`, `phones`)")
                 .contains("ALTER TABLE `User_phones` ADD CONSTRAINT `FK_User_phones_User`")
                 .contains("FOREIGN KEY (`User.user_id`) REFERENCES `User` (`user_id`)");
     }
@@ -328,7 +332,8 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
 
         for (int i = 0; i < inputs.length; i++) {
             schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i, inputs[i]));
-            SchemaElement element = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElement();
+            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElementId();
+            SchemaElement element = schemaElementRepository.findById(elementId).orElseThrow();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
             }

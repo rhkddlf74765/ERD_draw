@@ -1,10 +1,10 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine.domain;
 
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,17 +17,22 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LineBinding {
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "schema_element_id")
-    private SchemaElement schemaElement;
+    @Column(name = "schema_element_id")
+    private Long schemaElementId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "schema_element_type")
+    private EntryType elementType;
 
     /**
      * 스키마 요소 연결 상태를 생성한다.
      *
-     * @param schemaElement 연결된 스키마 요소, 연결이 없으면 null
+     * @param schemaElementId 연결된 스키마 요소 id, 연결이 없으면 null
+     * @param elementType 연결된 스키마 요소 타입, 연결이 없으면 EMPTY_SLOT
      */
-    private LineBinding(SchemaElement schemaElement) {
-        this.schemaElement = schemaElement;
+    private LineBinding(Long schemaElementId, EntryType elementType) {
+        this.schemaElementId = schemaElementId;
+        this.elementType = elementType;
     }
 
     /**
@@ -36,22 +41,26 @@ public class LineBinding {
      * @return 비어 있는 라인 바인딩
      */
     public static LineBinding empty() {
-        return new LineBinding(null);
+        return new LineBinding(null, EntryType.EMPTY_SLOT);
     }
 
     /**
      * 스키마 요소와 연결된 상태를 만든다.
      *
-     * @param schemaElement 연결할 스키마 요소
+     * @param schemaElementId 연결할 스키마 요소 id
+     * @param elementType 연결할 스키마 요소 타입
      * @return 스키마 요소가 연결된 라인 바인딩
      */
-    public static LineBinding bind(SchemaElement schemaElement) {
+    public static LineBinding bind(Long schemaElementId, EntryType elementType) {
 
-        if (schemaElement == null) {
-            throw new IllegalArgumentException("schemaElement is null");
+        if (schemaElementId == null) {
+            throw new IllegalArgumentException("schemaElementId is null");
+        }
+        if (elementType == null || elementType == EntryType.EMPTY_SLOT) {
+            throw new IllegalArgumentException("invalid elementType");
         }
 
-        return new LineBinding(schemaElement);
+        return new LineBinding(schemaElementId, elementType);
     }
 
     /**
@@ -60,7 +69,7 @@ public class LineBinding {
      * @return 연결 여부
      */
     public boolean isBound() {
-        return schemaElement != null;
+        return schemaElementId != null;
     }
 
     /**

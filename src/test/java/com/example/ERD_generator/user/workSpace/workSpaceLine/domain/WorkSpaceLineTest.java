@@ -3,7 +3,6 @@ package com.example.ERD_generator.user.workSpace.workSpaceLine.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKey;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class WorkSpaceLineTest {
         assertThat(line.isBlank()).isFalse();
         assertThat(line.getContent()).isEqualTo("entity A");
         assertThat(line.getIndent()).isEqualTo(1);
-        assertThat(line.getSchemaElement()).isNull();
+        assertThat(line.getSchemaElementId()).isNull();
         assertThat(line.getElementType()).isEqualTo(EntryType.EMPTY_SLOT);
     }
 
@@ -100,28 +99,29 @@ class WorkSpaceLineTest {
     @DisplayName("bind and unbind change binding state")
     void bindAndUnbind_changeBindingState() {
         WorkSpaceLine line = WorkSpaceLine.blank(1L, SortKey.initial());
-        EntityType entityType = new EntityType("Order", 1L);
 
-        line.bind(entityType);
+        line.bind(10L, EntryType.ENTITY);
 
         assertThat(line.isBound()).isTrue();
         assertThat(line.isUnbound()).isFalse();
-        assertThat(line.getSchemaElement()).isSameAs(entityType);
+        assertThat(line.getSchemaElementId()).isEqualTo(10L);
         assertThat(line.getElementType()).isEqualTo(EntryType.ENTITY);
 
         line.unbind();
 
         assertThat(line.isUnbound()).isTrue();
-        assertThat(line.getSchemaElement()).isNull();
+        assertThat(line.getSchemaElementId()).isNull();
         assertThat(line.getElementType()).isEqualTo(EntryType.EMPTY_SLOT);
     }
 
     @Test
-    @DisplayName("bind rejects null schema element")
+    @DisplayName("bind rejects invalid schema element binding info")
     void bind_rejectsNull() {
         WorkSpaceLine line = WorkSpaceLine.blank(1L, SortKey.initial());
 
-        assertThatThrownBy(() -> line.bind(null))
+        assertThatThrownBy(() -> line.bind(null, EntryType.ENTITY))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> line.bind(1L, EntryType.EMPTY_SLOT))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

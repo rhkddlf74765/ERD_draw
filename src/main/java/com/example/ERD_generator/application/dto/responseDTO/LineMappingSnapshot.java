@@ -13,7 +13,7 @@ public record LineMappingSnapshot(
         return new LineMappingSnapshot(
                 line.getLineId(),
                 line.getSortKey().getValue(),
-                line.getSchemaElement() == null ? null : line.getSchemaElement().getId(),
+                line.getSchemaElementId(),
                 line.getElementType()
         );
     }

@@ -1,6 +1,5 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine.domain;
 
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKey;
 import jakarta.persistence.Column;
@@ -10,8 +9,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.Comparator;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -41,10 +42,18 @@ import org.springframework.transaction.annotation.Transactional;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkSpaceLine {
 
+    public static final Comparator<WorkSpaceLine> SORT_KEY_ASC =
+            Comparator.comparing(WorkSpaceLine::getSortKey);
+
+    public static final Comparator<WorkSpaceLine> SORT_KEY_DESC =
+            SORT_KEY_ASC.reversed();
+
+    // DB PK (내부 관계 맺기 및 인덱싱용)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // 외부 통신 및 Optimistic UI 매핑 용
     @Column(name = "line_id", nullable = false, length = 64, updatable = false)
     private String lineId;
 
@@ -143,6 +152,13 @@ public class WorkSpaceLine {
         );
     }
 
+    @PostLoad
+    private void restoreEmptyBinding() {
+        if (lineBinding == null) {
+            lineBinding = LineBinding.empty();
+        }
+    }
+
     /**
      * 라인 내용을 새 값 객체로 교체한다.
      *
@@ -171,13 +187,14 @@ public class WorkSpaceLine {
     }
 
     /**
-     * 라인을 스키마 요소에 연결한다.
+     * 라인을 스키마 요소 식별 정보에 연결한다.
      *
-     * @param schemaElement 연결할 스키마 요소
+     * @param schemaElementId 연결할 스키마 요소 id
+     * @param elementType 연결할 스키마 요소 타입
      */
     @Transactional
-    public void bind(SchemaElement schemaElement) {
-        this.lineBinding = LineBinding.bind(schemaElement);
+    public void bind(Long schemaElementId, EntryType elementType) {
+        this.lineBinding = LineBinding.bind(schemaElementId, elementType);
     }
 
     /**
@@ -243,12 +260,12 @@ public class WorkSpaceLine {
     }
 
     /**
-     * 라인에 연결된 스키마 요소를 반환한다.
+     * 라인에 연결된 스키마 요소 id를 반환한다.
      *
-     * @return 연결된 스키마 요소, 없으면 null
+     * @return 연결된 스키마 요소 id, 없으면 null
      */
-    public SchemaElement getSchemaElement() {
-        return lineBinding.getSchemaElement();
+    public Long getSchemaElementId() {
+        return lineBinding.getSchemaElementId();
     }
 
     /**
@@ -257,8 +274,7 @@ public class WorkSpaceLine {
      * @return 연결이 없으면 {@link EntryType#EMPTY_SLOT}, 있으면 해당 스키마 요소 타입
      */
     public EntryType getElementType() {
-        SchemaElement schemaElement = getSchemaElement();
-        return schemaElement == null ? EntryType.EMPTY_SLOT : schemaElement.getEntryType();
+        return lineBinding.getElementType();
     }
 
     public boolean isEmptySlot() {

@@ -1,6 +1,6 @@
 package com.example.ERD_generator.ERDEngine.reader.support;
 
-import com.example.ERD_generator.application.schema.source.SchemaElementSourceType;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 
 /**
  * Attribute source에 포함될 owner 식별 정보를 담는 값 객체이다.
@@ -10,6 +10,6 @@ import com.example.ERD_generator.application.schema.source.SchemaElementSourceTy
  */
 public record AttributeOwner(
         Long id,
-        SchemaElementSourceType type
+        EntryType type
 ) {
 }

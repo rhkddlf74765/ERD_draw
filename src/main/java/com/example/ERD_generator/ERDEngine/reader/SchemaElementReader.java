@@ -30,8 +30,15 @@ public class SchemaElementReader {
      */
     public SchemaElement getSchemaElement(Long id) {
         Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
-        return schemaElementRepository.findByIdAndWorkspaceId(id, workspaceId)
+        SchemaElement schemaElement = schemaElementRepository.findByIdAndWorkspaceId(id, workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid schemaElementId: " + id));
+
+        return switch (schemaElement.getEntryType()) {
+            case ENTITY -> getEntity(id);
+            case RELATIONSHIP -> getRelationship(id);
+            case ATTRIBUTE -> getAttribute(id);
+            default -> schemaElement;
+        };
     }
 
     /**

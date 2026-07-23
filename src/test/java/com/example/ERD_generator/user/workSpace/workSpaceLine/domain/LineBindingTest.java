@@ -3,7 +3,7 @@ package com.example.ERD_generator.user.workSpace.workSpaceLine.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +14,8 @@ class LineBindingTest {
     void empty_createsUnboundBinding() {
         LineBinding binding = LineBinding.empty();
 
-        assertThat(binding.getSchemaElement()).isNull();
+        assertThat(binding.getSchemaElementId()).isNull();
+        assertThat(binding.getElementType()).isEqualTo(EntryType.EMPTY_SLOT);
         assertThat(binding.isBound()).isFalse();
         assertThat(binding.isUnbound()).isTrue();
     }
@@ -22,19 +23,22 @@ class LineBindingTest {
     @Test
     @DisplayName("bind creates bound binding")
     void bind_createsBoundBinding() {
-        EntityType entityType = new EntityType("User", 1L);
+        LineBinding binding = LineBinding.bind(1L, EntryType.ENTITY);
 
-        LineBinding binding = LineBinding.bind(entityType);
-
-        assertThat(binding.getSchemaElement()).isSameAs(entityType);
+        assertThat(binding.getSchemaElementId()).isEqualTo(1L);
+        assertThat(binding.getElementType()).isEqualTo(EntryType.ENTITY);
         assertThat(binding.isBound()).isTrue();
         assertThat(binding.isUnbound()).isFalse();
     }
 
     @Test
-    @DisplayName("bind rejects null schema element")
-    void bind_rejectsNullSchemaElement() {
-        assertThatThrownBy(() -> LineBinding.bind(null))
+    @DisplayName("bind rejects invalid schema element id or type")
+    void bind_rejectsInvalidBindingInfo() {
+        assertThatThrownBy(() -> LineBinding.bind(null, EntryType.ENTITY))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> LineBinding.bind(1L, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> LineBinding.bind(1L, EntryType.EMPTY_SLOT))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

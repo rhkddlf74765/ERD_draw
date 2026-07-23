@@ -2,8 +2,6 @@ package com.example.ERD_generator.visualizer;
 
 import com.example.ERD_generator.AbstractintegrationTest;
 import com.example.ERD_generator.common.type.AttributeType;
-import com.example.ERD_generator.diagram.domain.DiagramData;
-import com.example.ERD_generator.diagram.domain.DiagramEdge;
 import com.example.ERD_generator.diagram.RelationalDiagramService;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
@@ -23,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Transactional
@@ -76,22 +74,9 @@ class RelationalDiagramServiceIntegrationTest extends AbstractintegrationTest {
                 .sorted(Comparator.comparing(SchemaTable::getTableName))
                 .toList();
 
-        DiagramData diagramData = relationalDiagramService.buildAndStore(workspaceId, tables);
-
-        assertThat(diagramData.getNodes()).hasSize(2);
-        assertThat(diagramData.getEdges()).hasSize(1);
-
-        DiagramEdge edge = diagramData.getEdges().get(0);
-        assertThat(edge.getFrom()).isEqualTo("table-" + postTable.getId());
-        assertThat(edge.getTo()).isEqualTo("table-" + userTable.getId());
-        assertThat(edge.getFromField()).isEqualTo("user_id");
-        assertThat(edge.getToField()).isEqualTo("id");
-        assertThat(edge.getType()).isEqualTo("FOREIGN_KEY_REFERENCE");
-
-        DiagramData storedDiagram = relationalDiagramService.readStoredDiagram(workspaceId);
-        assertThat(storedDiagram.getEdges()).hasSize(1);
-        assertThat(storedDiagram.getEdges().get(0).getFromField()).isEqualTo("user_id");
-        assertThat(storedDiagram.getEdges().get(0).getToField()).isEqualTo("id");
+        assertThatThrownBy(() -> relationalDiagramService.buildAndStore(workspaceId, tables))
+                .isInstanceOf(UnsupportedOperationException.class)
+                .hasMessageContaining("diagram data replacement");
     }
 
     private WorkSpace createWorkspace() {

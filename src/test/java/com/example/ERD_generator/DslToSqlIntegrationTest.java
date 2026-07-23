@@ -2,13 +2,14 @@ package com.example.ERD_generator;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
+import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
 import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.*;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.applicationLayer.LineSchemaCommandService;
 import com.example.ERD_generator.parser.ParserRequest;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
@@ -46,7 +47,7 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
     private SingleLineParser parser;
 
     @Autowired
-    private SchemaCommandService schemaCommandService;
+    private LineSchemaCommandService schemaCommandService;
 
     @Autowired
     private EtoRTransformer etoRTransformer;
@@ -71,6 +72,9 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
 
     @Autowired
     private WorkSpaceLineEditor workSpaceLineEditor;
+
+    @Autowired
+    private SchemaElementRepository schemaElementRepository;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long mockedUserId;
@@ -108,7 +112,8 @@ class DslToSqlIntegrationTest extends AbstractintegrationTest {
         List<SchemaElement> createdElements = new ArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i, inputs[i]));
-            SchemaElement element = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElement();
+            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElementId();
+            SchemaElement element = schemaElementRepository.findById(elementId).orElseThrow();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
             }

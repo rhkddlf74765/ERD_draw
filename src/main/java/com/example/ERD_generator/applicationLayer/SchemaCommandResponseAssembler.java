@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * 스키마 command 결과를 클라이언트 응답 DTO로 변환한다.
  * <p>
- * {@link SchemaCommandService}가 응답 DTO 조립 책임을 갖지 않도록 라인 동기화 조회와
+ * {@link LineSchemaCommandService}가 응답 DTO 조립 책임을 갖지 않도록 라인 동기화 조회와
  * 다이어그램 mutation 적용 후 {@link DiagramCommandResponse} 정적 팩토리를 호출한다.
  */
 @Component
@@ -30,17 +30,17 @@ public class SchemaCommandResponseAssembler {
      * @param result 스키마 command 결과
      * @return 클라이언트 동기화 응답
      */
-    public DiagramCommandResponse toResponse(Long workspaceId, SchemaCommandResult result) {
-        if (result instanceof SchemaCommandResult.BlankLineInserted blankLineInserted) {
+    public DiagramCommandResponse toResponse(Long workspaceId, LineCommandResult result) {
+        if (result instanceof LineCommandResult.BlankLineInserted blankLineInserted) {
             return blankLineInserted(workspaceId, blankLineInserted);
         }
-        if (result instanceof SchemaCommandResult.LineCreated lineCreated) {
+        if (result instanceof LineCommandResult.LineCreated lineCreated) {
             return lineCreated(workspaceId, lineCreated);
         }
-        if (result instanceof SchemaCommandResult.LineUpdated lineUpdated) {
+        if (result instanceof LineCommandResult.LineUpdated lineUpdated) {
             return lineUpdated(workspaceId, lineUpdated);
         }
-        if (result instanceof SchemaCommandResult.LineDeleted lineDeleted) {
+        if (result instanceof LineCommandResult.LineDeleted lineDeleted) {
             return lineDeleted(workspaceId, lineDeleted);
         }
         throw new IllegalArgumentException("Unsupported schema command result: " + result);
@@ -48,61 +48,82 @@ public class SchemaCommandResponseAssembler {
 
     private DiagramCommandResponse blankLineInserted(
             Long workspaceId,
-            SchemaCommandResult.BlankLineInserted result
+            LineCommandResult.BlankLineInserted result
     ) {
         return DiagramCommandResponse.lineOnly(
-                result.message(),
-                syncByLineIds(workspaceId, result.changedLineIds()),
-                result.rebaseRequired()
+                "Blank line inserted",
+                syncByBlankLineInserted(workspaceId, result),
+                false
         );
     }
 
     private DiagramCommandResponse lineCreated(
             Long workspaceId,
-            SchemaCommandResult.LineCreated result
+            LineCommandResult.LineCreated result
     ) {
         DiagramMutationResult mutationResult = emptyDiagramMutation();
 
         return DiagramCommandResponse.schemaChanged(
-                result.message(),
+                "line created",
                 mutationResult.patch(),
                 mutationResult.removedNodeIds(),
-                syncByLineIds(workspaceId, result.lineIdsToSync()),
+                syncByBlankLineInserted(workspaceId, result.nextBlankLine()),
                 List.of(),
-                result.rebaseRequired()
+                false
         );
     }
 
     private DiagramCommandResponse lineUpdated(
             Long workspaceId,
-            SchemaCommandResult.LineUpdated result
+            LineCommandResult.LineUpdated result
     ) {
         DiagramMutationResult mutationResult = emptyDiagramMutation();
 
         return DiagramCommandResponse.schemaChanged(
-                result.message(),
+                "line updated",
                 mutationResult.patch(),
                 mutationResult.removedNodeIds(),
-                syncByLineIds(workspaceId, result.lineIdsToSync()),
+                lineUpdateSync(workspaceId, result),
                 List.of(),
-                result.rebaseRequired()
+                false
         );
     }
 
     private DiagramCommandResponse lineDeleted(
             Long workspaceId,
-            SchemaCommandResult.LineDeleted result
+            LineCommandResult.LineDeleted result
     ) {
         DiagramMutationResult mutationResult = emptyDiagramMutation();
 
         return DiagramCommandResponse.schemaChanged(
-                result.message(),
+                "line deleted",
                 mutationResult.patch(),
                 mutationResult.removedNodeIds(),
-                fullSync(workspaceId).withRemovedLineIds(result.removedLineIds()),
-                result.removedLineNumbers(),
-                result.rebaseRequired()
+                fullSync(workspaceId).withRemovedLineIds(result.deletedLineIds()),
+                List.of(),
+                false
         );
+    }
+
+    private LineCommandSync lineUpdateSync(Long workspaceId, LineCommandResult.LineUpdated result) {
+        if (result.nextBlankLine() != null) {
+            return syncByBlankLineInserted(workspaceId, result.nextBlankLine());
+        }
+
+        if (!result.deletedLineIds().isEmpty()) {
+            return fullSync(workspaceId).withRemovedLineIds(result.deletedLineIds());
+        }
+
+        return LineCommandSync.empty();
+    }
+
+    private LineCommandSync syncByBlankLineInserted(
+            Long workspaceId,
+            LineCommandResult.BlankLineInserted blankLine
+    ) {
+        return blankLine == null
+                ? LineCommandSync.empty()
+                : syncByLineIds(workspaceId, List.of(blankLine.lineId()));
     }
 
     private LineCommandSync syncByLineIds(Long workspaceId, List<String> changedLineIds) {

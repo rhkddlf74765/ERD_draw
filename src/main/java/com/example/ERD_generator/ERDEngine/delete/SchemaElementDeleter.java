@@ -1,11 +1,10 @@
 package com.example.ERD_generator.ERDEngine.delete;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
-import com.example.ERD_generator.ERDEngine.cascade.CascadeTargetResolver;
-import com.example.ERD_generator.ERDEngine.command.DeleteSchemaCommand;
-import com.example.ERD_generator.ERDEngine.delete.visitor.DeleteSchemaElementVisitor;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
+import com.example.ERD_generator.ERDEngine.delete.handler.AttributeDeleteHandler;
 import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
-import com.example.ERD_generator.ERDEngine.result.SchemaDeleteResult;
+import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,19 +17,24 @@ import org.springframework.stereotype.Component;
  */
 public class SchemaElementDeleter {
 
+    private final SchemaElementRepository repo;
     private final SchemaElementReader schemaElementReader;
-    private final CascadeTargetResolver cascadeTargetResolver;
-    private final DeleteSchemaElementVisitor deleteVisitor;
+    private final AttributeDeleteHandler attributeDeleteHandler;
 
     /**
      * root element를 조회하고 타입별 삭제 visitor를 실행한다.
      */
-    public SchemaDeleteResult delete(DeleteSchemaCommand command) {
-        SchemaElement root = schemaElementReader.getSchemaElement(command.rootElementId());
+    public void delete(Long elementId) {
+        SchemaElement element = schemaElementReader.getSchemaElement(elementId);
+        if (element instanceof Attribute attribute) {
+            attributeDeleteHandler.delete(attribute);
+            return;
+        }
 
-        List<Long> deletedElementIds = cascadeTargetResolver.resolve(root.getId());
-        root.accept(deleteVisitor);
+        repo.delete(element);
+    }
 
-        return new SchemaDeleteResult(root.getId(), deletedElementIds);
+    public void deleteAllInOrder(List<Long> elementIds) {
+        elementIds.forEach(this::delete);
     }
 }

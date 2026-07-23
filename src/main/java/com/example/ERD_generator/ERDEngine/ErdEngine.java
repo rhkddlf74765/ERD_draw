@@ -13,8 +13,7 @@ import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
 import com.example.ERD_generator.ERDEngine.result.SchemaDeleteResult;
 import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import jakarta.transaction.Transactional;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -39,15 +38,20 @@ public class ErdEngine {
     }
 
     @Transactional
-    public SchemaDeleteResult delete(DeleteSchemaCommand command) {
-        return deleter.delete(command);
+    public void delete(Long elementId) {
+        deleter.delete(elementId);
+    }
+
+    @Transactional
+    public void deleteAllInOrder(List<Long> elementIds) {
+        deleter.deleteAllInOrder(elementIds);
     }
 
     public SchemaElement getEntry(Long entryId) {
         return schemaElementReader.getSchemaElement(entryId);
     }
 
-    public Set<Long> collectAffectedElementIds(Long rootElementId) {
-        return new HashSet<>(cascadeTargetResolver.resolve(rootElementId));
+    public List<Long> resolveCascadeTargetElementIds(Long rootElementId) {
+        return cascadeTargetResolver.resolve(rootElementId);
     }
 }

@@ -8,11 +8,9 @@ import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
-import com.example.ERD_generator.ERDEngine.command.DeleteSchemaCommand;
 import com.example.ERD_generator.ERDEngine.repository.AttributeRepository;
 import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
-import com.example.ERD_generator.ERDEngine.result.SchemaDeleteResult;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
@@ -57,8 +55,8 @@ class SchemaElementDeleterIntegrationTest extends AbstractintegrationTest {
     }
 
     @Test
-    @DisplayName("Entity 삭제 시 속성과 참여 관계를 함께 삭제한다")
-    void deleteEntityWithCascadeTargets() {
+    @DisplayName("정렬된 삭제 대상 id 목록을 전달하면 해당 SchemaElement들을 순서대로 삭제한다")
+    void deleteAllInOrder() {
         EntityType user = new EntityType("User", WORKSPACE_ID);
         user.addAttribute(new SingleAttribute("email", WORKSPACE_ID, AttributeType.VARCHAR));
         EntityType product = new EntityType("Product", WORKSPACE_ID);
@@ -76,12 +74,12 @@ class SchemaElementDeleterIntegrationTest extends AbstractintegrationTest {
         Long relationshipId = relationship.getId();
         Long attrId = user.getAttributes().get(0).getId();
 
-        SchemaDeleteResult result = deleter.delete(new DeleteSchemaCommand(userId));
+        deleter.deleteAllInOrder(List.of(relationshipId, attrId, userId));
 
-        assertThat(result.deletedElementIds()).contains(userId, relationshipId, attrId);
         assertThat(entityTypeRepository.findById(userId)).isEmpty();
         assertThat(relationshipRepository.findById(relationshipId)).isEmpty();
         assertThat(attributeRepository.findById(attrId)).isEmpty();
+        assertThat(entityTypeRepository.findById(product.getId())).isPresent();
     }
 
     @Test
@@ -94,11 +92,10 @@ class SchemaElementDeleterIntegrationTest extends AbstractintegrationTest {
 
         Long attrId = email.getId();
 
-        SchemaDeleteResult result = deleter.delete(new DeleteSchemaCommand(attrId));
+        deleter.delete(attrId);
 
         EntityType reloaded = entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(user.getId(), WORKSPACE_ID)
                 .orElseThrow();
-        assertThat(result.deletedElementIds()).contains(attrId);
         assertThat(attributeRepository.findById(attrId)).isEmpty();
         assertThat(reloaded.getAttributes()).isEmpty();
     }

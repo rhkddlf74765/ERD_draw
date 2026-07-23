@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.LineContent;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
@@ -19,6 +18,7 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +39,10 @@ class WorkSpaceLineEditorTest {
 
     private WorkSpaceLineEditor editor;
 
+    @BeforeEach
+    void setUp() {
+        editor = new WorkSpaceLineEditor(sortKeyPolicy, lineRepository);
+    }
 
     @Test
     @DisplayName("initializeLines creates initial blank line when workspace has no line")
@@ -77,7 +81,7 @@ class WorkSpaceLineEditorTest {
         when(sortKeyPolicy.generateBetween(targetLine.getSortKey(), null)).thenReturn(generatedSortKey);
         when(lineRepository.save(any(WorkSpaceLine.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        WorkSpaceLine insertedLine = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine.getLineId());
+        WorkSpaceLine insertedLine = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine.getLineId()).createdBlankLine();
 
         assertThat(insertedLine.getWorkSpaceId()).isEqualTo(WORKSPACE_ID);
         assertThat(insertedLine.getSortKey()).isEqualTo(generatedSortKey);
@@ -97,7 +101,7 @@ class WorkSpaceLineEditorTest {
                 .thenReturn(generatedSortKey);
         when(lineRepository.save(any(WorkSpaceLine.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        WorkSpaceLine insertedLine = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine.getLineId());
+        WorkSpaceLine insertedLine = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine.getLineId()).createdBlankLine();
 
         assertThat(insertedLine.getSortKey()).isEqualTo(generatedSortKey);
     }
@@ -118,10 +122,17 @@ class WorkSpaceLineEditorTest {
                 .thenReturn(SortKey.of(512L));
         when(lineRepository.save(any(WorkSpaceLine.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        WorkSpaceLine insertedLine = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine.getLineId());
+        var result = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine.getLineId());
+        WorkSpaceLine insertedLine = result.createdBlankLine();
 
         assertThat(nextLine.getSortKey().getValue()).isEqualTo(1024L);
         assertThat(insertedLine.getSortKey().getValue()).isEqualTo(512L);
+        assertThat(result.rebalancedLines())
+                .extracting("lineId", "newSortKey")
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(targetLine.getLineId(), 0L),
+                        org.assertj.core.groups.Tuple.tuple(nextLine.getLineId(), 1024L)
+                );
     }
 
     @Test
@@ -131,28 +142,6 @@ class WorkSpaceLineEditorTest {
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> editor.insertEmptySlotAfter(WORKSPACE_ID, "missing"))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    @DisplayName("insertEmptySlotAfter accepts target line entity overload")
-    void insertEmptySlotAfter_acceptsTargetLineEntityOverload() {
-        WorkSpaceLine targetLine = WorkSpaceLine.blank(WORKSPACE_ID, SortKey.of(1024L));
-        when(lineRepository.findByWorkSpaceIdAndLineId(WORKSPACE_ID, targetLine.getLineId()))
-                .thenReturn(Optional.of(targetLine));
-        when(lineRepository.findNextLine(WORKSPACE_ID, 1024L)).thenReturn(Optional.empty());
-        when(sortKeyPolicy.generateBetween(targetLine.getSortKey(), null)).thenReturn(SortKey.of(2048L));
-        when(lineRepository.save(any(WorkSpaceLine.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        WorkSpaceLine insertedLine = editor.insertEmptySlotAfter(WORKSPACE_ID, targetLine);
-
-        assertThat(insertedLine.getSortKey().getValue()).isEqualTo(2048L);
-    }
-
-    @Test
-    @DisplayName("insertEmptySlotAfter entity overload rejects null")
-    void insertEmptySlotAfter_entityOverloadRejectsNull() {
-        assertThatThrownBy(() -> editor.insertEmptySlotAfter(WORKSPACE_ID, (WorkSpaceLine) null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -204,11 +193,10 @@ class WorkSpaceLineEditorTest {
     @DisplayName("attachSchemaElement binds schema element")
     void attachSchemaElement_bindsSchemaElement() {
         WorkSpaceLine line = WorkSpaceLine.blank(WORKSPACE_ID, SortKey.initial());
-        EntityType entityType = new EntityType("User", WORKSPACE_ID);
 
-        editor.attachSchemaElement(line, entityType);
+        editor.attachSchemaElement(line, 10L, EntryType.ENTITY);
 
-        assertThat(line.getSchemaElement()).isSameAs(entityType);
+        assertThat(line.getSchemaElementId()).isEqualTo(10L);
         assertThat(line.getElementType()).isEqualTo(EntryType.ENTITY);
     }
 
@@ -216,7 +204,7 @@ class WorkSpaceLineEditorTest {
     @DisplayName("detachSchemaElement unbinds line")
     void detachSchemaElement_unbindsLine() {
         WorkSpaceLine line = WorkSpaceLine.blank(WORKSPACE_ID, SortKey.initial());
-        line.bind(new EntityType("User", WORKSPACE_ID));
+        line.bind(10L, EntryType.ENTITY);
 
         editor.detachSchemaElement(line);
 
@@ -226,7 +214,7 @@ class WorkSpaceLineEditorTest {
     @Test
     @DisplayName("attachSchemaElement rejects null line")
     void attachSchemaElement_rejectsNullLine() {
-        assertThatThrownBy(() -> editor.attachSchemaElement(null, new EntityType("User", WORKSPACE_ID)))
+        assertThatThrownBy(() -> editor.attachSchemaElement(null, 10L, EntryType.ENTITY))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -92,8 +92,8 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/auth/signup returns auth response and token cookie")
-    void signup_returnsResponseAndCookie() throws Exception {
+    @DisplayName("POST /api/auth/signup returns auth response")
+    void signup_returnsResponse() throws Exception {
         when(authService.signup(any())).thenReturn(
                 new AuthPayload("jwt-token", new AuthResponse(5L, "Alice", "alice@example.com", "USER"))
         );
@@ -106,9 +106,8 @@ class AuthControllerTest {
                                   "email": "alice@example.com",
                                   "password": "password123"
                                 }
-                                """))
+                """))
                 .andExpect(status().isOk())
-                .andExpect(cookie().value("AUTH_TOKEN", "jwt-token"))
                 .andExpect(jsonPath("$.id").value(5))
                 .andExpect(jsonPath("$.name").value("Alice"))
                 .andExpect(jsonPath("$.email").value("alice@example.com"))

@@ -138,6 +138,9 @@ public class SortKey implements Comparable<SortKey> {
      */
     @Override
     public int compareTo(SortKey other) {
+        if (other == null) {
+            return 1;
+        }
         return Long.compare(this.value, other.value);
     }
 }

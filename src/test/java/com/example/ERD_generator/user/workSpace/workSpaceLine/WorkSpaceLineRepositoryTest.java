@@ -188,13 +188,12 @@ class WorkSpaceLineRepositoryTest {
     }
 
     private WorkSpaceLine saveBoundLine(Long workspaceId, String content, long sortKey, EntityType entityType) {
-        EntityType managedEntity = entityManager.getReference(EntityType.class, entityType.getId());
         WorkSpaceLine line = WorkSpaceLine.create(
                 workspaceId,
                 LineContent.of(content, 0),
                 SortKey.of(sortKey)
         );
-        line.bind(managedEntity);
+        line.bind(entityType.getId(), entityType.getEntryType());
         WorkSpaceLine saved = repository.saveAndFlush(line);
         entityManager.clear();
         return repository.findByWorkSpaceIdAndLineId(workspaceId, saved.getLineId()).orElseThrow();

@@ -1,15 +1,19 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
-import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.LineContent;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.BlankLineCreateResult;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.exception.RebalncingRequiredException;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKey;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKeyPolicy;
+
+import java.util.ArrayList;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,29 +56,16 @@ public class WorkSpaceLineEditor {
      * @return 새로 삽입된 빈 라인
      */
     @Transactional
-    public WorkSpaceLine insertEmptySlotAfter(Long workSpaceId, String targetLineId) {
+    public BlankLineCreateResult insertEmptySlotAfter(Long workSpaceId, String targetLineId) {
         try {
-            return insertWithoutRebalancing(workSpaceId, targetLineId);
+            WorkSpaceLine blankLine = insertWithoutRebalancing(workSpaceId, targetLineId);
+            return BlankLineCreateResult.withoutRebalance(blankLine);
         } catch (RebalncingRequiredException e) {
-            rebalanceLines(workSpaceId);
-            return insertWithoutRebalancing(workSpaceId, targetLineId);
-        }
-    }
+            List<BlankLineCreateResult.RebalancedLineInfo> rebalancedLines = rebalanceLines(workSpaceId);
+            WorkSpaceLine blankLine = insertWithoutRebalancing(workSpaceId, targetLineId);
 
-    /**
-     * 대상 라인 바로 뒤에 빈 슬롯 라인을 삽입한다.
-     *
-     * @param workSpaceId 워크스페이스 id
-     * @param targetLine 기준 라인 엔티티
-     * @return 새로 삽입된 빈 라인
-     */
-    @Transactional
-    public WorkSpaceLine insertEmptySlotAfter(Long workSpaceId, WorkSpaceLine targetLine) {
-        if (targetLine == null) {
-            throw new IllegalArgumentException("Line does not exist");
+            return new BlankLineCreateResult(blankLine, rebalancedLines);
         }
-
-        return insertEmptySlotAfter(workSpaceId, targetLine.getLineId());
     }
 
     /**
@@ -124,18 +115,22 @@ public class WorkSpaceLineEditor {
     }
 
     /**
-     * 라인에 스키마 요소를 연결하거나 빈 슬롯으로 전환한다.
+     * 라인에 스키마 요소 식별 정보를 연결한다.
      *
      * @param line 연결 상태를 변경할 라인
-     * @param schemaElement 연결할 스키마 요소
+     * @param schemaElementId 연결할 스키마 요소 id
+     * @param elementType 연결할 스키마 요소 타입
      */
     @Transactional
-    public void attachSchemaElement(WorkSpaceLine line, SchemaElement schemaElement) {
+    public void attachSchemaElement(
+            WorkSpaceLine line,
+            Long schemaElementId,
+            EntryType elementType
+    ) {
         if (line == null) {
             throw new IllegalArgumentException("Line does not exist");
         }
-
-        line.bind(schemaElement);
+        line.bind(schemaElementId, elementType);
     }
 
     @Transactional
@@ -227,15 +222,30 @@ public class WorkSpaceLineEditor {
      * @param workSpaceId 워크스페이스 id
      */
     @Transactional
-    public void rebalanceLines(Long workSpaceId) {
+    public List<BlankLineCreateResult.RebalancedLineInfo> rebalanceLines(Long workSpaceId) {
 
         List<WorkSpaceLine> orderedLines = lineRepository.findAllByWorkSpaceIdOrderBySortKeyAsc(workSpaceId);
-
         List<SortKey> sortKeys = sortKeyPolicy.generateRebalancedKeys(orderedLines.size());
 
+        List<BlankLineCreateResult.RebalancedLineInfo> rebalancedInfos = new ArrayList<>();
+        List<WorkSpaceLine> changedLines = new ArrayList<>();
+
         for (int i = 0; i < orderedLines.size(); i++) {
-            orderedLines.get(i).changeSortKey(sortKeys.get(i));
+            WorkSpaceLine line = orderedLines.get(i);
+            SortKey newKey = sortKeys.get(i);
+
+            if (!line.getSortKey().equals(newKey)) {
+                line.changeSortKey(newKey);
+
+                changedLines.add(line);
+                rebalancedInfos.add(new BlankLineCreateResult.RebalancedLineInfo(line.getLineId(), newKey.getValue()));
+            }
         }
+
+        // Batch Update 전용 쿼리 실행
+        lineRepository.batchUpdateSortKeys(changedLines);
+
+        return rebalancedInfos;
     }
 
     /**
@@ -279,6 +289,7 @@ public class WorkSpaceLineEditor {
 
     /**
      * 워크스페이스에 라인이 하나도 남지 않으면 새 빈 라인을 자동 생성한다.
+     * - 사용자가 특정 라인을 삭제했을 때, 연쇄적으로 다른 라인들도 삭제될 경우에도 빈 라인은 반드시 한 개 이상 존재하도록 한다.
      *
      * @param workSpaceId 워크스페이스 id
      */

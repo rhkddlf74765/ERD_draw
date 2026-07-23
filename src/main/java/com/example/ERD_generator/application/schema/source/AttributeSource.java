@@ -1,5 +1,7 @@
 package com.example.ERD_generator.application.schema.source;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+
 /**
  * Attribute의 공용 source projection이다.
  * <p>
@@ -11,11 +13,11 @@ public record AttributeSource(
         String name,
         AttributeSourceType attributeType,
         Long ownerId,
-        SchemaElementSourceType ownerType
+        EntryType ownerType
 ) implements SchemaElementSource {
 
     @Override
-    public SchemaElementSourceType type() {
-        return SchemaElementSourceType.ATTRIBUTE;
+    public EntryType type() {
+        return EntryType.ATTRIBUTE;
     }
 }

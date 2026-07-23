@@ -1,5 +1,7 @@
 package com.example.ERD_generator.application.schema.source;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+
 /**
  * EntityType의 공용 source projection이다.
  * <p>
@@ -11,7 +13,7 @@ public record EntityTypeSource(
 ) implements SchemaElementSource {
 
     @Override
-    public SchemaElementSourceType type() {
-        return SchemaElementSourceType.ENTITY;
+    public EntryType type() {
+        return EntryType.ENTITY;
     }
 }

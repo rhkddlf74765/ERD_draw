@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.schema.source;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import java.util.List;
 
 /**
@@ -15,7 +16,7 @@ public record RelationshipSource(
 ) implements SchemaElementSource {
 
     @Override
-    public SchemaElementSourceType type() {
-        return SchemaElementSourceType.RELATIONSHIP;
+    public EntryType type() {
+        return EntryType.RELATIONSHIP;
     }
 }

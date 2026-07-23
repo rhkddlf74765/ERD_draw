@@ -3,6 +3,7 @@ package com.example.ERD_generator.user.workSpace.workSpaceLine;
 import com.example.ERD_generator.application.dto.responseDTO.LineMappingSnapshot;
 import com.example.ERD_generator.application.dto.responseDTO.LineStateResponse;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import java.util.Collection;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * command 처리 중 필요한 워크스페이스 라인 엔티티를 조회하는 서비스이다.
+ * 워크스페이스 라인 자체를 조회하는 query service이다.
  */
 @Service
 @RequiredArgsConstructor
@@ -43,15 +44,23 @@ public class WorkSpaceLineQueryService {
     }
 
     /**
-     * 스키마 요소 id 목록과 연결된 라인들을 조회한다.
+     * Upsert 요청의 line id 또는 화면 표시 라인 번호로 대상 라인을 조회한다.
      *
      * @param workspaceId 워크스페이스 id
-     * @param elementIds 스키마 요소 id 목록
-     * @return 대상 요소에 연결된 라인 목록
+     * @param request 라인 생성/수정 요청
+     * @return 생성/수정 대상 라인
      */
     @Transactional(readOnly = true)
-    public List<WorkSpaceLine> findLinesByElementIds(Long workspaceId, Collection<Long> elementIds) {
-        return lineFinder.findByElementIds(workspaceId, elementIds);
+    public WorkSpaceLine findLineByUpsertRequest(Long workspaceId, UpsertLineRequest request) {
+        if (request.lineNumber() == null || request.lineNumber() < 0) {
+            throw new IllegalArgumentException("line number is invalid");
+        }
+
+        if (request.lineId() != null && !request.lineId().isBlank()) {
+            return findLineById(workspaceId, request.lineId());
+        }
+
+        return findLineByDisplayNumber(workspaceId, request.lineNumber());
     }
 
     /**
@@ -125,17 +134,6 @@ public class WorkSpaceLineQueryService {
     @Transactional(readOnly = true)
     public int resolveDisplayLineNumber(Long workspaceId, String lineId) {
         return lineFinder.resolveDisplayLineNumber(workspaceId, lineId);
-    }
-
-    /**
-     * 현재 라인 앞에서 부모 후보가 될 수 있는 가장 가까운 스키마 라인을 조회한다.
-     *
-     * @param line 기준 라인
-     * @return 부모 후보 라인
-     */
-    @Transactional(readOnly = true)
-    public WorkSpaceLine findParentCandidateBefore(WorkSpaceLine line) {
-        return lineFinder.findParentCandidateBefore(line);
     }
 
     private List<LineStateResponse> toLineStates(List<WorkSpaceLine> lines) {

@@ -3,7 +3,7 @@ package com.example.ERD_generator.ERDEngine.reader.support;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
-import com.example.ERD_generator.application.schema.source.SchemaElementSourceType;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,10 +24,10 @@ public class AttributeOwnerResolver {
      */
     public AttributeOwner resolve(Attribute attribute) {
         if (attribute.getParentAttribute() != null) {
-            return new AttributeOwner(attribute.getParentAttribute().getId(), SchemaElementSourceType.ATTRIBUTE);
+            return new AttributeOwner(attribute.getParentAttribute().getId(), EntryType.ATTRIBUTE);
         }
 
         SchemaElement owner = schemaElementReader.getAttributeOwner(attribute.getId());
-        return new AttributeOwner(owner.getId(), SchemaElementSourceType.fromEntryType(owner.getEntryType()));
+        return new AttributeOwner(owner.getId(), owner.getEntryType());
     }
 }

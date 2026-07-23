@@ -1,5 +1,7 @@
 package com.example.ERD_generator.application.schema.source;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+
 /**
  * ERD 도메인 객체를 외부 기능이 재사용할 수 있도록 축약한 공용 source projection이다.
  * <p>
@@ -13,5 +15,5 @@ public sealed interface SchemaElementSource
 
     String name();
 
-    SchemaElementSourceType type();
+    EntryType type();
 }

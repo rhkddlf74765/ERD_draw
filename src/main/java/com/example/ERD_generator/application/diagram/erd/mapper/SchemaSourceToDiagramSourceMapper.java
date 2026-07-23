@@ -1,12 +1,12 @@
 package com.example.ERD_generator.application.diagram.erd.mapper;
 
 import com.example.ERD_generator.application.converter.BaseConverter;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.application.schema.source.AttributeSource;
 import com.example.ERD_generator.application.schema.source.AttributeSourceType;
 import com.example.ERD_generator.application.schema.source.EntityTypeSource;
 import com.example.ERD_generator.application.schema.source.RelationshipSource;
 import com.example.ERD_generator.application.schema.source.SchemaElementSource;
-import com.example.ERD_generator.application.schema.source.SchemaElementSourceType;
 import com.example.ERD_generator.diagram.DiagramShape;
 import com.example.ERD_generator.diagram.domain.DiagramEdgeSource;
 import com.example.ERD_generator.diagram.domain.DiagramElementSource;
@@ -85,7 +85,7 @@ public class SchemaSourceToDiagramSourceMapper implements BaseConverter<SchemaEl
                         null,
                         null,
                         null,
-                        source.ownerType() == SchemaElementSourceType.ATTRIBUTE ? "ATTRIBUTE_CHILD" : "ATTRIBUTE_OWNER"
+                        source.ownerType() == EntryType.ATTRIBUTE ? "ATTRIBUTE_CHILD" : "ATTRIBUTE_OWNER"
                 ))
         );
     }

@@ -2,16 +2,15 @@ package com.example.ERD_generator.ERDEngine.update.support;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
-import com.example.ERD_generator.ERDEngine.command.DeleteSchemaCommand;
 import com.example.ERD_generator.ERDEngine.create.SchemaElementCreator;
 import com.example.ERD_generator.ERDEngine.delete.SchemaElementDeleter;
 import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
-import com.example.ERD_generator.ERDEngine.result.SchemaDeleteResult;
 import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedRelationshipDTO;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -34,12 +33,11 @@ public class SchemaElementReplaceExecutor {
             ParsedDTO parsedDTO,
             Long ownerElementId
     ) {
-        SchemaDeleteResult deleteResult = deleter.delete(new DeleteSchemaCommand(existing.getId()));
+        deleter.delete(existing.getId());
         SchemaCreateResult createResult = creator.create(createCommand(parsedDTO, ownerElementId));
 
         return new SchemaUpdateResult(
-                existing.getId(),
-                deleteResult.deletedElementIds(),
+                List.of(existing.getId()),
                 createResult.createdElementId(),
                 createResult.createdElement()
         );

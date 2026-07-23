@@ -32,7 +32,6 @@ public class EntityUpdateHandler implements SchemaElementUpdateHandler<EntityTyp
         existing.setName(entityCommand.parsedDTO().getName());
 
         return new SchemaUpdateResult(
-                existing.getId(),
                 List.of(),
                 existing.getId(),
                 sourceMapper.convert(existing)

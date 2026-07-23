@@ -1,6 +1,6 @@
 package com.example.ERD_generator.application.diagram.erd.mapper;
 
-import com.example.ERD_generator.application.schema.source.SchemaElementSourceType;
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 
 /**
  * ERD 기반 다이어그램 노드 id 생성 규칙을 모아둔 유틸리티이다.
@@ -36,11 +36,12 @@ public final class DiagramNodeIds {
     /**
      * source 타입과 id를 기준으로 owner node id를 만든다.
      */
-    public static String from(SchemaElementSourceType type, Long id) {
+    public static String from(EntryType type, Long id) {
         return switch (type) {
             case ENTITY -> entity(id);
             case RELATIONSHIP -> relationship(id);
             case ATTRIBUTE -> attribute(id);
+            default -> throw new IllegalArgumentException("Unsupported diagram node type: " + type);
         };
     }
 }

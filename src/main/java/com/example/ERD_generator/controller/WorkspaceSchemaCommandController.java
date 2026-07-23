@@ -1,7 +1,7 @@
 package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
-import com.example.ERD_generator.applicationLayer.SchemaCommandService;
+import com.example.ERD_generator.applicationLayer.LineSchemaCommandService;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.DeleteLineRequest;
@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "auth-token-cookie")
 public class WorkspaceSchemaCommandController {
 
-    private final SchemaCommandService schemaCommandService;
+    private final LineSchemaCommandService schemaCommandService;
     private final WorkspaceAccessService workspaceAccessService;
 
     /**

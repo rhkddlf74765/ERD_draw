@@ -38,7 +38,6 @@ public class AttributeUpdateHandler implements SchemaElementUpdateHandler<Attrib
         updateAttribute(existing, attributeCommand.parsedDTO());
 
         return new SchemaUpdateResult(
-                existing.getId(),
                 List.of(),
                 existing.getId(),
                 sourceMapper.convert(existing)

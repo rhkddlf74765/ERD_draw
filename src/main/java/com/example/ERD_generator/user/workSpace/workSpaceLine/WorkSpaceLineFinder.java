@@ -1,5 +1,6 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
+import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
 import java.util.ArrayList;
 import java.util.Collection;
