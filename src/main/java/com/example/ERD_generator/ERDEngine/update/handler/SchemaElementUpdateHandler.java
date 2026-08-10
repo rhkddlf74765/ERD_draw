@@ -2,7 +2,6 @@ package com.example.ERD_generator.ERDEngine.update.handler;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 
 /**
  * 타입별 SchemaElement 수정 정책을 분리하기 위한 전략 인터페이스다.

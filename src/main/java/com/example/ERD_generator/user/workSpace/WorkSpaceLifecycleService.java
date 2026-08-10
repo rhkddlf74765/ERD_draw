@@ -1,8 +1,6 @@
 package com.example.ERD_generator.user.workSpace;
 
 import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
-import com.example.ERD_generator.controller.workspace.dto.DiagramResponse;
-import com.example.ERD_generator.controller.workspace.dto.DiagramSaveRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceSummaryResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;

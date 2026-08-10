@@ -6,7 +6,6 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
 import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;

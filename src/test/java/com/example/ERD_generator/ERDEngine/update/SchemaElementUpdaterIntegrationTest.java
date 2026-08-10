@@ -14,7 +14,6 @@ import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.repository.AttributeRepository;
 import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedParticipantDTO;

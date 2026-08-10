@@ -2,9 +2,7 @@ package com.example.ERD_generator.applicationLayer;
 
 import com.example.ERD_generator.ERDEngine.ErdEngine;
 import com.example.ERD_generator.ERDEngine.command.SchemaCommandFactory;
-import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
-import com.example.ERD_generator.ERDEngine.result.SchemaDeleteResult;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
+import static com.example.ERD_generator.ERDEngine.result.SchemaMutationResult.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.parser.ParserRequest;
@@ -27,7 +25,7 @@ class LineSchemaCommandFacade {
 
     SchemaCreateResult add(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {
         ParsedDTO parsedDTO = parse(request);
-        return erdEngine.create(SchemaCommandFactory.create(parsedDTO, resolveOwnerElementId(parsedDTO, line)));
+        return (SchemaCreateResult) erdEngine.create(SchemaCommandFactory.create(parsedDTO, resolveOwnerElementId(parsedDTO, line)));
     }
 
     SchemaUpdateResult update(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {
@@ -36,7 +34,7 @@ class LineSchemaCommandFacade {
         }
 
         ParsedDTO parsedDTO = parse(request);
-        return erdEngine.update(SchemaCommandFactory.update(
+        return (SchemaUpdateResult) erdEngine.update(SchemaCommandFactory.update(
                 line.getSchemaElementId(),
                 parsedDTO,
                 resolveOwnerElementId(parsedDTO, line)

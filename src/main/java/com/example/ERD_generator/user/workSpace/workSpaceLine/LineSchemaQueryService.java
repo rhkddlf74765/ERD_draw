@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 라인과 SchemaElement의 연결 상태를 기준으로 조회하는 query service이다.
+ * 라인과 SchemaElement의 연결 상태를 기준으로 라인을 조회하는 query service이다.
  */
 @Service
 @RequiredArgsConstructor

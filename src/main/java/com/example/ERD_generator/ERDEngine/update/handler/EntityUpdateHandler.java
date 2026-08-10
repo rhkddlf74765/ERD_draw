@@ -3,7 +3,6 @@ package com.example.ERD_generator.ERDEngine.update.handler;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.schema.source.SchemaElementSource;
 import java.util.List;

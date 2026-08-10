@@ -3,7 +3,7 @@ package com.example.ERD_generator.ERDEngine.update;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
+import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult.SchemaUpdateResult;
 import com.example.ERD_generator.ERDEngine.update.support.SchemaElementReplaceExecutor;
 import com.example.ERD_generator.ERDEngine.update.visitor.UpdateSchemaElementVisitorFactory;
 import lombok.RequiredArgsConstructor;

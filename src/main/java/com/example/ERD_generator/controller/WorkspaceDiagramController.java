@@ -1,7 +1,5 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.controller.workspace.dto.DiagramResponse;
-import com.example.ERD_generator.controller.workspace.dto.DiagramSaveRequest;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.WorkSpaceLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;

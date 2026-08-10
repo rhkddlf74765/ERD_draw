@@ -4,8 +4,6 @@ import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.create.SchemaElementCreator;
 import com.example.ERD_generator.ERDEngine.delete.SchemaElementDeleter;
-import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
-import com.example.ERD_generator.ERDEngine.result.SchemaUpdateResult;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;

@@ -3,7 +3,7 @@ package com.example.ERD_generator.ERDEngine.create;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.create.handler.SchemaElementCreateHandler;
-import com.example.ERD_generator.ERDEngine.result.SchemaCreateResult;
+import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult.SchemaCreateResult;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.schema.source.SchemaElementSource;
 import java.util.List;
