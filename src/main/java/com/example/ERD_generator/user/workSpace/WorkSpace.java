@@ -1,7 +1,7 @@
 package com.example.ERD_generator.user.workSpace;
 
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.user.User;
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
@@ -52,7 +52,7 @@ public class WorkSpace {
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "sql_dialect", nullable = false, length = 20)
-    private SqlDialectType sqlDialect = SqlDialectType.MYSQL;
+    private SqlDialect sqlDialect = SqlDialect.MYSQL;
 
     /**
      * 워크스페이스가 처음 저장된 시각이다.
@@ -87,7 +87,7 @@ public class WorkSpace {
         }
 
         String name = requireName(request.name());
-        SqlDialectType sqlDialect = request.sqlDialect() == null ? SqlDialectType.MYSQL : request.sqlDialect();
+        SqlDialect sqlDialect = request.sqlDialect() == null ? SqlDialect.MYSQL : request.sqlDialect();
         return new WorkSpace(name, sqlDialect);
     }
 
@@ -98,7 +98,7 @@ public class WorkSpace {
      * @param name 워크스페이스 이름
      * @param sqlDialect SQL 방언
      */
-    private WorkSpace(String name, SqlDialectType sqlDialect) {
+    private WorkSpace(String name, SqlDialect sqlDialect) {
         this.name = name;
         this.sqlDialect = sqlDialect;
     }
@@ -145,7 +145,7 @@ public class WorkSpace {
      *
      * @param sqlDialect SQL 방언
      */
-    public void setSqlDialect(SqlDialectType sqlDialect) {
+    public void setSqlDialect(SqlDialect sqlDialect) {
         this.sqlDialect = sqlDialect;
     }
 

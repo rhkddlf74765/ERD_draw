@@ -44,4 +44,14 @@ public record RelationalTableStyle(
                 32
         );
     }
+
+    @Override
+    public String fillColor() {
+        return "";
+    }
+
+    @Override
+    public double height() {
+        return 0;
+    }
 }

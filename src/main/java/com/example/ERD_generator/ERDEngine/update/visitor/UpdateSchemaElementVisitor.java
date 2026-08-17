@@ -5,6 +5,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
+import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult.SchemaUpdateResult;
 import com.example.ERD_generator.ERDEngine.update.handler.AttributeUpdateHandler;
 import com.example.ERD_generator.ERDEngine.update.handler.EntityUpdateHandler;
 import com.example.ERD_generator.ERDEngine.update.handler.RelationshipUpdateHandler;

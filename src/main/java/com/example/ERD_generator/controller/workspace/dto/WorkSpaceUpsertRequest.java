@@ -1,6 +1,7 @@
 package com.example.ERD_generator.controller.workspace.dto;
 
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
+
 import java.util.List;
 
 /**
@@ -12,7 +13,7 @@ import java.util.List;
  */
 public record WorkSpaceUpsertRequest(
         String name,
-        SqlDialectType sqlDialect,
+        SqlDialect sqlDialect,
         List<WorkSpaceLinePayload> lines
 ) {
     public boolean isNameBlank() {

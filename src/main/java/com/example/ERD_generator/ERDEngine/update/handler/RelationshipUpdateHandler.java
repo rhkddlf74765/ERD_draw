@@ -6,6 +6,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.UpdateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
+import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult.SchemaUpdateResult;
 import com.example.ERD_generator.application.converter.SchemaElementConverter;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedParticipantDTO;
 import com.example.ERD_generator.application.schema.source.SchemaElementSource;

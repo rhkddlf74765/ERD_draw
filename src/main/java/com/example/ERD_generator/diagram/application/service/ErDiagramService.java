@@ -7,11 +7,17 @@ import com.example.ERD_generator.diagram.application.port.in.result.DiagramStruc
 import com.example.ERD_generator.diagram.application.port.in.result.NodeMoved;
 import com.example.ERD_generator.diagram.application.port.in.result.NodeStyleChanged;
 import com.example.ERD_generator.diagram.application.port.out.ErDiagramRepository;
+import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
 import com.example.ERD_generator.diagram.domain.common.layout.DiagramLayoutStrategy;
+import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
+import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
+import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagram;
 import com.example.ERD_generator.diagram.domain.erd.change.ErdNodeStyleChange;
+import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
+import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -143,6 +149,63 @@ public class ErDiagramService
         );
 
         return rearranged;
+    }
+
+    @Override
+    @Transactional
+    public DiagramView saveDiagram(
+            Long workspaceId,
+            DiagramView view
+    ) {
+        Objects.requireNonNull(workspaceId);
+        Objects.requireNonNull(view);
+
+        ErDiagram diagram =
+                getDiagramByWorkspaceId(
+                        workspaceId
+                );
+
+        for (DiagramNodeView node : view.nodes()) {
+
+            DiagramNodeId nodeId =
+                    DiagramNodeId.of(
+                            node.id()
+                    );
+
+            diagram.moveNode(
+                    new NodePositionChange(
+                            nodeId,
+                            new DiagramPosition(
+                                    node.x(),
+                                    node.y()
+                            )
+                    )
+            );
+
+            DiagramNodeStyleView style =
+                    node.style();
+
+            diagram.changeNodeStyle(
+                    new ErdNodeStyleChange(
+                            nodeId,
+                            new ErdNodeStyle(
+                                    ErdNodeShape.valueOf(
+                                            style.shape()
+                                    ),
+                                    style.fillColor(),
+                                    style.borderColor(),
+                                    style.width(),
+                                    style.height()
+                            )
+                    )
+            );
+        }
+
+        repository.save(
+                diagram
+        );
+
+        return diagram.snapshot();
     }
 
     private ErDiagram getDiagramByWorkspaceId(

@@ -1,6 +1,7 @@
 package com.example.ERD_generator.controller.workspace.dto;
 
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
+
 import java.time.LocalDateTime;
 
 /**
@@ -17,7 +18,7 @@ public record WorkSpaceSummaryResponse(
         Long id,
         String name,
         boolean selected,
-        SqlDialectType sqlDialect,
+        SqlDialect sqlDialect,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -26,7 +27,7 @@ public record WorkSpaceSummaryResponse(
      */
     public WorkSpaceSummaryResponse {
         if (sqlDialect == null) {
-            sqlDialect = SqlDialectType.MYSQL;
+            sqlDialect = null;
         }
     }
 }

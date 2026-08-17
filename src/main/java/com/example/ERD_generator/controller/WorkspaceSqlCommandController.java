@@ -1,7 +1,7 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.application.dto.responseDTO.SqlResponse;
 import com.example.ERD_generator.applicationLayer.SqlCommandService;
-import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.user.UserDetails;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +40,7 @@ public class WorkspaceSqlCommandController {
     @PostMapping("/sql")
     @Transactional
     @Operation(summary = "Generate SQL", description = "Generates SQL from the current relational model tables in the workspace.")
-    public ResponseEntity<DiagramCommandResponse> getSql(
+    public ResponseEntity<SqlResponse> getSql(
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {

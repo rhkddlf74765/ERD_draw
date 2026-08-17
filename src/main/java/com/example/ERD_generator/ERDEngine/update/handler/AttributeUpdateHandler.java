@@ -2,6 +2,7 @@ package com.example.ERD_generator.ERDEngine.update.handler;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult.SchemaUpdateResult;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.MultiAttribute;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;

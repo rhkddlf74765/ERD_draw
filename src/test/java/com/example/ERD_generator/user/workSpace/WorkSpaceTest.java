@@ -3,9 +3,10 @@ package com.example.ERD_generator.user.workSpace;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import java.util.List;
+
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,15 +18,15 @@ class WorkSpaceTest {
         WorkSpace workSpace = WorkSpace.create(request(" Workspace A ", null));
 
         assertThat(workSpace.getName()).isEqualTo("Workspace A");
-        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.MYSQL);
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.MYSQL);
     }
 
     @Test
     @DisplayName("create uses requested SQL dialect")
     void create_usesRequestedSqlDialect() {
-        WorkSpace workSpace = WorkSpace.create(request("Workspace A", SqlDialectType.POSTGRESQL));
+        WorkSpace workSpace = WorkSpace.create(request("Workspace A", SqlDialect.POSTGRESQL));
 
-        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.POSTGRESQL);
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.POSTGRESQL);
     }
 
     @Test
@@ -40,24 +41,24 @@ class WorkSpaceTest {
     void update_changesProvidedFields() {
         WorkSpace workSpace = WorkSpace.create(request("Workspace A", null));
 
-        workSpace.update(request(" Workspace B ", SqlDialectType.POSTGRESQL));
+        workSpace.update(request(" Workspace B ", SqlDialect.POSTGRESQL));
 
         assertThat(workSpace.getName()).isEqualTo("Workspace B");
-        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.POSTGRESQL);
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.POSTGRESQL);
     }
 
     @Test
     @DisplayName("update ignores blank name and null SQL dialect")
     void update_ignoresBlankNameAndNullDialect() {
-        WorkSpace workSpace = WorkSpace.create(request("Workspace A", SqlDialectType.POSTGRESQL));
+        WorkSpace workSpace = WorkSpace.create(request("Workspace A", SqlDialect.POSTGRESQL));
 
         workSpace.update(request(" ", null));
 
         assertThat(workSpace.getName()).isEqualTo("Workspace A");
-        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialectType.POSTGRESQL);
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.POSTGRESQL);
     }
 
-    private WorkSpaceUpsertRequest request(String name, SqlDialectType sqlDialect) {
+    private WorkSpaceUpsertRequest request(String name, SqlDialect sqlDialect) {
         return new WorkSpaceUpsertRequest(name, sqlDialect, List.of());
     }
 }

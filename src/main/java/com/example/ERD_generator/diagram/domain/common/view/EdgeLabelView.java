@@ -4,7 +4,7 @@ import com.example.ERD_generator.diagram.domain.common.edge.EdgeLabels;
 
 public record EdgeLabelView(
         String from,
-        String center,
+        String middle,
         String to
 ) {
 
@@ -13,7 +13,7 @@ public record EdgeLabelView(
     ) {
         return new EdgeLabelView(
                 labels.source(),
-                labels.center(),
+                labels.middle(),
                 labels.target()
         );
     }

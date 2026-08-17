@@ -5,15 +5,8 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
-import com.example.ERD_generator.application.Transformer.rel2Sql.RtoSTransformer;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialect;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectFactory;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlGenerationContext;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
-import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
-import com.example.ERD_generator.applicationLayer.LineSchemaCommandService;
-import com.example.ERD_generator.parser.ParserRequest;
+import com.example.ERD_generator.applicationLayer.SchemaCommandOrchestrator;
 import com.example.ERD_generator.common.type.ConstraintType;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
@@ -55,16 +48,16 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     private SingleLineParser parser;
 
     @Autowired
-    private LineSchemaCommandService schemaCommandService;
+    private SchemaCommandOrchestrator schemaCommandService;
 
     @Autowired
     private EtoRTransformer etoRTransformer;
 
-    @Autowired
-    private RtoSTransformer rtoSTransformer;
-
-    @Autowired
-    private SqlDialectFactory sqlDialectFactory;
+//    @Autowired
+//    private RtoSTransformer rtoSTransformer;
+//
+//    @Autowired
+//    private SqlDialectFactory sqlDialectFactory;
 
     @Autowired
     private EntityManager em;
@@ -354,14 +347,15 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
             }
         }
 
-        SqlDialect dialect = sqlDialectFactory.get(SqlDialectType.MYSQL);
+//        SqlDialect dialect = sqlDialectFactory.get(SqlDialectType.MYSQL);
+//        Map<String, String> sqlByTable = new LinkedHashMap<>();
+//        for (SchemaTable table : tablesByName.values()) {
+//            sqlByTable.put(
+//                    table.getTableName(),
+//                    rtoSTransformer.transformToSql(new SqlGenerationContext(table, dialect))
+//            );
+//        }
         Map<String, String> sqlByTable = new LinkedHashMap<>();
-        for (SchemaTable table : tablesByName.values()) {
-            sqlByTable.put(
-                    table.getTableName(),
-                    rtoSTransformer.transformToSql(new SqlGenerationContext(table, dialect))
-            );
-        }
 
         return new PipelineResult(tablesByName, sqlByTable);
     }

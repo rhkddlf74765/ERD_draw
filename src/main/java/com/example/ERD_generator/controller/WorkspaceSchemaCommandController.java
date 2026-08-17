@@ -1,7 +1,7 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.application.dto.responseDTO.DiagramCommandResponse;
-import com.example.ERD_generator.applicationLayer.LineSchemaCommandService;
+import com.example.ERD_generator.application.dto.responseDTO.LineAndDiagramCommandResponse;
+import com.example.ERD_generator.applicationLayer.SchemaCommandOrchestrator;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.DeleteLineRequest;
@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "auth-token-cookie")
 public class WorkspaceSchemaCommandController {
 
-    private final LineSchemaCommandService schemaCommandService;
+    private final SchemaCommandOrchestrator schemaCommandOrchestrator;
     private final WorkspaceAccessService workspaceAccessService;
 
     /**
@@ -56,13 +56,13 @@ public class WorkspaceSchemaCommandController {
             @ApiResponse(responseCode = "400", description = "Invalid DSL input", content = @Content(schema = @Schema(implementation = com.example.ERD_generator.exception.GlobalExceptionHandler.SimpleMessageResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required")
     })
-    public ResponseEntity<DiagramCommandResponse> upsertLine(
+    public ResponseEntity<LineAndDiagramCommandResponse> upsertLine(
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
             @RequestBody UpsertLineRequest request
     ) throws ParseException {
         workspaceAccessService.ensureSelectedWorkspace(userDetails, workspaceId);
-        return ResponseEntity.ok(schemaCommandService.upsertLine(workspaceId, request));
+        return ResponseEntity.ok(schemaCommandOrchestrator.upsertLine(workspaceId, request));
     }
 
     /**
@@ -76,12 +76,12 @@ public class WorkspaceSchemaCommandController {
     @DeleteMapping("/lines")
     @Transactional
     @Operation(summary = "Delete DSL line", description = "Deletes a DSL line and returns the updated diagram state.")
-    public ResponseEntity<DiagramCommandResponse> deleteLine(
+    public ResponseEntity<LineAndDiagramCommandResponse> deleteLine(
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
             @RequestBody DeleteLineRequest request
     ) {
         workspaceAccessService.ensureSelectedWorkspace(userDetails, workspaceId);
-        return ResponseEntity.ok(schemaCommandService.deleteLine(workspaceId, request));
+        return ResponseEntity.ok(schemaCommandOrchestrator.deleteLine(workspaceId, request));
     }
 }

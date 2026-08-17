@@ -1,0 +1,54 @@
+package com.example.ERD_generator.sql.configuration;
+
+import com.example.ERD_generator.sql.configuration.dialect.PostgreSqlGenerationConfiguration;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialectGeneratorResolver;
+import com.example.ERD_generator.sql.domain.dialect.postgres.PostgreSqlGenerator;
+import com.example.ERD_generator.sql.domain.generation.SqlGenerationEngine;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@SpringJUnitConfig
+@ContextConfiguration(
+        classes = {
+                SqlGenerationConfiguration.class,
+                PostgreSqlGenerationConfiguration.class
+        }
+)
+class SqlGenerationConfigurationTest {
+
+    @Autowired
+    private SqlGenerationEngine sqlGenerationEngine;
+
+    @Autowired
+    private SqlDialectGeneratorResolver resolver;
+
+    @Test
+    @DisplayName("SQL Generation Engine이 정상적으로 조립된다")
+    void configureSqlGenerationEngine() {
+        assertNotNull(
+                sqlGenerationEngine
+        );
+    }
+
+    @Test
+    @DisplayName("PostgreSQL Generator가 Resolver에 등록된다")
+    void registerPostgreSqlGenerator() {
+        var generator =
+                resolver.resolve(
+                        SqlDialect.POSTGRESQL
+                );
+
+        assertInstanceOf(
+                PostgreSqlGenerator.class,
+                generator
+        );
+    }
+}

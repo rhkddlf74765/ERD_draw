@@ -4,6 +4,7 @@ import com.example.ERD_generator.diagram.adapter.out.persistence.document.erd.*;
 import com.example.ERD_generator.diagram.adapter.out.persistence.entity.DiagramJpaEntity;
 import com.example.ERD_generator.diagram.adapter.out.persistence.entity.DiagramPersistenceType;
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
+import com.example.ERD_generator.diagram.domain.common.view.*;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagram;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagramFactory;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagramRestoreState;
@@ -277,4 +278,54 @@ public class ErDiagramPersistenceMapper {
         );
     }
 
+    public DiagramView toView(JsonNode document) {
+        Objects.requireNonNull(document);
+
+        ErDiagramGraphDocument graph =
+                readDocument(document);
+
+        List<DiagramNodeView> nodes =
+                graph.nodes()
+                        .stream()
+                        .map(node ->
+                                new DiagramNodeView(
+                                        node.id(),
+                                        node.label(),
+                                        node.position().x(),
+                                        node.position().y(),
+                                        node.nodeType(),
+                                        new DiagramNodeStyleView(
+                                                node.style().shape(),
+                                                node.style().fillColor(),
+                                                node.style().borderColor(),
+                                                node.style().width(),
+                                                node.style().height()
+                                        )
+                                )
+                        )
+                        .toList();
+
+        List<DiagramEdgeView> edges =
+                graph.edges()
+                        .stream()
+                        .map(edge ->
+                                new DiagramEdgeView(
+                                        edge.id(),
+                                        edge.sourceNodeId(),
+                                        edge.targetNodeId(),
+                                        new EdgeLabelView(
+                                                edge.labels().source(),
+                                                edge.labels().middle(),
+                                                edge.labels().target()
+                                        ),
+                                        edge.direction()
+                                )
+                        )
+                        .toList();
+
+        return new DiagramView(
+                nodes,
+                edges
+        );
+    }
 }

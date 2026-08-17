@@ -1,6 +1,5 @@
 package com.example.ERD_generator.user.workSpace;
 
-import com.example.ERD_generator.application.Transformer.rel2Sql.sqlService.SqlDialectType;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceSummaryResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
@@ -105,29 +104,12 @@ public class WorkSpaceLifecycleService {
         userRepository.save(user);
     }
 
-    /**
-     * 워크스페이스 다이어그램 저장 요청을 검증한다.
-     * <p>
-     * 현재 구현에서는 ERD와 관계형 다이어그램 저장 책임이 전용 서비스로 분리되어 있으므로
-     * 이 메서드는 워크스페이스 소유권만 확인한 뒤 예외를 던진다.
-     *
-     * @param userId 인증된 사용자 id
-     * @param workspaceId 저장 대상 워크스페이스 id
-     * @param request 저장할 다이어그램 상태
-     * @return 현재는 반환하지 않음
-     */
-    @Transactional
-    public DiagramResponse saveDiagram(Long userId, Long workspaceId, DiagramSaveRequest request) {
-        getRequiredWorkspace(workspaceId, userId);
-        throw new UnsupportedOperationException("Use dedicated diagram service for diagram commands.");
-    }
-
     private User getRequiredUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
     }
 
-    private WorkSpace getRequiredWorkspace(Long workspaceId, Long userId) {
+    public WorkSpace getRequiredWorkspace(Long workspaceId, Long userId) {
         return workSpaceRepository.findByIdAndOwnerId(workspaceId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
     }

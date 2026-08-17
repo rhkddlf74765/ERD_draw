@@ -2,7 +2,6 @@ package com.example.ERD_generator.diagram.adapter.out.persistence.query;
 
 import com.example.ERD_generator.diagram.adapter.out.persistence.entity.DiagramPersistenceType;
 import com.example.ERD_generator.diagram.adapter.out.persistence.mapper.ErDiagramPersistenceMapper;
-import com.example.ERD_generator.diagram.adapter.out.persistence.store.GraphStore;
 import com.example.ERD_generator.diagram.application.port.out.ErDiagramQueryPort;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
 import com.fasterxml.jackson.core.JsonProcessingException;

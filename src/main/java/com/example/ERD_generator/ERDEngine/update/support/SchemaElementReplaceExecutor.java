@@ -4,6 +4,7 @@ import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.create.SchemaElementCreator;
 import com.example.ERD_generator.ERDEngine.delete.SchemaElementDeleter;
+import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
@@ -26,15 +27,15 @@ public class SchemaElementReplaceExecutor {
     /**
      * 기존 element를 삭제하고 ParsedDTO 기반으로 새 element를 생성한 뒤 update 결과를 반환한다.
      */
-    public SchemaUpdateResult replace(
+    public SchemaMutationResult.SchemaUpdateResult replace(
             SchemaElement existing,
             ParsedDTO parsedDTO,
             Long ownerElementId
     ) {
         deleter.delete(existing.getId());
-        SchemaCreateResult createResult = creator.create(createCommand(parsedDTO, ownerElementId));
+        SchemaMutationResult.SchemaCreateResult createResult = creator.create(createCommand(parsedDTO, ownerElementId));
 
-        return new SchemaUpdateResult(
+        return new SchemaMutationResult.SchemaUpdateResult(
                 List.of(existing.getId()),
                 createResult.createdElementId(),
                 createResult.createdElement()
