@@ -1,9 +1,10 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.application.dto.responseDTO.SqlResponse;
-import com.example.ERD_generator.applicationLayer.SqlCommandService;
+import com.example.ERD_generator.applicationLayer.SqlGenerationApplicationService;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
+import com.example.ERD_generator.sql.domain.generation.SqlGeneratedContent;
 import com.example.ERD_generator.user.UserDetails;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "auth-token-cookie")
 public class WorkspaceSqlCommandController {
 
-    private final SqlCommandService sqlCommandService;
+    private final SqlGenerationApplicationService  sqlGenerationApplicationService;
     private final WorkspaceAccessService workspaceAccessService;
 
     /**
@@ -40,11 +41,11 @@ public class WorkspaceSqlCommandController {
     @PostMapping("/sql")
     @Transactional
     @Operation(summary = "Generate SQL", description = "Generates SQL from the current relational model tables in the workspace.")
-    public ResponseEntity<SqlResponse> getSql(
+    public ResponseEntity<SqlGeneratedContent> getSql(
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {
-        workspaceAccessService.ensureSelectedWorkspace(userDetails, workspaceId);
-        return ResponseEntity.ok(sqlCommandService.getSql(workspaceId));
+        WorkSpace workSpace = workspaceAccessService.ensureSelectedWorkspace(userDetails, workspaceId);
+        return ResponseEntity.ok(sqlGenerationApplicationService.generateSql(workspaceId, workSpace.getSqlDialect()));
     }
 }
