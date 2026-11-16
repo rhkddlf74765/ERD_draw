@@ -35,5 +35,15 @@ build/
 ### VS Code ###
 .vscode/
 
+### env - docker configuration ###
+.env
+.env.prod
+.env.*
+!.env.example
+
 ### node_modules ###
 src/main/resources/static/node_modules/
+
+### archives (may contain secrets) ###
+*.tar.gz
+*.zip

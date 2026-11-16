@@ -1,0 +1,47 @@
+spring.application.name=ERD_generator
+
+# Turn off the Spring Boot banner
+spring.main.banner-mode=off
+
+# Reduce logging level. Set logging level to warn
+logging.level.root=warn
+logging.level.com.example.ERD_generator.log=info
+
+# Show JPA/Hibernate logging messages
+logging.level.org.hibernate.SQL=off
+logging.level.org.hibernate.orm.jdbc.bind=off
+
+# Postgres connection
+#---------------------------------------------------------------------------------
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+#
+# Keep test data between app restarts while developing locally.
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=false
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.properties.hibernate.default_schema=erd_test
+spring.sql.init.mode=always
+spring.sql.init.schema-locations=classpath:sql/init-test-schema.sql
+#---------------------------------------------------------------------------------
+
+
+# JPA ? Hibernate ??
+#spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+#spring.jpa.hibernate.ddl-auto=create-drop
+#spring.jpa.show-sql=true
+#spring.jpa.properties.hibernate.format_sql=true
+
+# H2 ?? ??? (?? ??)
+spring.h2.console.enabled=true
+
+app.auth.jwt-secret=${JWT_SECRET_BASE64:VGhpc0lzQVN1ZmZpY2llbnRseUxvbmdCYXNlNjRTZWNyZXRLZXlGb3JKV1QxMjM0NTY3ODkw}
+app.auth.jwt-expiration-millis=86400000
+app.auth.admin-name=${ADMIN_NAME:Admin}
+app.auth.admin-email=${ADMIN_EMAIL:admin@erd.local}
+app.auth.admin-password=${ADMIN_PASSWORD:change-me-admin}
+
+springdoc.swagger-ui.path=/swagger-ui.html
+springdoc.api-docs.path=/v3/api-docs
