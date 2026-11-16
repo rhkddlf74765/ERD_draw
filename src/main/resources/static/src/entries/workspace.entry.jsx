@@ -1,0 +1,183 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { logout, requireSession } from '../services/authApi.js';
+import {
+  createWorkspace,
+  deleteWorkspace,
+  fetchWorkspaceEditorState,
+  fetchWorkspaces,
+  selectWorkspace,
+  updateWorkspace,
+} from '../services/workspaceApi.js';
+import { WorkspaceView } from '../views/workspace/WorkspaceView.jsx';
+
+const rootElement = document.getElementById('workspace-root');
+
+if (!rootElement) {
+  throw new Error('workspace-root element is required');
+}
+
+const session = await requireSession();
+const initialState = session ? await loadInitialWorkspaceState() : null;
+
+createRoot(rootElement).render(
+  <React.StrictMode>
+    <WorkspaceEditorApp initialState={initialState} />
+  </React.StrictMode>,
+);
+
+function WorkspaceEditorApp({
+  initialState,
+}) {
+  const [workspaces, setWorkspaces] = React.useState(initialState?.workspaces ?? []);
+  const [activeWorkspace, setActiveWorkspace] = React.useState(initialState?.activeWorkspace ?? null);
+  const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+
+  const handleError = React.useCallback((error) => {
+    reportError(error);
+  }, []);
+
+  const refreshWorkspaceList = React.useCallback(async () => {
+    const nextWorkspaces = await fetchWorkspaces();
+    setWorkspaces(nextWorkspaces);
+    return nextWorkspaces;
+  }, []);
+
+  const openWorkspace = React.useCallback(async (workspaceId) => {
+    setBusy(true);
+
+    try {
+      await selectWorkspace(workspaceId);
+      const editorState = await fetchWorkspaceEditorState(workspaceId);
+      setActiveWorkspace(editorState);
+      setWorkspaceModalOpen(false);
+      await refreshWorkspaceList();
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy(false);
+    }
+  }, [handleError, refreshWorkspaceList]);
+
+  const handleCreateWorkspace = React.useCallback(async (name) => {
+    setBusy(true);
+
+    try {
+      const created = await createWorkspace({ name });
+      await openWorkspace(created.id);
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy(false);
+    }
+  }, [handleError, openWorkspace]);
+
+  const handleRenameWorkspace = React.useCallback(async (workspaceId, name) => {
+    setBusy(true);
+
+    try {
+      const updated = await updateWorkspace(workspaceId, { name });
+      setWorkspaces((current) => replaceWorkspaceSummary(current, updated));
+      setActiveWorkspace((current) => (
+        String(current?.id) === String(workspaceId)
+          ? { ...current, name: updated.name, sqlDialect: updated.sqlDialect }
+          : current
+      ));
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy(false);
+    }
+  }, [handleError]);
+
+  const handleDeleteWorkspace = React.useCallback(async (workspaceId) => {
+    const confirmed = window.confirm('Delete this workspace?');
+
+    if (!confirmed) {
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      await deleteWorkspace(workspaceId);
+      const nextWorkspaces = await refreshWorkspaceList();
+
+      if (String(activeWorkspace?.id) !== String(workspaceId)) {
+        return;
+      }
+
+      const nextWorkspace = nextWorkspaces[0];
+
+      if (!nextWorkspace) {
+        window.location.href = '/workspace/select';
+        return;
+      }
+
+      await selectWorkspace(nextWorkspace.id);
+      const editorState = await fetchWorkspaceEditorState(nextWorkspace.id);
+      setActiveWorkspace(editorState);
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy(false);
+    }
+  }, [activeWorkspace?.id, handleError, refreshWorkspaceList]);
+
+  if (!activeWorkspace) {
+    return null;
+  }
+
+  return (
+    <WorkspaceView
+      key={activeWorkspace.id}
+      workspaceId={activeWorkspace.id}
+      workspaceName={activeWorkspace.name}
+      sqlDialect={activeWorkspace.sqlDialect}
+      initialLines={activeWorkspace.lines ?? []}
+      initialErdData={activeWorkspace.erdDiagram?.diagramData}
+      workspaces={workspaces}
+      workspaceModalOpen={workspaceModalOpen}
+      workspaceBusy={busy}
+      onOpenWorkspaces={() => setWorkspaceModalOpen(true)}
+      onCloseWorkspaces={() => setWorkspaceModalOpen(false)}
+      onCreateWorkspace={handleCreateWorkspace}
+      onSelectWorkspace={openWorkspace}
+      onRenameWorkspace={handleRenameWorkspace}
+      onDeleteWorkspace={handleDeleteWorkspace}
+      onLogout={logout}
+      onError={handleError}
+    />
+  );
+}
+
+async function loadInitialWorkspaceState() {
+  const workspaces = await fetchWorkspaces();
+
+  if (workspaces.length === 0) {
+    window.location.href = '/workspace/select';
+    return null;
+  }
+
+  const selected = workspaces.find((workspace) => workspace.selected) ?? workspaces[0];
+  await selectWorkspace(selected.id);
+  const activeWorkspace = await fetchWorkspaceEditorState(selected.id);
+
+  return {
+    workspaces,
+    activeWorkspace,
+  };
+}
+
+function replaceWorkspaceSummary(workspaces, updatedWorkspace) {
+  return workspaces.map((workspace) => (
+    String(workspace.id) === String(updatedWorkspace.id)
+      ? { ...workspace, ...updatedWorkspace }
+      : workspace
+  ));
+}
+
+function reportError(error) {
+  console.error(error);
+}

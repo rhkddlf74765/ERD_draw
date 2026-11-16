@@ -1,3 +1,34 @@
+export function applyLineCommandResult(currentLines, commandResult) {
+  const source = commandResult && typeof commandResult === 'object'
+    ? commandResult
+    : {};
+
+  let nextLines = Array.isArray(currentLines) ? currentLines : [];
+
+  nextLines = removeLines(nextLines, source.deletedLineIds);
+  nextLines = insertLine(nextLines, compactLines([
+    source.nextBlankLine,
+    source.createdBlankLine,
+  ]));
+  nextLines = applyRebalancedLines(nextLines, source.rebalancedLines);
+
+  if (source.nextBlankLine) {
+    nextLines = applyRebalancedLines(
+      nextLines,
+      source.nextBlankLine.rebalancedLines,
+    );
+  }
+
+  if (source.createdBlankLine) {
+    nextLines = applyRebalancedLines(
+      nextLines,
+      source.createdBlankLine.rebalancedLines,
+    );
+  }
+
+  return stableSortBySortKey(nextLines);
+}
+
 export function updateLine(currentLines, updatedLinesFromServer) {
   const current = Array.isArray(currentLines) ? currentLines : [];
   const updates = Array.isArray(updatedLinesFromServer) ? updatedLinesFromServer : [];
@@ -40,7 +71,7 @@ export function updateLine(currentLines, updatedLinesFromServer) {
 
 export function insertLine(currentLines, newLinesFromServer) {
   const current = Array.isArray(currentLines) ? currentLines : [];
-  const newLines = Array.isArray(newLinesFromServer) ? newLinesFromServer : [];
+  const newLines = compactLines(newLinesFromServer);
 
   if (newLines.length === 0) {
     return current;
@@ -71,8 +102,79 @@ export function insertLine(currentLines, newLinesFromServer) {
 }
 
 export function removeLine(currentLines, lineId) {
+  return removeLines(currentLines, [lineId]);
+}
+
+export function removeLines(currentLines, lineIds) {
   const current = Array.isArray(currentLines) ? currentLines : [];
-  return current.filter((line) => line?.id !== lineId);
+  const idSet = new Set(
+    (Array.isArray(lineIds) ? lineIds : [])
+      .filter((id) => id != null)
+      .map(String),
+  );
+
+  if (idSet.size === 0) {
+    return current;
+  }
+
+  return current.filter((line) => !idSet.has(line?.id));
+}
+
+export function applyRebalancedLines(currentLines, rebalancedLines) {
+  const current = Array.isArray(currentLines) ? currentLines : [];
+  const rebalances = Array.isArray(rebalancedLines) ? rebalancedLines : [];
+
+  if (rebalances.length === 0) {
+    return current;
+  }
+
+  const sortKeyMap = new Map();
+  for (let index = 0; index < rebalances.length; index += 1) {
+    const item = rebalances[index];
+    const lineId = item?.id ?? item?.lineId;
+    const sortKey = item?.sortKey ?? item?.newSortKey ?? item?.sortKeyValue;
+
+    if (lineId != null && Number.isFinite(Number(sortKey))) {
+      sortKeyMap.set(String(lineId), Number(sortKey));
+    }
+  }
+
+  if (sortKeyMap.size === 0) {
+    return current;
+  }
+
+  return current.map((line) => {
+    if (!hasValidId(line) || !sortKeyMap.has(line.id)) {
+      return line;
+    }
+
+    const nextSortKey = sortKeyMap.get(line.id);
+    if (line.sortKey === nextSortKey) {
+      return line;
+    }
+
+    return {
+      ...line,
+      sortKey: nextSortKey,
+    };
+  });
+}
+
+function compactLines(lines) {
+  const source = Array.isArray(lines) ? lines : [lines];
+
+  return source
+    .filter((line) => line && typeof line === 'object')
+    .map(normalizeLine)
+    .filter(hasValidId);
+}
+
+function normalizeLine(line) {
+  return {
+    id: String(line.id ?? line.lineId ?? ''),
+    sortKey: normalizeSortKey(line.sortKey ?? line.sortkey ?? line.sortKeyValue),
+    text: String(line.text ?? line.content ?? ''),
+  };
 }
 
 function stableSortBySortKey(lines) {

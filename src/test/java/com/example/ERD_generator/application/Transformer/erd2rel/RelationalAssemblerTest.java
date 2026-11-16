@@ -54,8 +54,8 @@ class RelationalAssemblerTest {
     private final Long workspaceId = 1L;
 
     @Test
-    @DisplayName("assemble creates new tables and columns")
-    void assembleCreateNewTableAndColumnsSuccess() {
+    @DisplayName("assembler creates a workspace table and attaches requested columns")
+    void assemblerCreatesWorkspaceTableAndAttachesRequestedColumns() {
         RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(workspaceId);
         blueprint.addTableSpec(new SchemaTableSpec("User", SchemaTableSpec.TableOrigin.GENERAL));
 
@@ -65,7 +65,7 @@ class RelationalAssemblerTest {
         RelationalMappingContext context = new RelationalMappingContext(new HashMap<>());
         SchemaTable newTable = new SchemaTable("User", workspaceId);
 
-        when(relationalService.createTable("User")).thenReturn(newTable);
+        when(relationalService.createTable("User", workspaceId)).thenReturn(newTable);
 
         RelationalMappingResult result = assembler.assemble(blueprint, context);
 
@@ -73,12 +73,12 @@ class RelationalAssemblerTest {
         assertThat(result.getCreatedTables()).hasSize(1);
         assertThat(result.getCreatedTables().get(0).getColumns()).contains(col);
         verify(tableRepository).saveAll(anyList());
-        verify(relationalService).createTable("User");
+        verify(relationalService).createTable("User", workspaceId);
     }
 
     @Test
-    @DisplayName("assemble links existing tables")
-    void assembleLinkExistingTablesSuccess() {
+    @DisplayName("assembler links existing tables without creating duplicate tables")
+    void assemblerLinksExistingTablesWithoutCreatingDuplicateTables() {
         RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(workspaceId);
         KeySpec keySpec = new KeySpec(
                 List.of("Parent"),
@@ -105,8 +105,8 @@ class RelationalAssemblerTest {
     }
 
     @Test
-    @DisplayName("assemble fails when target table is missing")
-    void assembleAddColumnToMissingTableThrowsException() {
+    @DisplayName("assembler rejects column specs whose owner table is missing")
+    void assemblerRejectsColumnSpecsWhoseOwnerTableIsMissing() {
         RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(workspaceId);
         SchemaColumn col = new SchemaColumn("ghost_col", AttributeType.INT);
         blueprint.addColumnSpec(new SchemaColumnSpec(col, "NonExistentTable"));
@@ -118,8 +118,8 @@ class RelationalAssemblerTest {
     }
 
     @Test
-    @DisplayName("assemble includes context tables in result")
-    void assembleShouldIncludeContextTablesInResult() {
+    @DisplayName("assembler includes preloaded context tables in result")
+    void assemblerIncludesPreloadedContextTablesInResult() {
         SchemaTable externalTable = new SchemaTable("External", workspaceId);
         RelationalMappingContext context = new RelationalMappingContext(Map.of("External", externalTable));
         RelationalMappingBlueprint blueprint = new RelationalMappingBlueprint(workspaceId);

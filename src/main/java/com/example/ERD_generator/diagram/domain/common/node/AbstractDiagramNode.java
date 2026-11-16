@@ -38,6 +38,10 @@ public abstract class AbstractDiagramNode<
 
     public abstract String displayName();
 
+    public boolean isIdentifier() {
+        return false;
+    }
+
     public final boolean isType(T type) {
         return this.nodeType == Objects.requireNonNull(type);
     }

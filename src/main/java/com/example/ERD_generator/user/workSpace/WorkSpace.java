@@ -1,6 +1,8 @@
 package com.example.ERD_generator.user.workSpace;
 
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.user.User;
 import jakarta.persistence.Access;
@@ -91,6 +93,16 @@ public class WorkSpace {
         return new WorkSpace(name, sqlDialect);
     }
 
+    public static WorkSpace create(WorkspaceCreateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("workspace request is required");
+        }
+
+        String name = requireName(request.name());
+        SqlDialect sqlDialect = request.sqlDialect() == null ? SqlDialect.MYSQL : request.sqlDialect();
+        return new WorkSpace(name, sqlDialect);
+    }
+
 
     /**
      * 팩터리 메서드에서만 사용하는 생성자이다.
@@ -111,6 +123,18 @@ public class WorkSpace {
      * @param request 워크스페이스 수정 요청
      */
     public void update(WorkSpaceUpsertRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("workspace request is required");
+        }
+        if (!request.isNameBlank()) {
+            this.name = request.name().trim();
+        }
+        if (request.sqlDialect() != null) {
+            this.sqlDialect = request.sqlDialect();
+        }
+    }
+
+    public void update(WorkspaceUpdateRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("workspace request is required");
         }

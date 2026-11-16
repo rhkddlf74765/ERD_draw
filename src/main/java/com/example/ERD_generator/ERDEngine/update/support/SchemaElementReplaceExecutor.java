@@ -1,6 +1,7 @@
 package com.example.ERD_generator.ERDEngine.update.support;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.cascade.CascadeTargetResolver;
 import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.create.SchemaElementCreator;
 import com.example.ERD_generator.ERDEngine.delete.SchemaElementDeleter;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Component;
  */
 public class SchemaElementReplaceExecutor {
 
+    private final CascadeTargetResolver cascadeTargetResolver;
     private final SchemaElementDeleter deleter;
     private final SchemaElementCreator creator;
 
@@ -32,11 +34,14 @@ public class SchemaElementReplaceExecutor {
             ParsedDTO parsedDTO,
             Long ownerElementId
     ) {
-        deleter.delete(existing.getId());
+        List<Long> removedElementIds = cascadeTargetResolver.resolve(existing.getId());
+
+        deleter.deleteAllInOrder(removedElementIds);
         SchemaMutationResult.SchemaCreateResult createResult = creator.create(createCommand(parsedDTO, ownerElementId));
 
         return new SchemaMutationResult.SchemaUpdateResult(
-                List.of(existing.getId()),
+                true,
+                removedElementIds,
                 createResult.createdElementId(),
                 createResult.createdElement()
         );

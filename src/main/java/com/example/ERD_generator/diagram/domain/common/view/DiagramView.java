@@ -7,12 +7,27 @@ import java.util.List;
 
 public record DiagramView(
         List<DiagramNodeView> nodes,
-        List<DiagramEdgeView> edges
+        List<DiagramEdgeView> edges,
+        DiagramViewportView viewport
 ) {
+
+    public DiagramView(
+            List<DiagramNodeView> nodes,
+            List<DiagramEdgeView> edges
+    ) {
+        this(
+                nodes,
+                edges,
+                DiagramViewportView.DEFAULT
+        );
+    }
 
     public DiagramView {
         nodes = List.copyOf(nodes);
         edges = List.copyOf(edges);
+        if (viewport == null) {
+            viewport = DiagramViewportView.DEFAULT;
+        }
     }
 
     public static DiagramView from(

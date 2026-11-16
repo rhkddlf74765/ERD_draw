@@ -20,15 +20,11 @@ public class WorkspaceAccessService {
 
     /**
      * 사용자가 워크스페이스를 소유하는지 확인하고, 선택 상태가 아니면 선택된 워크스페이스로 변경한다.
-     *
-     * @param userDetails 인증 사용자 정보
-     * @param workspaceId 접근할 워크스페이스 id
-     * @return 접근이 확인된 워크스페이스
      */
-    public WorkSpace ensureSelectedWorkspace(UserDetails userDetails, Long workspaceId) {
-        User user = userRepository.findById(userDetails.getId())
+    public WorkSpace ensureSelectedWorkspace(Long userId, Long workspaceId) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
-        WorkSpace workSpace = workSpaceRepository.findByIdAndOwnerId(workspaceId, userDetails.getId())
+        WorkSpace workSpace = workSpaceRepository.findByIdAndOwnerId(workspaceId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
 
         if (!workSpace.isSelected()) {
@@ -36,5 +32,13 @@ public class WorkspaceAccessService {
             userRepository.save(user);
         }
         return workSpace;
+    }
+
+    /**
+     * 선택 상태 변경 없이 워크스페이스 소유권만 확인한다.
+     */
+    public WorkSpace ensureWorkspaceOwner(Long userId, Long workspaceId) {
+        return workSpaceRepository.findByIdAndOwnerId(workspaceId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
     }
 }

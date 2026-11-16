@@ -77,7 +77,8 @@ public class SchemaElementSourceMapper implements SchemaElementConverter<SchemaE
                     attribute.getName(),
                     resolveAttributeType(attribute),
                     owner.id(),
-                    owner.type()
+                    owner.type(),
+                    attribute.hasPrimaryKeyConstraint()
             );
         }
 

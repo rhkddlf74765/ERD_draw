@@ -39,6 +39,16 @@ public class SingleAttribute extends Attribute {
         this.dataType = type;
     }
 
+    public void replaceConstraints(List<Constraint> nextConstraints) {
+        constraints.clear();
+        constraints.addAll(nextConstraints);
+    }
+
+    @Override
+    public boolean hasPrimaryKeyConstraint() {
+        return containsPrimaryKeyConstraint(constraints);
+    }
+
     @Override
     public String toString() {
         return "SingleAttribute{" +

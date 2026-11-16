@@ -46,7 +46,7 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
 
             // 테이블이 존재하지 않는 경우에만 새로 생성
             if (!tableRegistry.containsKey(tableName)) {
-                SchemaTable newTable = relationalService.createTable(tableName);
+                SchemaTable newTable = relationalService.createTable(tableName, workspaceId);
                 tableRegistry.put(tableName, newTable);
 
                 newlyCreatedTables.add(newTable);

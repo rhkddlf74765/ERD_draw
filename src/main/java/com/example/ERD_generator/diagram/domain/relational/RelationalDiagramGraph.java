@@ -39,4 +39,12 @@ public class RelationalDiagramGraph
         node.applyStyle(style);
     }
 
+    void addTable(RelationalTableNode node) {
+        addNode(node);
+    }
+
+    void addForeignKey(RelationalDiagramEdge edge) {
+        addEdge(edge);
+    }
+
 }

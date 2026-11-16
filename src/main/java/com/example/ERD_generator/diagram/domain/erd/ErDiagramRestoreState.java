@@ -1,6 +1,7 @@
 package com.example.ERD_generator.diagram.domain.erd;
 
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
+import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeEndpoint;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeDirection;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeLabels;
@@ -45,8 +46,25 @@ public record ErDiagramRestoreState(
             ErdNodeType nodeType,
             String label,
             DiagramPosition position,
-            ErdNodeStyle style
+            ErdNodeStyle style,
+            boolean identifier
     ) {
+        public NodeState(
+                DiagramNodeId id,
+                ErdNodeType nodeType,
+                String label,
+                DiagramPosition position,
+                ErdNodeStyle style
+        ) {
+            this(
+                    id,
+                    nodeType,
+                    label,
+                    position,
+                    style,
+                    false
+            );
+        }
     }
 
     public record EdgeState(
@@ -55,7 +73,28 @@ public record ErDiagramRestoreState(
             DiagramNodeId targetNodeId,
             EdgeDirection direction,
             EdgeLabels labels,
-            ErdEdgeStyle style
+            ErdEdgeStyle style,
+            DiagramEdgeEndpoint sourceEndpoint,
+            DiagramEdgeEndpoint targetEndpoint
     ) {
+        public EdgeState(
+                DiagramEdgeId id,
+                DiagramNodeId sourceNodeId,
+                DiagramNodeId targetNodeId,
+                EdgeDirection direction,
+                EdgeLabels labels,
+                ErdEdgeStyle style
+        ) {
+            this(
+                    id,
+                    sourceNodeId,
+                    targetNodeId,
+                    direction,
+                    labels,
+                    style,
+                    DiagramEdgeEndpoint.empty(),
+                    DiagramEdgeEndpoint.empty()
+            );
+        }
     }
 }

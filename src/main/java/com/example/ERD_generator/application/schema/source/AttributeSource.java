@@ -13,8 +13,26 @@ public record AttributeSource(
         String name,
         AttributeSourceType attributeType,
         Long ownerId,
-        EntryType ownerType
+        EntryType ownerType,
+        boolean primaryKey
 ) implements SchemaElementSource {
+
+    public AttributeSource(
+            Long id,
+            String name,
+            AttributeSourceType attributeType,
+            Long ownerId,
+            EntryType ownerType
+    ) {
+        this(
+                id,
+                name,
+                attributeType,
+                ownerId,
+                ownerType,
+                false
+        );
+    }
 
     @Override
     public EntryType type() {

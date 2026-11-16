@@ -3,6 +3,7 @@ package com.example.ERD_generator.diagram.adapter.out.persistence.mapper;
 import com.example.ERD_generator.diagram.adapter.out.persistence.document.erd.EdgeLabelsDocument;
 import com.example.ERD_generator.diagram.adapter.out.persistence.document.erd.ErDiagramEdgeDocument;
 import com.example.ERD_generator.diagram.adapter.out.persistence.document.erd.ErdEdgeStyleDocument;
+import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeEndpoint;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeDirection;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeLabels;
@@ -68,7 +69,9 @@ public class ErdEdgeDocumentMapper {
                         ),
                         document.style().color(),
                         document.style().width()
-                )
+                ),
+                DiagramEdgeEndpoint.empty(),
+                DiagramEdgeEndpoint.empty()
         );
     }
 

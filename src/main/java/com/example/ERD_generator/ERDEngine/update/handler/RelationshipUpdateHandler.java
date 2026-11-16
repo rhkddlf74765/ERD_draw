@@ -40,6 +40,7 @@ public class RelationshipUpdateHandler implements SchemaElementUpdateHandler<Rel
                 .toList());
 
         return new SchemaUpdateResult(
+                false,
                 List.of(),
                 existing.getId(),
                 sourceMapper.convert(existing)

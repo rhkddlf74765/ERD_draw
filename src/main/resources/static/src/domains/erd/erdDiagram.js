@@ -2,6 +2,12 @@ export function createEmptyDiagram() {
   return {
     nodes: [],
     edges: [],
+    viewport: {
+      x: 0,
+      y: 0,
+      width: 960,
+      height: 540,
+    },
   };
 }
 
@@ -47,4 +53,72 @@ export function findNodeById(erdData, nodeId) {
   }
 
   return erdData.nodes.find((node) => node?.id === nodeId) ?? null;
+}
+
+export function applyNodeTypeStyle(erdData, nodeType, nextStyle) {
+  if (!erdData || !Array.isArray(erdData.nodes) || !nextStyle || typeof nextStyle !== 'object') {
+    return erdData;
+  }
+
+  const normalizedType = normalizeNodeType(nodeType);
+
+  if (!normalizedType) {
+    return erdData;
+  }
+
+  let changed = false;
+  const nextNodes = erdData.nodes.map((node) => {
+    if (normalizeNodeType(node?.type) !== normalizedType) {
+      return node;
+    }
+
+    const mergedStyle = {
+      ...(node.style ?? {}),
+      ...nextStyle,
+    };
+
+    if (areStylesEquivalent(node.style, mergedStyle)) {
+      return node;
+    }
+
+    changed = true;
+    return {
+      ...node,
+      style: mergedStyle,
+    };
+  });
+
+  if (!changed) {
+    return erdData;
+  }
+
+  return {
+    ...erdData,
+    nodes: nextNodes,
+  };
+}
+
+function normalizeNodeType(type) {
+  if (type == null) {
+    return '';
+  }
+
+  return String(type).trim().toUpperCase();
+}
+
+function areStylesEquivalent(currentStyle, nextStyle) {
+  const current = currentStyle ?? {};
+  const next = nextStyle ?? {};
+  const keys = new Set([
+    ...Object.keys(current),
+    ...Object.keys(next),
+  ]);
+
+  for (const key of keys) {
+    if (current[key] !== next[key]) {
+      return false;
+    }
+  }
+
+  return true;
 }

@@ -1,8 +1,10 @@
 package com.example.ERD_generator.ERDEngine.Domain.attribute;
 
+import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElementVisitor;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
+import com.example.ERD_generator.common.type.ConstraintType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -54,6 +56,23 @@ public abstract class Attribute extends SchemaElement {
     public Attribute(String name, Long workspaceId, AttributeKind kind) {
         super(name, EntryType.ATTRIBUTE, workspaceId);
         this.kind = kind;
+    }
+
+    public boolean hasPrimaryKeyConstraint() {
+        return false;
+    }
+
+    protected final boolean containsPrimaryKeyConstraint(
+            List<Constraint> constraints
+    ) {
+        if (constraints == null) {
+            return false;
+        }
+
+        return constraints.stream()
+                .anyMatch(constraint ->
+                        constraint.getType() == ConstraintType.PRIMARY_KEY
+                );
     }
 
     @Override

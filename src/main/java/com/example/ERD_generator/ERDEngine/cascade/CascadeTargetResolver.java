@@ -1,10 +1,11 @@
 package com.example.ERD_generator.ERDEngine.cascade;
 
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.cascade.visitor.CascadeCollectVisitor;
 import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
 import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -25,20 +26,34 @@ public class CascadeTargetResolver {
      */
     public List<Long> resolve(Long rootElementId) {
         SchemaElement root = schemaElementReader.getSchemaElement(rootElementId);
+        SchemaElement deletionRoot = resolveDeletionRoot(root);
 
-        Set<Long> result = new HashSet<>();
-        collect(root, result);
+        Set<Long> result = new LinkedHashSet<>();
+        collect(deletionRoot, result);
 
-        return result.stream()
-                .sorted()
-                .toList();
+        return List.copyOf(result);
+    }
+
+    private SchemaElement resolveDeletionRoot(SchemaElement root) {
+        if (!(root instanceof Attribute attribute)) {
+            return root;
+        }
+
+        Attribute current = attribute;
+
+        while (current.getParentAttribute() != null
+                && current.getParentAttribute().getChildAttributes().size() == 1) {
+            current = current.getParentAttribute();
+        }
+
+        return current;
     }
 
     /**
      * 이미 방문한 element를 제외하면서 visitor 기반으로 하위 삭제 대상을 재귀 탐색한다.
      */
     private void collect(SchemaElement element, Set<Long> result) {
-        if (element == null || element.getId() == null || !result.add(element.getId())) {
+        if (element == null || element.getId() == null || result.contains(element.getId())) {
             return;
         }
 
@@ -47,5 +62,7 @@ public class CascadeTargetResolver {
                 result,
                 this::collect
         ));
+
+        result.add(element.getId());
     }
 }

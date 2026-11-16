@@ -79,6 +79,79 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    void shouldAddTableNodeAndForeignKeyEdgeThroughRelationalDiagramBoundary() {
+        RelationalDiagram diagram = diagramWith(List.of());
+        RelationalTableNode customer = tableNode(DiagramNodeId.of("customer"), "customer");
+        RelationalTableNode order = tableNode(DiagramNodeId.of("order"), "orders");
+
+        diagram.addTable(customer);
+        diagram.addTable(order);
+        diagram.addForeignKey(new RelationalDiagramEdge(
+                DiagramEdgeId.of("order-customer-fk"),
+                DiagramNodeId.of("order"),
+                DiagramNodeId.of("customer"),
+                EdgeDirection.SOURCE_TO_TARGET,
+                new EdgeLabels(null, "customer_id", null),
+                RelationalEdgeStyle.defaultStyle()
+        ));
+
+        assertThat(diagram.tableNodes()).containsExactly(customer, order);
+        assertThat(diagram.edges())
+                .singleElement()
+                .satisfies(edge -> {
+                    assertThat(edge.getSourceNodeId()).isEqualTo(DiagramNodeId.of("order"));
+                    assertThat(edge.getTargetNodeId()).isEqualTo(DiagramNodeId.of("customer"));
+                });
+    }
+
+    @Test
+    void shouldRejectForeignKeyEdgeWhenReferencedTableNodeDoesNotExist() {
+        RelationalDiagram diagram = diagramWith(List.of(
+                tableNode(DiagramNodeId.of("order"), "orders")
+        ));
+
+        assertThatThrownBy(() -> diagram.addForeignKey(new RelationalDiagramEdge(
+                DiagramEdgeId.of("missing-fk"),
+                DiagramNodeId.of("order"),
+                DiagramNodeId.of("missing"),
+                EdgeDirection.SOURCE_TO_TARGET,
+                EdgeLabels.EMPTY,
+                RelationalEdgeStyle.defaultStyle()
+        )))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Node not found");
+    }
+
+    @Test
+    void shouldKeepRelationalColumnsInsideTableNodeInsteadOfCreatingColumnNodes() {
+        RelationalTableNode table = tableNode(DiagramNodeId.of("customer"), "customer");
+        table.addColumn(new RelationalColumnItem(
+                100L,
+                "id",
+                "BIGINT",
+                true,
+                false,
+                false
+        ));
+        table.addColumn(new RelationalColumnItem(
+                200L,
+                "email",
+                "VARCHAR",
+                false,
+                false,
+                true
+        ));
+
+        RelationalDiagram diagram = diagramWith(List.of());
+        diagram.addTable(table);
+
+        assertThat(diagram.tableNodes()).hasSize(1);
+        assertThat(diagram.tableNodes().getFirst().getColumns())
+                .extracting(RelationalColumnItem::name)
+                .containsExactly("id", "email");
+    }
+
+    @Test
     void shouldRecognizeConnectedTableNodesRegardlessOfOrder() {
         DiagramNodeId customerId = DiagramNodeId.of("customer");
         DiagramNodeId orderId = DiagramNodeId.of("order");

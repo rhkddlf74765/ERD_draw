@@ -82,6 +82,7 @@ public sealed interface LineCommandResult
      * 4. 라인 삭제 결과
      */
     record LineDeleted(
-            List<String> deletedLineIds
+            List<String> deletedLineIds,
+            BlankLineInserted createdBlankLine
     ) implements LineCommandResult {}
 }

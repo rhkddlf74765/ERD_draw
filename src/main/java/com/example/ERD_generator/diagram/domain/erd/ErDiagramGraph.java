@@ -6,8 +6,8 @@ import com.example.ERD_generator.ERDEngine.result.SchemaMutationHandler;
 import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult;
 import com.example.ERD_generator.application.schema.source.*;
 import com.example.ERD_generator.diagram.application.port.in.result.DiagramStructureChanged;
-import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.DiagramType;
+import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeEndpoint;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeDirection;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeLabels;
@@ -15,6 +15,7 @@ import com.example.ERD_generator.diagram.domain.common.graph.AbstractDiagramGrap
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramEdgeView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeView;
+import com.example.ERD_generator.diagram.domain.erd.layout.ErdNodeSpawnPositionPolicy;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
@@ -32,12 +33,14 @@ public class ErDiagramGraph
                 > implements SchemaMutationHandler<DiagramStructureChanged> {
 
     private final SchemaDiagramBinding binding;
+    private final ErdNodeSpawnPositionPolicy spawnPositionPolicy;
 
     public ErDiagramGraph(
             List<ErDiagramNode> nodes,
             List<ErDiagramEdge> edges,
             ErdNodeStylePolicy stylePolicy,
-            SchemaDiagramBinding binding
+            SchemaDiagramBinding binding,
+            ErdNodeSpawnPositionPolicy spawnPositionPolicy
     ) {
         super(
                 nodes,
@@ -47,6 +50,9 @@ public class ErDiagramGraph
 
         this.binding =
                 Objects.requireNonNull(binding);
+
+        this.spawnPositionPolicy =
+                Objects.requireNonNull(spawnPositionPolicy);
     }
 
     ErDiagramGraph(
@@ -54,7 +60,8 @@ public class ErDiagramGraph
             List<ErDiagramEdge> edges,
             ErdNodeStylePolicy stylePolicy,
             SchemaDiagramBinding binding,
-            Map<ErdNodeType, ErdNodeStyle> customStyles
+            Map<ErdNodeType, ErdNodeStyle> customStyles,
+            ErdNodeSpawnPositionPolicy spawnPositionPolicy
     ) {
         super(
                 nodes,
@@ -65,6 +72,9 @@ public class ErDiagramGraph
 
         this.binding =
                 Objects.requireNonNull(binding);
+
+        this.spawnPositionPolicy =
+                Objects.requireNonNull(spawnPositionPolicy);
     }
 
     public Map<Long, DiagramNodeId> bindingMappings() {
@@ -117,6 +127,10 @@ public class ErDiagramGraph
 
         Objects.requireNonNull(result);
 
+        if (!result.replaced()) {
+            return updateProjectionInPlace(result);
+        }
+
         DiagramStructureChanged removed = removeProjections(
                 result.removedElementIds()
         );
@@ -126,6 +140,40 @@ public class ErDiagramGraph
         );
 
         return removed.merge(created);
+    }
+
+    private DiagramStructureChanged updateProjectionInPlace(
+            SchemaUpdateResult result
+    ) {
+        SchemaElementSource source =
+                result.createdElement();
+
+        DiagramNodeId nodeId =
+                binding.findNodeId(
+                        result.createdElementId()
+                );
+
+        if (nodeId == null) {
+            return createProjection(source);
+        }
+
+        ErDiagramNode node =
+                requireNodeById(nodeId);
+
+        node.rename(source.name());
+
+        if (source instanceof AttributeSource attribute) {
+            node.markIdentifier(
+                    attribute.primaryKey()
+            );
+        }
+
+        return DiagramStructureChanged.changed(
+                List.of(
+                        DiagramNodeView.from(node)
+                ),
+                List.of()
+        );
     }
 
     @Override
@@ -164,13 +212,19 @@ public class ErDiagramGraph
         DiagramNodeId nodeId =
                 DiagramNodeId.generate();
 
+        ErdNodeStyle style =
+                resolveStyle(ErdNodeType.ENTITY);
+
         ErDiagramNode node =
                 new ErDiagramNode(
                         nodeId,
                         ErdNodeType.ENTITY,
                         source.name(),
-                        DiagramPosition.ORIGIN,
-                        resolveStyle(ErdNodeType.ENTITY)
+                        spawnPositionPolicy.nextEntityPosition(
+                                nodes,
+                                style
+                        ),
+                        style
                 );
 
         addNode(node);
@@ -201,13 +255,26 @@ public class ErDiagramGraph
         DiagramNodeId attributeNodeId =
                 DiagramNodeId.generate();
 
+        ErdNodeStyle style =
+                resolveStyle(ErdNodeType.ATTRIBUTE);
+
+        ErDiagramNode ownerNode =
+                requireNodeById(
+                        ownerNodeId
+                );
+
         ErDiagramNode attributeNode =
                 new ErDiagramNode(
                         attributeNodeId,
                         ErdNodeType.ATTRIBUTE,
                         source.name(),
-                        DiagramPosition.ORIGIN,
-                        resolveStyle(ErdNodeType.ATTRIBUTE)
+                        spawnPositionPolicy.nextAttributePosition(
+                                ownerNode,
+                                nodes,
+                                style
+                        ),
+                        style,
+                        source.primaryKey()
                 );
 
         ErDiagramEdge ownerEdge =
@@ -217,7 +284,9 @@ public class ErDiagramGraph
                         attributeNodeId,
                         EdgeDirection.UNDIRECTED,
                         EdgeLabels.EMPTY,
-                        ErdEdgeStyle.defaultStyle()
+                        ErdEdgeStyle.defaultStyle(),
+                        DiagramEdgeEndpoint.empty(),
+                        DiagramEdgeEndpoint.empty()
                 );
 
         addNode(attributeNode);
@@ -261,15 +330,27 @@ public class ErDiagramGraph
         DiagramNodeId relationshipNodeId =
                 DiagramNodeId.generate();
 
+        List<ErDiagramNode> participantNodes =
+                participantNodesOf(
+                        source
+                );
+
+        ErdNodeStyle style =
+                resolveStyle(
+                        ErdNodeType.RELATIONSHIP
+                );
+
         ErDiagramNode relationshipNode =
                 new ErDiagramNode(
                         relationshipNodeId,
                         ErdNodeType.RELATIONSHIP,
                         source.name(),
-                        DiagramPosition.ORIGIN,
-                        resolveStyle(
-                                ErdNodeType.RELATIONSHIP
-                        )
+                        spawnPositionPolicy.nextRelationshipPosition(
+                                participantNodes,
+                                nodes,
+                                style
+                        ),
+                        style
                 );
 
         addNode(relationshipNode);
@@ -307,6 +388,21 @@ public class ErDiagramGraph
         );
     }
 
+    private List<ErDiagramNode> participantNodesOf(
+            RelationshipSource source
+    ) {
+        return source.participants()
+                .stream()
+                .map(participant ->
+                        requireNodeById(
+                                binding.requireNodeId(
+                                        participant.entityId()
+                                )
+                        )
+                )
+                .toList();
+    }
+
     private ErDiagramEdge createParticipantEdge(
             DiagramNodeId relationshipNodeId,
             RelationshipParticipantSource participant
@@ -325,7 +421,12 @@ public class ErDiagramGraph
                 relationshipNodeId,
                 EdgeDirection.UNDIRECTED,
                 participantLabels(participant),
-                participantEdgeStyle(participant)
+                participantEdgeStyle(participant),
+                DiagramEdgeEndpoint.of(
+                        participant.cardinality().name(),
+                        participant.participation().name()
+                ),
+                DiagramEdgeEndpoint.empty()
         );
     }
 

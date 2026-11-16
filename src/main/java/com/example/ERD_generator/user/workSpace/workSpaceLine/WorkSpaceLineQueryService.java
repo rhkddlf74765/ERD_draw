@@ -52,7 +52,7 @@ public class WorkSpaceLineQueryService {
      */
     @Transactional(readOnly = true)
     public WorkSpaceLine findLineByUpsertRequest(Long workspaceId, UpsertLineRequest request) {
-        if (request.lineNumber() == null || request.lineNumber() < 0) {
+        if (request.lineNumber() == null || request.lineNumber() < 1) {
             throw new IllegalArgumentException("line number is invalid");
         }
 

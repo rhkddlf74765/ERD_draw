@@ -54,6 +54,16 @@ public class MultiAttribute extends Attribute {
         this.dataType = dataType;
     }
 
+    public void replaceConstraints(List<Constraint> nextConstraints) {
+        constraints.clear();
+        constraints.addAll(nextConstraints);
+    }
+
+    @Override
+    public boolean hasPrimaryKeyConstraint() {
+        return containsPrimaryKeyConstraint(constraints);
+    }
+
     @Override
     public String toString() {
         return "MultiAttribute{" +

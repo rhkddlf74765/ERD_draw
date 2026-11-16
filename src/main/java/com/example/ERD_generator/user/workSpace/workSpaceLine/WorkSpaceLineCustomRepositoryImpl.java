@@ -23,7 +23,7 @@ public class WorkSpaceLineCustomRepositoryImpl implements WorkSpaceLineCustomRep
     public void batchUpdateSortKeys(List<WorkSpaceLine> lines) {
         if (lines.isEmpty()) return;
 
-        String sql = "UPDATE workspace_line SET sort_key = ? WHERE id = ?";
+        String sql = "UPDATE script_line SET sort_key = ? WHERE id = ?";
 
         jdbcTemplate.batchUpdate(
                 sql,

@@ -79,9 +79,15 @@ public class AttributeCreateHandler implements SchemaElementCreateHandler<Create
             Attribute compositeAttribute = schemaElementReader.getAttributeFromOwnerByName(dto.getName(), owner);
 
             if (compositeAttribute == null) {
-                compositeAttribute = new CompositeAttribute(dto.getName(), owner.getWorkspaceId());
-                injectAttributeToOwner(owner, compositeAttribute);
-                compositeAttribute = attributeRepository.save(compositeAttribute);
+                throw new IllegalArgumentException(
+                        "Composite attribute must be declared first: " + dto.getName()
+                );
+            }
+
+            if (!(compositeAttribute instanceof CompositeAttribute)) {
+                throw new IllegalArgumentException(
+                        "Attribute is not composite: " + dto.getName()
+                );
             }
 
             compositeAttribute.addChild(newAttr);
@@ -132,11 +138,11 @@ public class AttributeCreateHandler implements SchemaElementCreateHandler<Create
      */
     private void injectConstraintsToAttribute(Attribute attr, List<Constraint> constraints) {
         if (attr instanceof SingleAttribute singleAttribute) {
-            singleAttribute.setConstraints(constraints);
+            singleAttribute.replaceConstraints(constraints);
             return;
         }
         if (attr instanceof MultiAttribute multiAttribute) {
-            multiAttribute.setConstraints(constraints);
+            multiAttribute.replaceConstraints(constraints);
             return;
         }
         throw new IllegalArgumentException("Constraints cannot be injected into composite attribute");

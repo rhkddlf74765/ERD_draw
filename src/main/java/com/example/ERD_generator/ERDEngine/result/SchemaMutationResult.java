@@ -26,6 +26,7 @@ public sealed interface SchemaMutationResult {
      * 2. 스키마 요소 수정 결과
      */
     record SchemaUpdateResult(
+            boolean replaced,
             List<Long> removedElementIds,
             Long createdElementId,
             SchemaElementSource createdElement

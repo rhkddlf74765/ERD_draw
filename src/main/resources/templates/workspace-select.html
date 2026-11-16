@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Workspace Select | ERD Editor</title>
-  <link rel="stylesheet" th:href="@{/css/style.css}" />
+  <link rel="stylesheet" th:href="@{/public/css/style.css}" />
 </head>
 <body class="auth-page workspace-select-page">
   <main class="workspace-select-shell">
@@ -12,12 +12,12 @@
       <div class="workspace-select-header">
         <div>
           <div class="auth-brand">ERD Editor</div>
-          <h1>워크스페이스 선택</h1>
+          <h1>Select a workspace</h1>
           <p class="auth-description">
-            로그인 이후 작업할 워크스페이스를 선택합니다. 기존 작업 상태는 선택 즉시 복원됩니다.
+            Choose the workspace you want to work in. Existing work is restored when you open it.
           </p>
         </div>
-        <button type="button" class="toolbar-btn" id="workspace-select-logout-btn">로그아웃</button>
+        <button type="button" class="toolbar-btn" id="workspace-select-logout-btn">Log out</button>
       </div>
 
       <div class="workspace-select-create">
@@ -25,23 +25,23 @@
           type="text"
           id="workspace-name-input"
           class="control-input"
-          placeholder="새 워크스페이스 이름"
+          placeholder="New workspace name"
         />
-        <button type="button" class="toolbar-btn primary" id="workspace-create-btn">새로 만들기</button>
+        <button type="button" class="toolbar-btn primary" id="workspace-create-btn">Create</button>
       </div>
 
       <div class="auth-message hidden" id="workspace-select-message"></div>
 
       <section>
-        <div class="workspace-select-section-title">내 워크스페이스</div>
+        <div class="workspace-select-section-title">My workspaces</div>
         <div class="workspace-select-empty hidden" id="workspace-empty-state">
-          아직 만든 워크스페이스가 없습니다. 위에서 새 워크스페이스를 생성해 주세요.
+          You do not have any workspaces yet. Create one above to get started.
         </div>
         <div class="workspace-select-list" id="workspace-select-list"></div>
       </section>
     </section>
   </main>
 
-  <script type="module" th:src="@{/js/features/workspace-select/bootstrap.js}"></script>
+  <script type="module" th:src="@{/dist/assets/workspaceSelect.js}"></script>
 </body>
 </html>

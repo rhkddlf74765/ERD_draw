@@ -1,12 +1,16 @@
 package com.example.ERD_generator.user.workSpace;
 
-import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceSummaryResponse;
-import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedResponse;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
+import com.example.ERD_generator.diagram.application.port.out.ErDiagramRepository;
+import com.example.ERD_generator.diagram.domain.erd.ErDiagramFactory;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
-import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineFinder;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +26,8 @@ public class WorkSpaceLifecycleService {
     private final UserRepository userRepository;
     private final WorkSpaceRepository workSpaceRepository;
     private final WorkSpaceLineEditor workSpaceLineEditor;
-    private final WorkSpaceLineFinder workSpaceLineFinder;
+    private final ErDiagramFactory erDiagramFactory;
+    private final ErDiagramRepository erDiagramRepository;
 
     /**
      * 사용자가 소유한 워크스페이스 요약 목록을 조회한다.
@@ -43,7 +48,7 @@ public class WorkSpaceLifecycleService {
      * @return 생성된 워크스페이스 응답
      */
     @Transactional
-    public WorkSpaceResponse createWorkspace(Long userId, WorkSpaceUpsertRequest request) {
+    public WorkspaceCreatedResponse createWorkspace(Long userId, WorkspaceCreateRequest request) {
         User user = getRequiredUser(userId);
 
         WorkSpace workSpace = WorkSpace.create(request);
@@ -51,7 +56,8 @@ public class WorkSpaceLifecycleService {
         user.addWorkSpace(workSpace);
         workSpaceRepository.save(workSpace);
         workSpaceLineEditor.initializeLines(workSpace.getId());
-        return WorkSpaceResponse.full(workSpace, workSpaceLineFinder.findAllOrdered(workSpace.getId()));
+        erDiagramRepository.save(erDiagramFactory.create(workSpace.getId()));
+        return WorkspaceCreatedResponse.from(workSpace);
     }
 
     /**
@@ -63,12 +69,12 @@ public class WorkSpaceLifecycleService {
      * @return 수정된 워크스페이스 응답
      */
     @Transactional
-    public WorkSpaceResponse updateWorkspaceMeta(Long userId, Long workspaceId, WorkSpaceUpsertRequest request) {
+    public WorkspaceUpdatedResponse updateWorkspaceMeta(Long userId, Long workspaceId, WorkspaceUpdateRequest request) {
         WorkSpace workSpace = getRequiredWorkspace(workspaceId, userId);
 
         workSpace.update(request);
 
-        return WorkSpaceResponse.full(workSpace, workSpaceLineFinder.findAllOrdered(workSpace.getId()));
+        return WorkspaceUpdatedResponse.from(workSpace);
     }
 
     /**
@@ -79,14 +85,14 @@ public class WorkSpaceLifecycleService {
      * @return 선택된 워크스페이스의 기본 응답
      */
     @Transactional
-    public WorkSpaceResponse selectWorkspace(Long userId, Long workspaceId) {
+    public WorkspaceSelectedResponse selectWorkspace(Long userId, Long workspaceId) {
         User user = getRequiredUser(userId);
         WorkSpace workSpace = workSpaceRepository.findSelectionViewByIdAndOwnerId(workspaceId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
 
         user.selectWorkSpace(workSpace);
         userRepository.save(user);
-        return WorkSpaceResponse.full(workSpace, workSpaceLineFinder.findAllOrdered(workSpace.getId()));
+        return WorkspaceSelectedResponse.from(workSpace);
     }
 
     /**

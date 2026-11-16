@@ -52,16 +52,17 @@ public class WorkSpaceLineFinder {
      */
     @Transactional(readOnly = true)
     public WorkSpaceLine findByDisplayNumber(Long workspaceId, int lineNumber) {
-        if (lineNumber < 0) {
+        if (lineNumber < 1) {
             throw new IllegalArgumentException("line number is invalid");
         }
 
         List<WorkSpaceLine> lines = findAllOrdered(workspaceId);
-        if (lineNumber >= lines.size()) {
+        int lineIndex = lineNumber - 1;
+        if (lineIndex >= lines.size()) {
             throw new IllegalArgumentException("line number is invalid");
         }
 
-        return lines.get(lineNumber);
+        return lines.get(lineIndex);
     }
 
     /**
@@ -92,7 +93,7 @@ public class WorkSpaceLineFinder {
         List<WorkSpaceLine> lines = findAllOrdered(workspaceId);
         for (int index = 0; index < lines.size(); index++) {
             if (lines.get(index).getLineId().equals(lineId)) {
-                return index;
+                return index + 1;
             }
         }
 

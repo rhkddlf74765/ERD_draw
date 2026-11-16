@@ -248,6 +248,7 @@ class WorkSpaceLineEditorTest {
                 .thenReturn(Optional.of(line));
         when(lineRepository.countByWorkSpaceId(WORKSPACE_ID)).thenReturn(0L);
         when(sortKeyPolicy.initialKey()).thenReturn(SortKey.initial());
+        when(lineRepository.save(any(WorkSpaceLine.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         editor.deleteLine(WORKSPACE_ID, line.getLineId());
 
@@ -310,15 +311,19 @@ class WorkSpaceLineEditorTest {
     }
 
     @Test
-    @DisplayName("deleteLines rejects deleting all lines")
-    void deleteLines_rejectsDeletingAllLines() {
+    @DisplayName("deleteLines creates blank line when deleting all lines")
+    void deleteLines_createsBlankLineWhenDeletingAllLines() {
         when(lineRepository.countByWorkSpaceIdAndLineIdIn(WORKSPACE_ID, List.of("a", "b"))).thenReturn(2L);
-        when(lineRepository.countByWorkSpaceId(WORKSPACE_ID)).thenReturn(2L);
+        when(lineRepository.countByWorkSpaceId(WORKSPACE_ID)).thenReturn(0L);
+        when(sortKeyPolicy.initialKey()).thenReturn(SortKey.initial());
+        when(lineRepository.save(any(WorkSpaceLine.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThatThrownBy(() -> editor.deleteLines(WORKSPACE_ID, List.of("a", "b")))
-                .isInstanceOf(IllegalArgumentException.class);
+        Optional<WorkSpaceLine> createdBlankLine = editor.deleteLines(WORKSPACE_ID, List.of("a", "b"));
 
-        verify(lineRepository, never()).deleteByWorkSpaceIdAndLineIdIn(any(), any());
+        assertThat(createdBlankLine).isPresent();
+        assertThat(createdBlankLine.get().getWorkSpaceId()).isEqualTo(WORKSPACE_ID);
+        assertThat(createdBlankLine.get().isBlank()).isTrue();
+        verify(lineRepository).deleteByWorkSpaceIdAndLineIdIn(WORKSPACE_ID, List.of("a", "b"));
     }
 
     @Test

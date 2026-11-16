@@ -70,6 +70,11 @@ describe('erdCommandResponseAdapter', () => {
       edges: [{ id: 'edge-1', from: 'node-1', to: 'node-2' }],
       removedNodeIds: ['1', 'node-2'],
       removedEdgeIds: ['edge-2', '3'],
+      addedNodes: [],
+      changedNodes: [],
+      connectedEdges: [],
+      changedEdges: [],
+      disconnectedEdgeIds: ['edge-2', '3'],
     });
     expect(result.erdPatch.nodes[0]).toBe(node);
     expect(result.erdPatch.edges[0]).toBe(edge);
@@ -92,6 +97,11 @@ describe('erdCommandResponseAdapter', () => {
       edges: [{ id: 'edge-1', from: 'node-1', to: 'node-2' }],
       removedNodeIds: ['node-3'],
       removedEdgeIds: ['edge-2'],
+      addedNodes: [],
+      changedNodes: [],
+      connectedEdges: [],
+      changedEdges: [],
+      disconnectedEdgeIds: ['edge-2'],
     });
   });
 
@@ -99,12 +109,71 @@ describe('erdCommandResponseAdapter', () => {
     expect(adaptErdCommandResponse(null)).toEqual({
       lines: [],
       lineMappings: {},
+      lineCommand: {
+        isSuccess: false,
+        nextBlankLine: null,
+        createdBlankLine: null,
+        deletedLineIds: [],
+        rebalancedLines: [],
+      },
       erdPatch: {
         nodes: [],
         edges: [],
         removedNodeIds: [],
         removedEdgeIds: [],
+        addedNodes: [],
+        changedNodes: [],
+        connectedEdges: [],
+        changedEdges: [],
+        disconnectedEdgeIds: [],
       },
     });
+  });
+
+  it('adapts the current backend lineResult and diagramResult response', () => {
+    const rawResponse = {
+      lineResult: {
+        isSuccess: true,
+        deletedLineIds: ['line-2'],
+        nextBlankLine: {
+          lineId: 'line-3',
+          sortKeyValue: 30,
+          rebalancedLines: [{ lineId: 'line-1', newSortKey: 10 }],
+        },
+      },
+      diagramResult: {
+        addedNodes: [{ id: 'node-1' }],
+        changedNodes: [{ id: 'node-2' }],
+        removedNodeIds: ['node-3'],
+        connectedEdges: [{ id: 'edge-1', from: 'node-1', to: 'node-2' }],
+        changedEdges: [{ id: 'edge-2', from: 'node-2', to: 'node-4' }],
+        disconnectedEdgeIds: ['edge-3'],
+      },
+    };
+
+    const result = adaptErdCommandResponse(rawResponse);
+
+    expect(result.lineCommand).toEqual({
+      isSuccess: true,
+      nextBlankLine: {
+        id: 'line-3',
+        sortKey: 30,
+        text: '',
+        rebalancedLines: [{ lineId: 'line-1', newSortKey: 10 }],
+      },
+      createdBlankLine: null,
+      deletedLineIds: ['line-2'],
+      rebalancedLines: [],
+    });
+    expect(result.erdPatch.addedNodes).toEqual([{ id: 'node-1' }]);
+    expect(result.erdPatch.changedNodes).toEqual([{ id: 'node-2' }]);
+    expect(result.erdPatch.connectedEdges).toEqual([
+      { id: 'edge-1', from: 'node-1', to: 'node-2' },
+    ]);
+    expect(result.erdPatch.changedEdges).toEqual([
+      { id: 'edge-2', from: 'node-2', to: 'node-4' },
+    ]);
+    expect(result.erdPatch.removedNodeIds).toEqual(['node-3']);
+    expect(result.erdPatch.disconnectedEdgeIds).toEqual(['edge-3']);
   });
 });

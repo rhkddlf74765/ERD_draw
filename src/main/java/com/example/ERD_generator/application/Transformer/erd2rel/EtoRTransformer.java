@@ -10,7 +10,6 @@ import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.Relati
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationalContextLoader;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationalMappingSpecifier;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationalValidator;
-import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -34,10 +33,11 @@ public class EtoRTransformer implements Transformer<SchemaElement, RelationalMap
     @Transactional
     @Override
     public RelationalMappingResult transform(SchemaElement source) {
+        return transform(source, source.getWorkspaceId());
+    }
 
-        // get userId
-        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
-
+    @Transactional
+    public RelationalMappingResult transform(SchemaElement source, Long workspaceId) {
         // mapping request 생성
         MappingRequest<SchemaElement> request = new MappingRequest<>(source, workspaceId);
 

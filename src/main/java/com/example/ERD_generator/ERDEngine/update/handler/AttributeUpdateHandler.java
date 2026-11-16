@@ -38,6 +38,7 @@ public class AttributeUpdateHandler implements SchemaElementUpdateHandler<Attrib
         updateAttribute(existing, attributeCommand.parsedDTO());
 
         return new SchemaUpdateResult(
+                false,
                 List.of(),
                 existing.getId(),
                 sourceMapper.convert(existing)
@@ -56,13 +57,13 @@ public class AttributeUpdateHandler implements SchemaElementUpdateHandler<Attrib
 
         if (existing instanceof SingleAttribute singleAttribute) {
             singleAttribute.setDataType(dto.getAttributeType());
-            singleAttribute.setConstraints(createConstraints(dto));
+            singleAttribute.replaceConstraints(createConstraints(dto));
             return;
         }
 
         if (existing instanceof MultiAttribute multiAttribute) {
             multiAttribute.setDataType(dto.getAttributeType());
-            multiAttribute.setConstraints(createConstraints(dto));
+            multiAttribute.replaceConstraints(createConstraints(dto));
         }
     }
 

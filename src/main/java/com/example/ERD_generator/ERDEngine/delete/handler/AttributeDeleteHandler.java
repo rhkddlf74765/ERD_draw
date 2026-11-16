@@ -24,20 +24,8 @@ public class AttributeDeleteHandler implements SchemaElementDeleteHandler<Attrib
      * Attribute를 부모와 분리한 뒤 삭제한다.
      */
     public void delete(Attribute element) {
-        Attribute deletionTarget = resolveDeletionTarget(element);
-        detachDeletionTarget(deletionTarget);
-        attributeRepository.delete(deletionTarget);
-    }
-
-    private Attribute resolveDeletionTarget(Attribute attr) {
-        Attribute current = attr;
-
-        while (current.getParentAttribute() != null
-                && current.getParentAttribute().getChildAttributes().size() == 1) {
-            current = current.getParentAttribute();
-        }
-
-        return current;
+        detachDeletionTarget(element);
+        attributeRepository.delete(element);
     }
 
     private void detachDeletionTarget(Attribute deletionTarget) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPatch } from '../erdDiagramPatch.js';
+import { applyDiagramStructureChanged, applyPatch } from '../erdDiagramPatch.js';
 
 describe('erdDiagramPatch domain', () => {
   it('merges delta nodes into current ERD state', () => {
@@ -106,5 +106,99 @@ describe('erdDiagramPatch domain', () => {
     expect(result.edges.map((edge) => edge.id)).toEqual(['edge-3']);
     expect(currentErd.nodes).toHaveLength(3);
     expect(currentErd.edges).toHaveLength(3);
+  });
+
+  it('removes disconnected edges even when related nodes remain', () => {
+    const currentErd = {
+      nodes: [
+        { id: 'node-1', label: 'User' },
+        { id: 'node-2', label: 'Order' },
+      ],
+      edges: [
+        { id: 'edge-1', from: 'node-1', to: 'node-2' },
+        { id: 'edge-2', from: 'node-2', to: 'node-1' },
+      ],
+    };
+
+    const result = applyPatch(currentErd, {
+      edges: [],
+      removedEdgeIds: ['edge-1'],
+    });
+
+    expect(result.nodes.map((node) => node.id)).toEqual(['node-1', 'node-2']);
+    expect(result.edges.map((edge) => edge.id)).toEqual(['edge-2']);
+  });
+
+  it('applies backend DiagramStructureChanged response shape', () => {
+    const currentErd = {
+      nodes: [
+        { id: 'node-1', label: 'User' },
+        { id: 'node-2', label: 'Order' },
+      ],
+      edges: [
+        { id: 'edge-1', from: 'node-1', to: 'node-2' },
+      ],
+    };
+
+    const result = applyDiagramStructureChanged(currentErd, {
+      addedNodes: [
+        { id: 'node-3', label: 'Payment' },
+      ],
+      changedNodes: [
+        { id: 'node-1', label: 'Customer' },
+      ],
+      removedNodeIds: ['node-2'],
+      connectedEdges: [],
+      changedEdges: [],
+      disconnectedEdgeIds: ['edge-1'],
+    });
+
+    expect(result).toEqual({
+      nodes: [
+        { id: 'node-1', label: 'Customer' },
+        { id: 'node-3', label: 'Payment' },
+      ],
+      edges: [],
+    });
+  });
+
+  it('updates attribute underline flag when PK constraint changes', () => {
+    const currentErd = {
+      nodes: [
+        {
+          id: 'attribute-aa',
+          name: 'aa',
+          type: 'ATTRIBUTE',
+          labelUnderline: false,
+        },
+      ],
+      edges: [],
+    };
+
+    const underlined = applyDiagramStructureChanged(currentErd, {
+      changedNodes: [
+        {
+          id: 'attribute-aa',
+          name: 'aa',
+          type: 'ATTRIBUTE',
+          labelUnderline: true,
+        },
+      ],
+    });
+
+    expect(underlined.nodes[0].labelUnderline).toBe(true);
+
+    const plain = applyDiagramStructureChanged(underlined, {
+      changedNodes: [
+        {
+          id: 'attribute-aa',
+          name: 'aa',
+          type: 'ATTRIBUTE',
+          labelUnderline: false,
+        },
+      ],
+    });
+
+    expect(plain.nodes[0].labelUnderline).toBe(false);
   });
 });

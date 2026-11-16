@@ -11,6 +11,7 @@ import com.example.ERD_generator.user.workSpace.workSpaceLine.sortkey.SortKeyPol
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -149,7 +150,7 @@ public class WorkSpaceLineEditor {
      * @param lineId 삭제할 라인 id
      */
     @Transactional
-    public void deleteLine(
+    public Optional<WorkSpaceLine> deleteLine(
             Long workSpaceId,
             String lineId
     ) {
@@ -157,7 +158,7 @@ public class WorkSpaceLineEditor {
         lineRepository.delete(line);
         lineRepository.flush();
 
-        ensureAtLeastOneBlankLine(workSpaceId);
+        return ensureAtLeastOneBlankLine(workSpaceId);
     }
 
     /**
@@ -166,29 +167,29 @@ public class WorkSpaceLineEditor {
      * @param line 삭제할 라인 엔티티
      */
     @Transactional
-    public void deleteLine(WorkSpaceLine line) {
+    public Optional<WorkSpaceLine> deleteLine(WorkSpaceLine line) {
         if (line == null) {
             throw new IllegalArgumentException("Line does not exist");
         }
 
-        deleteLine(line.getWorkSpaceId(), line.getLineId());
+        return deleteLine(line.getWorkSpaceId(), line.getLineId());
     }
 
     /**
      * 여러 라인을 한 번에 삭제한다.
      * <p>
-     * 요청 라인들이 모두 대상 워크스페이스에 속하는지 확인하고, 모든 라인이 삭제되는 경우는 거부한다.
+     * 요청 라인들이 모두 대상 워크스페이스에 속하는지 확인하고, 모든 라인이 삭제되는 경우 새 빈 라인을 생성한다.
      *
      * @param workSpaceId 워크스페이스 id
      * @param lineIds 삭제할 라인 id 목록
      */
     @Transactional
-    public void deleteLines(
+    public Optional<WorkSpaceLine> deleteLines(
             Long workSpaceId,
             List<String> lineIds
     ) {
         if (lineIds == null || lineIds.isEmpty()) {
-            return;
+            return Optional.empty();
         }
 
         List<String> distinctLineIds = lineIds.stream()
@@ -197,7 +198,7 @@ public class WorkSpaceLineEditor {
                 .toList();
 
         if (distinctLineIds.isEmpty()) {
-            return;
+            return Optional.empty();
         }
 
         long deleteTargetCount =
@@ -206,14 +207,9 @@ public class WorkSpaceLineEditor {
             throw new IllegalArgumentException("Some lines do not belong to workspace or do not exist.");
         }
 
-        long currentLineCount = lineRepository.countByWorkSpaceId(workSpaceId);
-        if (currentLineCount <= deleteTargetCount) {
-            throw new IllegalArgumentException("Workspace must have at least one line.");
-        }
-
         lineRepository.deleteByWorkSpaceIdAndLineIdIn(workSpaceId, distinctLineIds);
         lineRepository.flush();
-        ensureAtLeastOneBlankLine(workSpaceId);
+        return ensureAtLeastOneBlankLine(workSpaceId);
     }
 
     /**
@@ -293,9 +289,9 @@ public class WorkSpaceLineEditor {
      *
      * @param workSpaceId 워크스페이스 id
      */
-    private void ensureAtLeastOneBlankLine(Long workSpaceId) {
+    private Optional<WorkSpaceLine> ensureAtLeastOneBlankLine(Long workSpaceId) {
         if (lineRepository.countByWorkSpaceId(workSpaceId) > 0) {
-            return;
+            return Optional.empty();
         }
 
         WorkSpaceLine blankLine = WorkSpaceLine.blank(
@@ -303,6 +299,6 @@ public class WorkSpaceLineEditor {
                 sortKeyPolicy.initialKey()
         );
 
-        lineRepository.save(blankLine);
+        return Optional.of(lineRepository.save(blankLine));
     }
 }

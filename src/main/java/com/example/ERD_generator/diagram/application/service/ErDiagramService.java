@@ -14,6 +14,7 @@ import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
+import com.example.ERD_generator.diagram.domain.common.view.DiagramViewportView;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagram;
 import com.example.ERD_generator.diagram.domain.erd.change.ErdNodeStyleChange;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
@@ -49,12 +50,13 @@ public class ErDiagramService
     public DiagramView getDiagram(
             Long workspaceId
     ) {
-        ErDiagram diagram =
-                getDiagramByWorkspaceId(
-                        workspaceId
+        return repository.findViewByWorkspaceId(workspaceId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Diagram not found: "
+                                        + workspaceId
+                        )
                 );
-
-        return diagram.snapshot();
     }
 
     @Override
@@ -65,7 +67,7 @@ public class ErDiagramService
         Objects.requireNonNull(mutation);
 
         ErDiagram diagram =
-                getDiagramByWorkspaceId(
+                repository.getOrCreateByWorkspaceId(
                         workspaceId
                 );
 
@@ -73,7 +75,9 @@ public class ErDiagramService
                 diagram.syncWithSchemaMutation(mutation);
 
         if (!changed.isEmpty()) {
-            repository.save(
+            repository.applyStructureChange(
+                    workspaceId,
+                    changed,
                     diagram
             );
         }
@@ -95,8 +99,10 @@ public class ErDiagramService
                 change
         );
 
-        repository.save(
-                diagram
+        repository.updateNodePosition(
+                workspaceId,
+                change.nodeId(),
+                change.position()
         );
 
         return NodeMoved.from(
@@ -206,6 +212,22 @@ public class ErDiagramService
         );
 
         return diagram.snapshot();
+    }
+
+    @Override
+    public DiagramViewportView updateViewport(
+            Long workspaceId,
+            DiagramViewportView request
+    ) {
+        Objects.requireNonNull(workspaceId);
+        Objects.requireNonNull(request);
+
+        repository.updateViewport(
+                workspaceId,
+                request
+        );
+
+        return request;
     }
 
     private ErDiagram getDiagramByWorkspaceId(

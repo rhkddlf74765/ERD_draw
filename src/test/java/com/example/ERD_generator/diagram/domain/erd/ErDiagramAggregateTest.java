@@ -14,6 +14,7 @@ import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -104,6 +105,131 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
+    void shouldUpdateAttributeProjectionInPlaceWithoutCreatingDuplicateBinding() {
+        createEntity(
+                100L,
+                "Customer"
+        );
+        createAttribute(
+                200L,
+                100L,
+                "email"
+        );
+        DiagramNodeId originalNodeId =
+                diagram.bindingMappings().get(200L);
+
+        DiagramStructureChanged changed =
+                diagram.syncWithSchemaMutation(
+                        new SchemaMutationResult.SchemaUpdateResult(
+                                false,
+                                List.of(),
+                                200L,
+                                new AttributeSource(
+                                        200L,
+                                        "emailAddress",
+                                        AttributeSourceType.SINGLE,
+                                        100L,
+                                        EntryType.ENTITY
+                                )
+                        )
+                );
+
+        assertThat(changed.changedNodes())
+                .singleElement()
+                .satisfies(node -> {
+                    assertThat(node.id())
+                            .isEqualTo(originalNodeId.value());
+                    assertThat(node.labelUnderline())
+                            .isFalse();
+                });
+        assertThat(diagram.bindingMappings().get(200L))
+                .isEqualTo(originalNodeId);
+        assertThat(diagram.nodes())
+                .filteredOn(node -> node.getId().equals(originalNodeId))
+                .singleElement()
+                .satisfies(node ->
+                        assertThat(node.displayName())
+                                .isEqualTo("emailAddress")
+                );
+        assertThat(diagram.nodes()).hasSize(2);
+        assertThat(diagram.edges()).hasSize(1);
+    }
+
+    @Test
+    void shouldUnderlineAttributeProjectionWhenAttributeHasPrimaryKeyConstraint() {
+        createEntity(
+                100L,
+                "Customer"
+        );
+
+        AttributeSource source =
+                new AttributeSource(
+                        200L,
+                        "id",
+                        AttributeSourceType.SINGLE,
+                        100L,
+                        EntryType.ENTITY,
+                        true
+                );
+
+        DiagramStructureChanged changed =
+                diagram.syncWithSchemaMutation(
+                        new SchemaMutationResult.SchemaCreateResult(
+                                source.id(),
+                                source
+                        )
+                );
+
+        assertThat(changed.addedNodes())
+                .singleElement()
+                .satisfies(node -> {
+                    assertThat(node.name())
+                            .isEqualTo("id");
+                    assertThat(node.labelUnderline())
+                            .isTrue();
+                });
+    }
+
+    @Test
+    void shouldReturnChangedAttributeProjectionWhenPrimaryKeyConstraintChangesInPlace() {
+        createEntity(
+                100L,
+                "Customer"
+        );
+        createAttribute(
+                200L,
+                100L,
+                "email"
+        );
+
+        DiagramStructureChanged changed =
+                diagram.syncWithSchemaMutation(
+                        new SchemaMutationResult.SchemaUpdateResult(
+                                false,
+                                List.of(),
+                                200L,
+                                new AttributeSource(
+                                        200L,
+                                        "email",
+                                        AttributeSourceType.SINGLE,
+                                        100L,
+                                        EntryType.ENTITY,
+                                        true
+                                )
+                        )
+                );
+
+        assertThat(changed.changedNodes())
+                .singleElement()
+                .satisfies(node -> {
+                    assertThat(node.name())
+                            .isEqualTo("email");
+                    assertThat(node.labelUnderline())
+                            .isTrue();
+                });
+    }
+
+    @Test
     // attribute 생성 과정에 부모 스키마 객체 데이터가 담겨있지 않았다면 에러를 발생시켜야 한다.
     void shouldRejectAttributeCreationWhenOwnerEntityDoesNotExist() {
         assertThatThrownBy(() ->
@@ -186,6 +312,20 @@ public class ErDiagramAggregateTest {
                         "1",
                         "N"
                 );
+
+        assertThat(changed.connectedEdges())
+                .anySatisfy(edge -> {
+                    assertThat(edge.sourceEndpoint().cardinality())
+                            .isEqualTo(CardinalitySource.ONE.name());
+                    assertThat(edge.sourceEndpoint().participation())
+                            .isEqualTo(ParticipationSource.TOTAL.name());
+                })
+                .anySatisfy(edge -> {
+                    assertThat(edge.sourceEndpoint().cardinality())
+                            .isEqualTo(CardinalitySource.MANY.name());
+                    assertThat(edge.sourceEndpoint().participation())
+                            .isEqualTo(ParticipationSource.PARTIAL.name());
+                });
     }
 
     @Test
@@ -318,6 +458,7 @@ public class ErDiagramAggregateTest {
         DiagramStructureChanged changed =
                 diagram.syncWithSchemaMutation(
                         new SchemaMutationResult.SchemaUpdateResult(
+                                true,
                                 List.of(100L),
                                 updatedSource.id(),
                                 updatedSource
@@ -387,9 +528,8 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 특정 타입의 노드에 대해 커스텀으로 스타일을 변경할 경우,
-    // 기존 노드와 새롭게 생성되는 노드가 모두 해당 커스텀 스타일을 반영해야 한다.
-    void shouldApplyCustomStyleToExistingAndFutureNodesOfSameType() {
+    @DisplayName("custom type style is applied to all existing and future ERD nodes of the same type")
+    void customTypeStyleIsAppliedToAllExistingAndFutureErdNodesOfTheSameType() {
         createEntity(
                 100L,
                 "Customer"

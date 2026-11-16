@@ -41,6 +41,23 @@ class LineSchemaCommandFacade {
         ));
     }
 
+    List<String> findDeletedLineIdsForReplace(
+            Long workspaceId,
+            List<Long> removedElementIds,
+            String retainedLineId
+    ) {
+        if (removedElementIds == null || removedElementIds.isEmpty()) {
+            return List.of();
+        }
+
+        return lineSchemaQueryService.findLinesByElementIds(workspaceId, removedElementIds)
+                .stream()
+                .filter(line -> !line.getLineId().equals(retainedLineId))
+                .sorted(WorkSpaceLine.SORT_KEY_DESC)
+                .map(WorkSpaceLine::getLineId)
+                .toList();
+    }
+
     SchemaDeleteResult delete(Long workspaceId, WorkSpaceLine line) {
         if (line.isUnbound()) {
             throw new IllegalArgumentException("line does not reference a schema element: " + line.getLineId());

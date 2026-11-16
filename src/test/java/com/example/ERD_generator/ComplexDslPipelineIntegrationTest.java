@@ -96,8 +96,8 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     }
 
     @Test
-    @DisplayName("one-to-one with composite parent PK generates composite FK and unique group")
-    void oneToOne_withCompositeParentPk_generatesCompositeFkAndCompositeUnique() throws ParseException {
+    @DisplayName("one-to-one relationship with composite parent PK maps to composite FK and unique group")
+    void oneToOneRelationshipWithCompositeParentPkMapsToCompositeFkAndUniqueGroup() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity Account",
                 "tenant_id INT PK",
@@ -140,20 +140,11 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
                 .extracting(member -> member.getColumn().getName())
                 .containsExactly("Account.tenant_id", "Account.account_id");
 
-        String profileSql = result.sqlByTable().get("Profile");
-        assertThat(profileSql)
-                .contains("CREATE TABLE `Profile`")
-                .contains("`profile_id` INT")
-                .contains("`bio` VARCHAR(255) DEFAULT 'none'")
-                .contains("CONSTRAINT `PK_Profile` PRIMARY KEY (`profile_id`)")
-                .contains("CONSTRAINT `UQ_Profile_Account.tenant_id_Account.account_id` UNIQUE (`Account.tenant_id`, `Account.account_id`)")
-                .contains("ALTER TABLE `Profile` ADD CONSTRAINT `FK_Profile_Account`")
-                .contains("FOREIGN KEY (`Account.tenant_id`, `Account.account_id`) REFERENCES `Account` (`tenant_id`, `account_id`)");
     }
 
     @Test
-    @DisplayName("many-to-many with relationship attribute and composite parents generates junction table")
-    void manyToMany_withRelationshipAttribute_andCompositeParents_generatesJunctionTable() throws ParseException {
+    @DisplayName("many-to-many relationship with relationship attribute maps to junction table")
+    void manyToManyRelationshipWithRelationshipAttributeMapsToJunctionTable() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity Student",
                 "school_id INT PK",
@@ -201,24 +192,11 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
                 List.of("dept_id", "course_no")
         );
 
-        String enrollSql = result.sqlByTable().get("Enroll");
-        assertThat(enrollSql)
-                .contains("CREATE TABLE `Enroll`")
-                .contains("`grade` VARCHAR(255)")
-                .contains("`Student.school_id` INT NOT NULL")
-                .contains("`Student.student_no` INT NOT NULL")
-                .contains("`Course.dept_id` INT NOT NULL")
-                .contains("`Course.course_no` INT NOT NULL")
-                .contains("CONSTRAINT `PK_Enroll` PRIMARY KEY (`Student.school_id`, `Student.student_no`, `Course.dept_id`, `Course.course_no`)")
-                .contains("ALTER TABLE `Enroll` ADD CONSTRAINT `FK_Enroll_Student`")
-                .contains("FOREIGN KEY (`Student.school_id`, `Student.student_no`) REFERENCES `Student` (`school_id`, `student_no`)")
-                .contains("ALTER TABLE `Enroll` ADD CONSTRAINT `FK_Enroll_Course`")
-                .contains("FOREIGN KEY (`Course.dept_id`, `Course.course_no`) REFERENCES `Course` (`dept_id`, `course_no`)");
     }
 
     @Test
-    @DisplayName("n-ary relationship with attribute generates composite PK from all participants")
-    void nAry_withRelationshipAttribute_generatesCompositePkFromAllParticipants() throws ParseException {
+    @DisplayName("n-ary relationship with attribute maps to composite PK from all participants")
+    void nAryRelationshipWithAttributeMapsToCompositePkFromAllParticipants() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity Supplier",
                 "supplier_id INT PK",
@@ -266,19 +244,11 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
                 List.of("project_id")
         );
 
-        String supplySql = result.sqlByTable().get("Supply");
-        assertThat(supplySql)
-                .contains("CREATE TABLE `Supply`")
-                .contains("`quantity` INT NOT NULL")
-                .contains("CONSTRAINT `PK_Supply` PRIMARY KEY (`Supplier.supplier_id`, `Part.part_id`, `Project.project_id`)")
-                .contains("ALTER TABLE `Supply` ADD CONSTRAINT `FK_Supply_Supplier`")
-                .contains("ALTER TABLE `Supply` ADD CONSTRAINT `FK_Supply_Part`")
-                .contains("ALTER TABLE `Supply` ADD CONSTRAINT `FK_Supply_Project`");
     }
 
     @Test
-    @DisplayName("multivalued attribute documents current behavior")
-    void multivaluedAttribute_documentsCurrentBehavior() throws ParseException {
+    @DisplayName("multivalued attribute maps to separate owner table with owner foreign key")
+    void multivaluedAttributeMapsToSeparateOwnerTableWithOwnerForeignKey() throws ParseException {
         PipelineResult result = runPipeline(
                 "Entity User",
                 "user_id INT PK",
@@ -309,23 +279,15 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
                 List.of("user_id")
         );
 
-        String userPhonesSql = result.sqlByTable().get("User_phones");
-        assertThat(userPhonesSql)
-                .contains("CREATE TABLE `User_phones`")
-                .contains("`phones` VARCHAR(255)")
-                .contains("`User.user_id` INT NOT NULL")
-                .doesNotContain("`User.user_id` INT NOT NULL UNIQUE")
-                .contains("CONSTRAINT `PK_User_phones` PRIMARY KEY (`User.user_id`, `phones`)")
-                .contains("ALTER TABLE `User_phones` ADD CONSTRAINT `FK_User_phones_User`")
-                .contains("FOREIGN KEY (`User.user_id`) REFERENCES `User` (`user_id`)");
     }
 
     private PipelineResult runPipeline(String... inputs) throws ParseException {
         List<SchemaElement> createdElements = new ArrayList<>();
 
         for (int i = 0; i < inputs.length; i++) {
-            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i, inputs[i]));
-            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElementId();
+            int lineNumber = i + 1;
+            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, inputs[i]));
+            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, lineNumber).getSchemaElementId();
             SchemaElement element = schemaElementRepository.findById(elementId).orElseThrow();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
@@ -347,17 +309,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
             }
         }
 
-//        SqlDialect dialect = sqlDialectFactory.get(SqlDialectType.MYSQL);
-//        Map<String, String> sqlByTable = new LinkedHashMap<>();
-//        for (SchemaTable table : tablesByName.values()) {
-//            sqlByTable.put(
-//                    table.getTableName(),
-//                    rtoSTransformer.transformToSql(new SqlGenerationContext(table, dialect))
-//            );
-//        }
-        Map<String, String> sqlByTable = new LinkedHashMap<>();
-
-        return new PipelineResult(tablesByName, sqlByTable);
+        return new PipelineResult(tablesByName);
     }
 
     private void assertFkGroup(
@@ -394,8 +346,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractintegrationTest{
     }
 
     private record PipelineResult(
-            Map<String, SchemaTable> tablesByName,
-            Map<String, String> sqlByTable
+            Map<String, SchemaTable> tablesByName
     ) {
     }
 

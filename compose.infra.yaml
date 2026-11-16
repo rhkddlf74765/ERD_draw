@@ -1,0 +1,42 @@
+## Spring Boot 완성 전 인프라 검증
+
+services:
+
+  app:
+    image: python:3.14.7-alpine
+
+    restart: unless-stopped
+
+    command:
+      [
+        "python",
+        "-m",
+        "http.server",
+        "8080",
+        "--bind",
+        "0.0.0.0",
+        "--directory",
+        "/mock"
+      ]
+
+    volumes:
+      - ./deploy/mock:/mock:ro
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health.txt', timeout=2)"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+    networks:
+      - erd-network

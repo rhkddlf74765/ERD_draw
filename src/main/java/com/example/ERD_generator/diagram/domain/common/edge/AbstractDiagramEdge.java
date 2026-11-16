@@ -91,4 +91,12 @@ public abstract class AbstractDiagramEdge<S extends EdgeStyle> {
                 Objects.requireNonNull(style);
     }
 
+    public DiagramEdgeEndpoint sourceEndpoint() {
+        return DiagramEdgeEndpoint.empty();
+    }
+
+    public DiagramEdgeEndpoint targetEndpoint() {
+        return DiagramEdgeEndpoint.empty();
+    }
+
 }

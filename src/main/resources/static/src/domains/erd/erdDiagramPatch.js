@@ -1,110 +1,101 @@
 import { createEmptyDiagram } from './erdDiagram.js';
 
-export function applyPatch(currentErd, delta, removedNodeIds = []) {
-  const current = normalizeDiagram(currentErd);
-  const patch = normalizeDiagram(delta);
-  const removedIdSet = new Set(Array.isArray(removedNodeIds) ? removedNodeIds : []);
+export function applyDiagramStructureChanged(currentDiagram, structureChanged) {
+  const source = structureChanged && typeof structureChanged === 'object'
+    ? structureChanged
+    : {};
 
-  const currentNodes = current.nodes.filter((node) => !removedIdSet.has(node.id));
-  const deltaNodes = patch.nodes.filter((node) => !removedIdSet.has(node.id));
+  return applyPatch(currentDiagram, {
+    nodes: [
+      ...normalizeArray(source.addedNodes),
+      ...normalizeArray(source.changedNodes),
+    ],
+    edges: [
+      ...normalizeArray(source.connectedEdges),
+      ...normalizeArray(source.changedEdges),
+    ],
+    removedNodeIds: source.removedNodeIds,
+    removedEdgeIds: source.disconnectedEdgeIds,
+  });
+}
+
+export function applyPatch(currentErd, delta = {}, removedNodeIds = []) {
+  const current = normalizeDiagram(currentErd);
+  const patch = normalizePatch(delta, removedNodeIds);
+
+  const removedNodeIdSet = toIdSet(patch.removedNodeIds);
+  const removedEdgeIdSet = toIdSet(patch.removedEdgeIds);
+
+  const currentNodes = current.nodes.filter((node) => !removedNodeIdSet.has(node.id));
+  const deltaNodes = patch.nodes.filter((node) => !removedNodeIdSet.has(node.id));
   const nextNodes = mergeNodes(currentNodes, deltaNodes);
 
   const nextNodeIdSet = new Set(nextNodes.map((node) => node.id));
 
   const currentEdges = current.edges.filter((edge) => (
-    !removedIdSet.has(edge.from) &&
-    !removedIdSet.has(edge.to) &&
+    !removedEdgeIdSet.has(edge.id) &&
+    !removedNodeIdSet.has(edge.from) &&
+    !removedNodeIdSet.has(edge.to) &&
     nextNodeIdSet.has(edge.from) &&
     nextNodeIdSet.has(edge.to)
   ));
 
   const deltaEdges = patch.edges.filter((edge) => (
-    !removedIdSet.has(edge.from) &&
-    !removedIdSet.has(edge.to) &&
+    !removedEdgeIdSet.has(edge.id) &&
+    !removedNodeIdSet.has(edge.from) &&
+    !removedNodeIdSet.has(edge.to) &&
     nextNodeIdSet.has(edge.from) &&
     nextNodeIdSet.has(edge.to)
   ));
 
   return {
+    ...current,
     nodes: nextNodes,
     edges: mergeEdges(currentEdges, deltaEdges),
   };
 }
 
 export function mergeNodes(currentNodes, deltaNodes) {
-  const safeCurrentNodes = Array.isArray(currentNodes) ? currentNodes : [];
-  const safeDeltaNodes = Array.isArray(deltaNodes) ? deltaNodes : [];
-  const deltaNodeMap = new Map();
-
-  for (let index = 0; index < safeDeltaNodes.length; index += 1) {
-    const node = safeDeltaNodes[index];
-    if (hasValidId(node)) {
-      deltaNodeMap.set(node.id, node);
-    }
-  }
-
-  const currentNodeIdSet = new Set();
-  const mergedNodes = [];
-
-  for (let index = 0; index < safeCurrentNodes.length; index += 1) {
-    const node = safeCurrentNodes[index];
-
-    if (!hasValidId(node)) {
-      continue;
-    }
-
-    currentNodeIdSet.add(node.id);
-
-    const deltaNode = deltaNodeMap.get(node.id);
-    mergedNodes.push(deltaNode ? { ...node, ...deltaNode } : node);
-  }
-
-  for (let index = 0; index < safeDeltaNodes.length; index += 1) {
-    const node = safeDeltaNodes[index];
-
-    if (hasValidId(node) && !currentNodeIdSet.has(node.id)) {
-      currentNodeIdSet.add(node.id);
-      mergedNodes.push({ ...node });
-    }
-  }
-
-  return mergedNodes;
+  return mergeById(currentNodes, deltaNodes, hasValidId);
 }
 
 export function mergeEdges(currentEdges, deltaEdges) {
-  const safeCurrentEdges = Array.isArray(currentEdges) ? currentEdges : [];
-  const safeDeltaEdges = Array.isArray(deltaEdges) ? deltaEdges : [];
+  return mergeById(currentEdges, deltaEdges, hasValidEdge);
+}
+
+function mergeById(currentItems, deltaItems, isValid) {
+  const safeCurrentItems = normalizeArray(currentItems).filter(isValid);
+  const safeDeltaItems = normalizeArray(deltaItems).filter(isValid);
+
+  if (safeDeltaItems.length === 0) {
+    return safeCurrentItems;
+  }
+
   const deltaEdgeMap = new Map();
 
-  for (let index = 0; index < safeDeltaEdges.length; index += 1) {
-    const edge = safeDeltaEdges[index];
-    if (hasValidEdge(edge)) {
-      deltaEdgeMap.set(edge.id, edge);
-    }
+  for (let index = 0; index < safeDeltaItems.length; index += 1) {
+    const item = safeDeltaItems[index];
+    deltaEdgeMap.set(item.id, item);
   }
 
   const currentEdgeIdSet = new Set();
   const mergedEdges = [];
 
-  for (let index = 0; index < safeCurrentEdges.length; index += 1) {
-    const edge = safeCurrentEdges[index];
+  for (let index = 0; index < safeCurrentItems.length; index += 1) {
+    const item = safeCurrentItems[index];
 
-    if (!hasValidEdge(edge)) {
-      continue;
-    }
+    currentEdgeIdSet.add(item.id);
 
-    currentEdgeIdSet.add(edge.id);
-
-    const deltaEdge = deltaEdgeMap.get(edge.id);
-    mergedEdges.push(deltaEdge ? { ...edge, ...deltaEdge } : edge);
+    const deltaEdge = deltaEdgeMap.get(item.id);
+    mergedEdges.push(deltaEdge ? { ...item, ...deltaEdge } : item);
   }
 
-  for (let index = 0; index < safeDeltaEdges.length; index += 1) {
-    const edge = safeDeltaEdges[index];
+  for (let index = 0; index < safeDeltaItems.length; index += 1) {
+    const item = safeDeltaItems[index];
 
-    if (hasValidEdge(edge) && !currentEdgeIdSet.has(edge.id)) {
-      currentEdgeIdSet.add(edge.id);
-      mergedEdges.push({ ...edge });
+    if (!currentEdgeIdSet.has(item.id)) {
+      currentEdgeIdSet.add(item.id);
+      mergedEdges.push({ ...item });
     }
   }
 
@@ -123,7 +114,35 @@ function normalizeDiagram(value) {
     edges: Array.isArray(value.edges)
       ? value.edges.filter((edge) => edge && typeof edge === 'object')
       : [],
+    viewport: value.viewport,
   };
+}
+
+function normalizePatch(delta, legacyRemovedNodeIds) {
+  const source = delta && typeof delta === 'object' ? delta : {};
+
+  return {
+    nodes: normalizeArray(source.nodes),
+    edges: normalizeArray(source.edges),
+    removedNodeIds: Array.isArray(source.removedNodeIds)
+      ? source.removedNodeIds
+      : legacyRemovedNodeIds,
+    removedEdgeIds: source.removedEdgeIds,
+  };
+}
+
+function normalizeArray(value) {
+  return Array.isArray(value)
+    ? value.filter((item) => item && typeof item === 'object')
+    : [];
+}
+
+function toIdSet(value) {
+  return new Set(
+    (Array.isArray(value) ? value : [])
+      .filter((id) => id != null)
+      .map(String),
+  );
 }
 
 function hasValidId(value) {

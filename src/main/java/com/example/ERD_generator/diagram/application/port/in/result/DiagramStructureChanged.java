@@ -64,6 +64,20 @@ public record DiagramStructureChanged(
         );
     }
 
+    public static DiagramStructureChanged changed(
+            List<DiagramNodeView> nodes,
+            List<DiagramEdgeView> edges
+    ) {
+        return new DiagramStructureChanged(
+                List.of(),
+                nodes,
+                List.of(),
+                List.of(),
+                edges,
+                List.of()
+        );
+    }
+
     public DiagramStructureChanged merge(
             DiagramStructureChanged other
     ) {

@@ -47,11 +47,11 @@ public record RelationalTableStyle(
 
     @Override
     public String fillColor() {
-        return "";
+        return bodyBackgroundColor;
     }
 
     @Override
     public double height() {
-        return 0;
+        return headerHeight + rowHeight;
     }
 }

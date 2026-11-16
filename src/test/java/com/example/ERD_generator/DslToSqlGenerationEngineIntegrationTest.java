@@ -5,10 +5,13 @@ import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingResult;
+import com.example.ERD_generator.applicationLayer.SqlGenerationApplicationService;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import com.example.ERD_generator.applicationLayer.SchemaCommandOrchestrator;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
+import com.example.ERD_generator.sql.domain.generation.SqlGeneratedContent;
 import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
@@ -48,11 +51,8 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractintegrationTest {
     @Autowired
     private EtoRTransformer etoRTransformer;
 
-//    @Autowired
-//    private RtoSTransformer rtoSTransformer;
-//
-//    @Autowired
-//    private SqlDialectFactory sqlDialectFactory;
+    @Autowired
+    private SqlGenerationApplicationService sqlGenerationApplicationService;
 
     @Autowired
     private EntityManager em;
@@ -90,8 +90,8 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractintegrationTest {
     }
 
     @Test
-    @DisplayName("full pipeline converts DSL to ERD, relational model, and SQL")
-    void fullPipelineTest() throws ParseException {
+    @DisplayName("DSL lines create schema elements, persist relational model, and generate SQL")
+    void dslLinesCreateSchemaElementsPersistRelationalModelAndGenerateSql() throws ParseException {
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
         mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
 
@@ -107,8 +107,9 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractintegrationTest {
 
         List<SchemaElement> createdElements = new ArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
-            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i, inputs[i]));
-            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, i).getSchemaElementId();
+            int lineNumber = i + 1;
+            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, inputs[i]));
+            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, lineNumber).getSchemaElementId();
             SchemaElement element = schemaElementRepository.findById(elementId).orElseThrow();
             if (!(element instanceof Attribute)) {
                 createdElements.add(element);
@@ -132,32 +133,22 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractintegrationTest {
 
         assertThat(tablesByName).containsKeys("User", "Post");
 
-//        SqlDialect dialect = sqlDialectFactory.get(SqlDialectType.MYSQL);
-//
-//        String userSql = rtoSTransformer.transformToSql(
-//                new SqlGenerationContext(tablesByName.get("User"), dialect)
-//        );
-//        String postSql = rtoSTransformer.transformToSql(
-//                new SqlGenerationContext(tablesByName.get("Post"), dialect)
-//        );
+        SqlGeneratedContent generatedContent =
+                sqlGenerationApplicationService.generateSql(mockedUserId, workspaceId);
+        String generatedSql = String.join("\n", generatedContent.statements());
 
-        String userSql = "";
-        String postSql = "";
-
-        assertThat(userSql)
-                .contains("CREATE TABLE `User`")
-                .contains("`id` INT")
-                .contains("`name` VARCHAR(255) NOT NULL")
-                .contains("CONSTRAINT `PK_User` PRIMARY KEY (`id`)");
-
-        assertThat(postSql)
-                .contains("CREATE TABLE `Post`")
-                .contains("`post_id` INT")
-                .contains("`title` VARCHAR(255)")
-                .contains("`User.id` INT")
-                .contains("CONSTRAINT `PK_Post` PRIMARY KEY (`post_id`)")
-                .contains("ALTER TABLE `Post` ADD CONSTRAINT `FK_Post_User`")
-                .contains("FOREIGN KEY (`User.id`) REFERENCES `User` (`id`)");
+        assertThat(generatedSql)
+                .contains("CREATE TABLE \"User\"")
+                .contains("\"id\" INTEGER")
+                .contains("\"name\" VARCHAR NOT NULL")
+                .contains("PRIMARY KEY (\"id\")")
+                .contains("CREATE TABLE \"Post\"")
+                .contains("\"post_id\" INTEGER")
+                .contains("\"title\" VARCHAR")
+                .contains("\"User.id\" INTEGER")
+                .contains("PRIMARY KEY (\"post_id\")")
+                .contains("ALTER TABLE \"Post\" ADD CONSTRAINT")
+                .contains("FOREIGN KEY (\"User.id\") REFERENCES \"User\" (\"id\")");
     }
 
     private WorkSpace createWorkspace() {
@@ -168,7 +159,7 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractintegrationTest {
                 .role(Role.USER)
                 .build();
 
-        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("dsl-to-sql-workspace", null, java.util.List.of()));
+        WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("dsl-to-sql-workspace", SqlDialect.POSTGRESQL, java.util.List.of()));
 
         user.addWorkSpace(workspace);
         user.selectWorkSpace(workspace);

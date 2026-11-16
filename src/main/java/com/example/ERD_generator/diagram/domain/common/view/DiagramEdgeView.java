@@ -7,7 +7,9 @@ public record DiagramEdgeView(
         String from,
         String to,
         EdgeLabelView label,
-        String direction
+        String direction,
+        DiagramEdgeEndpointView sourceEndpoint,
+        DiagramEdgeEndpointView targetEndpoint
 ) {
 
     public static DiagramEdgeView from(
@@ -18,7 +20,9 @@ public record DiagramEdgeView(
                 edge.getSourceNodeId().value(),
                 edge.getTargetNodeId().value(),
                 EdgeLabelView.from(edge.getLabels()),
-                edge.getDirection().name()
+                edge.getDirection().name(),
+                DiagramEdgeEndpointView.from(edge.sourceEndpoint()),
+                DiagramEdgeEndpointView.from(edge.targetEndpoint())
         );
     }
 }

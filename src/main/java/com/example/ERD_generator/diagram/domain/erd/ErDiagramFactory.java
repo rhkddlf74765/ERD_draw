@@ -1,7 +1,10 @@
 package com.example.ERD_generator.diagram.domain.erd;
 
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
+import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeEndpoint;
 import com.example.ERD_generator.diagram.domain.common.DiagramFactory;
+import com.example.ERD_generator.diagram.domain.erd.layout.ErdNodeSpawnPositionPolicy;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -14,15 +17,31 @@ public class ErDiagramFactory
         implements DiagramFactory<ErDiagram> {
 
     private final ErdNodeStylePolicy stylePolicy;
+    private final ErdNodeSpawnPositionPolicy spawnPositionPolicy;
 
-    public ErDiagramFactory(ErdNodeStylePolicy stylePolicy) {
-        this.stylePolicy = Objects.requireNonNull(stylePolicy);;
+    public ErDiagramFactory(
+            ErdNodeStylePolicy stylePolicy
+    ) {
+        this(
+                stylePolicy,
+                new ErdNodeSpawnPositionPolicy()
+        );
+    }
+
+    @Autowired
+    public ErDiagramFactory(
+            ErdNodeStylePolicy stylePolicy,
+            ErdNodeSpawnPositionPolicy spawnPositionPolicy
+    ) {
+        this.stylePolicy =
+                Objects.requireNonNull(stylePolicy);
+
+        this.spawnPositionPolicy =
+                Objects.requireNonNull(spawnPositionPolicy);
     }
 
     @Override
     public ErDiagram create(Long workspaceId) {
-        Objects.requireNonNull(workspaceId);
-
         Objects.requireNonNull(workspaceId);
 
         ErDiagramGraph graph =
@@ -30,7 +49,8 @@ public class ErDiagramFactory
                         new ArrayList<>(),
                         new ArrayList<>(),
                         stylePolicy,
-                        new SchemaDiagramBinding()
+                        new SchemaDiagramBinding(),
+                        spawnPositionPolicy
                 );
 
         return new ErDiagram(
@@ -53,7 +73,8 @@ public class ErDiagramFactory
                                         node.nodeType(),
                                         node.label(),
                                         node.position(),
-                                        node.style()
+                                        node.style(),
+                                        node.identifier()
                                 )
                         )
                         .toList();
@@ -68,7 +89,13 @@ public class ErDiagramFactory
                                         edge.targetNodeId(),
                                         edge.direction(),
                                         edge.labels(),
-                                        edge.style()
+                                        edge.style(),
+                                        endpointOrEmpty(
+                                                edge.sourceEndpoint()
+                                        ),
+                                        endpointOrEmpty(
+                                                edge.targetEndpoint()
+                                        )
                                 )
                         )
                         .toList();
@@ -84,7 +111,8 @@ public class ErDiagramFactory
                         edges,
                         stylePolicy,
                         binding,
-                        state.customStyles()
+                        state.customStyles(),
+                        spawnPositionPolicy
                 );
 
         return new ErDiagram(
@@ -94,6 +122,16 @@ public class ErDiagramFactory
                 state.updatedAt(),
                 graph
         );
+    }
+
+    private DiagramEdgeEndpoint endpointOrEmpty(
+            DiagramEdgeEndpoint endpoint
+    ) {
+        if (endpoint == null) {
+            return DiagramEdgeEndpoint.empty();
+        }
+
+        return endpoint;
     }
 
 }

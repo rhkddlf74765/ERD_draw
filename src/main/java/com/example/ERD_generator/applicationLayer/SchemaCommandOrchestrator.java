@@ -5,6 +5,7 @@ import com.example.ERD_generator.application.dto.responseDTO.LineAndDiagramComma
 import com.example.ERD_generator.diagram.application.port.in.ErDiagramUseCase;
 import com.example.ERD_generator.diagram.application.port.in.result.DiagramStructureChanged;
 import com.example.ERD_generator.log.MeasureExecutionTime;
+import com.example.ERD_generator.relationalModel.state.SchemaModelStateService;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.domain.WorkSpaceLine;
@@ -13,6 +14,7 @@ import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.Delete
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import java.text.ParseException;
 import java.util.List;
+import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ public class SchemaCommandOrchestrator {
     private final WorkSpaceLineQueryService lineQueryService;
 
     private final ErDiagramUseCase erDiagramUseCase;
+    private final SchemaModelStateService schemaModelStateService;
 
     // =========================================================================
     // 1. Line Delete UseCase
@@ -65,6 +68,8 @@ public class SchemaCommandOrchestrator {
                 mutation
         );
 
+        schemaModelStateService.markChanged(workspaceId);
+
         return new LineAndDiagramCommandResponse(
                 lineResult,
                 diagramResult
@@ -73,20 +78,27 @@ public class SchemaCommandOrchestrator {
 
     private LineCommandResult deleteEmptyLine(WorkSpaceLine line) {
         String deletedLineId = line.getLineId();
-        lineEditor.deleteLine(line);
-        return new LineCommandResult.LineDeleted(List.of(deletedLineId));
+        Optional<WorkSpaceLine> createdBlankLine = lineEditor.deleteLine(line);
+
+        return new LineCommandResult.LineDeleted(
+                List.of(deletedLineId),
+                createdBlankLine
+                        .map(this::toBlankLineInserted)
+                        .orElse(null)
+        );
     }
 
     private LineCommandResult applyDeleteToLines(Long workspaceId, SchemaMutationResult.SchemaDeleteResult mutation) {
-        mutation.deletedLineIds()
-                .forEach(lineId ->
-                        lineEditor.deleteLine(
-                                workspaceId,
-                                lineId
-                        ));
+        Optional<WorkSpaceLine> createdBlankLine = lineEditor.deleteLines(
+                workspaceId,
+                mutation.deletedLineIds()
+        );
 
         return new LineCommandResult.LineDeleted(
-                mutation.deletedLineIds()
+                mutation.deletedLineIds(),
+                createdBlankLine
+                        .map(this::toBlankLineInserted)
+                        .orElse(null)
         );
     }
 
@@ -154,6 +166,8 @@ public class SchemaCommandOrchestrator {
                 mutation
         );
 
+        schemaModelStateService.markChanged(workspaceId);
+
         return new LineAndDiagramCommandResponse(
                 lineResult,
                 diagramResult
@@ -167,11 +181,11 @@ public class SchemaCommandOrchestrator {
     ) throws ParseException {
         SchemaMutationResult.SchemaUpdateResult mutation = lineSchemaCommandFacade.update(request, line);
 
-        lineEditor.saveLineContent(line, request.content(), resolveIndent(request));
-        lineEditor.attachSchemaElement(line, mutation.createdElementId(), mutation.createdElement().type());
-
-        LineCommandResult lineResult = LineCommandResult.LineUpdated.inPlace(
-                true
+        LineCommandResult lineResult = applyUpdateToLines(
+                workspaceId,
+                line,
+                request,
+                mutation
         );
 
         DiagramStructureChanged diagramResult = erDiagramUseCase.applySchemaMutation(
@@ -179,10 +193,44 @@ public class SchemaCommandOrchestrator {
                 mutation
         );
 
+        schemaModelStateService.markChanged(workspaceId);
+
         return new  LineAndDiagramCommandResponse(
                 lineResult,
                 diagramResult
         );
+    }
+
+    private LineCommandResult applyUpdateToLines(
+            Long workspaceId,
+            WorkSpaceLine line,
+            UpsertLineRequest request,
+            SchemaMutationResult.SchemaUpdateResult mutation
+    ) {
+        lineEditor.saveLineContent(line, request.content(), resolveIndent(request));
+        lineEditor.attachSchemaElement(line, mutation.createdElementId(), mutation.createdElement().type());
+
+        if (mutation.replaced()) {
+            return applyReplaceToLines(workspaceId, line, mutation);
+        }
+
+        return LineCommandResult.LineUpdated.inPlace(true);
+    }
+
+    private LineCommandResult applyReplaceToLines(
+            Long workspaceId,
+            WorkSpaceLine retainedLine,
+            SchemaMutationResult.SchemaUpdateResult mutation
+    ) {
+        List<String> deletedLineIds = lineSchemaCommandFacade.findDeletedLineIdsForReplace(
+                workspaceId,
+                mutation.removedElementIds(),
+                retainedLine.getLineId()
+        );
+
+        lineEditor.deleteLines(workspaceId, deletedLineIds);
+
+        return LineCommandResult.LineUpdated.replace(true, deletedLineIds);
     }
 
     private LineCommandResult insertBlankIfContentUnchanged(
@@ -218,6 +266,14 @@ public class SchemaCommandOrchestrator {
                 createdLine.getLineId(),
                 createdLine.getSortKey().getValue(),
                 rebalancedLines
+        );
+    }
+
+    private LineCommandResult.BlankLineInserted toBlankLineInserted(WorkSpaceLine line) {
+        return new LineCommandResult.BlankLineInserted(
+                line.getLineId(),
+                line.getSortKey().getValue(),
+                List.of()
         );
     }
 }

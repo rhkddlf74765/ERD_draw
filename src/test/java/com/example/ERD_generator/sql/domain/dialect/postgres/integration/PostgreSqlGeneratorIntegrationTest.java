@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 class PostgreSqlGeneratorIntegrationTest {
 
@@ -139,17 +140,17 @@ class PostgreSqlGeneratorIntegrationTest {
                                 + "\" UNIQUE (\"email\");",
 
                         "ALTER TABLE \"users\" ADD CONSTRAINT \""
+                                + usersCheckName
+                                + "\" CHECK (\"status\" <> '');",
+
+                        "ALTER TABLE \"users\" ADD CONSTRAINT \""
                                 + usersForeignKeyName
                                 + "\" FOREIGN KEY (\"workspace_id\") "
                                 + "REFERENCES \"workspace\" (\"id\")"
                                 + " MATCH SIMPLE"
                                 + " ON DELETE CASCADE"
                                 + " DEFERRABLE INITIALLY IMMEDIATE"
-                                + ";",
-
-                        "ALTER TABLE \"users\" ADD CONSTRAINT \""
-                                + usersCheckName
-                                + "\" CHECK (\"status\" <> '');"
+                                + ";"
                 ),
                 result
         );
@@ -311,25 +312,13 @@ class PostgreSqlGeneratorIntegrationTest {
                                 + entityPk
                                 + "\" PRIMARY KEY (\"workspace_id\", \"entity_id\");",
 
-                        "ALTER TABLE \"entity\" ADD CONSTRAINT \""
-                                + entityUnique
-                                + "\" UNIQUE (\"workspace_id\", \"name\");",
-
                         "ALTER TABLE \"relation\" ADD CONSTRAINT \""
                                 + relationPk
                                 + "\" PRIMARY KEY (\"workspace_id\", \"source_entity_id\", \"target_entity_id\");",
 
-                        "ALTER TABLE \"relation\" ADD CONSTRAINT \""
-                                + sourceForeignKey
-                                + "\" FOREIGN KEY (\"workspace_id\", \"source_entity_id\")"
-                                + " REFERENCES \"entity\" (\"workspace_id\", \"entity_id\")"
-                                + " ON DELETE CASCADE;",
-
-                        "ALTER TABLE \"relation\" ADD CONSTRAINT \""
-                                + targetForeignKey
-                                + "\" FOREIGN KEY (\"workspace_id\", \"target_entity_id\")"
-                                + " REFERENCES \"entity\" (\"workspace_id\", \"entity_id\")"
-                                + " ON DELETE CASCADE;",
+                        "ALTER TABLE \"entity\" ADD CONSTRAINT \""
+                                + entityUnique
+                                + "\" UNIQUE (\"workspace_id\", \"name\");",
 
                         "ALTER TABLE \"relation\" ADD CONSTRAINT \""
                                 + relationUnique
@@ -341,9 +330,106 @@ class PostgreSqlGeneratorIntegrationTest {
 
                         "ALTER TABLE \"relation\" ADD CONSTRAINT \""
                                 + secondCheck
-                                + "\" CHECK (\"relation_type\" <> '');"
+                                + "\" CHECK (\"relation_type\" <> '');",
+
+                        "ALTER TABLE \"relation\" ADD CONSTRAINT \""
+                                + sourceForeignKey
+                                + "\" FOREIGN KEY (\"workspace_id\", \"source_entity_id\")"
+                                + " REFERENCES \"entity\" (\"workspace_id\", \"entity_id\")"
+                                + " ON DELETE CASCADE;",
+
+                        "ALTER TABLE \"relation\" ADD CONSTRAINT \""
+                                + targetForeignKey
+                                + "\" FOREIGN KEY (\"workspace_id\", \"target_entity_id\")"
+                                + " REFERENCES \"entity\" (\"workspace_id\", \"entity_id\")"
+                                + " ON DELETE CASCADE;"
                 ),
                 result
+        );
+    }
+
+    @Test
+    @DisplayName("Foreign Key는 참조 대상 Primary Key가 생성된 이후 생성되어야 한다")
+    void generateForeignKeysAfterReferencedPrimaryKeys() {
+        ConstraintNameGenerator nameGenerator =
+                new ConstraintNameGenerator();
+
+        DialectRenderingProfile profile =
+                new DialectRenderingProfile(
+                        SqlDialect.POSTGRESQL,
+                        new PostgreSqlIdentifierRenderer(),
+                        nameGenerator,
+                        new PostgreSqlForeignKeyRenderingPolicy()
+                );
+
+        PostgreSqlColumnRenderer columnRenderer =
+                new PostgreSqlColumnRenderer(
+                        new PostgreSqlTypeRenderer(),
+                        new PostgreSqlDefaultValueRenderer()
+                );
+
+        TableRenderer tableRenderer =
+                new PostgreSqlTableRenderer(
+                        columnRenderer
+                );
+
+        ConstraintRendererDispatcher dispatcher =
+                new ConstraintRendererDispatcher(
+                        List.of(
+                                new PrimaryKeyConstraintRenderer(),
+                                new UniqueConstraintRenderer(),
+                                new ForeignKeyConstraintRenderer(),
+                                new CheckConstraintRenderer()
+                        )
+                );
+
+        PostgreSqlGenerator generator =
+                new PostgreSqlGenerator(
+                        tableRenderer,
+                        dispatcher,
+                        profile
+                );
+
+        List<String> statements =
+                generator.generate(
+                        createContextWithJunctionTableBeforeReferencedTable()
+                );
+
+        int storePrimaryKey =
+                indexOfStatementContaining(
+                        statements,
+                        "ALTER TABLE \"Store\"",
+                        "PRIMARY KEY"
+                );
+
+        int providesForeignKeyToStore =
+                indexOfStatementContaining(
+                        statements,
+                        "ALTER TABLE \"provides\"",
+                        "FOREIGN KEY (\"Store.store_id\")",
+                        "REFERENCES \"Store\" (\"store_id\")"
+                );
+
+        int lastPrimaryKey =
+                lastIndexOfStatementContaining(
+                        statements,
+                        "PRIMARY KEY"
+                );
+
+        int firstForeignKey =
+                indexOfStatementContaining(
+                        statements,
+                        "FOREIGN KEY"
+                );
+
+        assertTrue(
+                "Store PK must be generated before provides FK references Store.store_id.",
+                storePrimaryKey < providesForeignKeyToStore
+        );
+
+        assertTrue(
+                "All primary keys must be generated before any foreign key.",
+                lastPrimaryKey < firstForeignKey
         );
     }
 
@@ -612,6 +698,188 @@ class PostgreSqlGeneratorIntegrationTest {
                         relation
                 )
         );
+    }
+
+    private SqlPreparationContext createContextWithJunctionTableBeforeReferencedTable() {
+        SqlPreparationContext.Table dish =
+                new SqlPreparationContext.Table(
+                        "Dish",
+                        List.of(
+                                new SqlPreparationContext.Column(
+                                        "dish_id",
+                                        type(TypeFamily.INTEGER),
+                                        false,
+                                        null,
+                                        GenerationStrategy.NONE
+                                )
+                        ),
+                        List.of(
+                                new PrimaryKeyConstraint(
+                                        List.of("dish_id")
+                                )
+                        )
+                );
+
+        SqlPreparationContext.Table manager =
+                new SqlPreparationContext.Table(
+                        "Manager",
+                        List.of(
+                                new SqlPreparationContext.Column(
+                                        "mgr_id",
+                                        type(TypeFamily.INTEGER),
+                                        false,
+                                        null,
+                                        GenerationStrategy.NONE
+                                )
+                        ),
+                        List.of(
+                                new PrimaryKeyConstraint(
+                                        List.of("mgr_id")
+                                )
+                        )
+                );
+
+        SqlPreparationContext.Table provides =
+                new SqlPreparationContext.Table(
+                        "provides",
+                        List.of(
+                                new SqlPreparationContext.Column(
+                                        "Store.store_id",
+                                        type(TypeFamily.INTEGER),
+                                        false,
+                                        null,
+                                        GenerationStrategy.NONE
+                                ),
+                                new SqlPreparationContext.Column(
+                                        "Dish.dish_id",
+                                        type(TypeFamily.INTEGER),
+                                        false,
+                                        null,
+                                        GenerationStrategy.NONE
+                                )
+                        ),
+                        List.of(
+                                new PrimaryKeyConstraint(
+                                        List.of(
+                                                "Store.store_id",
+                                                "Dish.dish_id"
+                                        )
+                                ),
+                                new ForeignKeyConstraint(
+                                        List.of("Store.store_id"),
+                                        "Store",
+                                        List.of("store_id"),
+                                        ReferentialAction.UNSPECIFIED,
+                                        ReferentialAction.UNSPECIFIED,
+                                        ForeignKeyMatchType.UNSPECIFIED,
+                                        DeferrableOption.UNSPECIFIED
+                                ),
+                                new ForeignKeyConstraint(
+                                        List.of("Dish.dish_id"),
+                                        "Dish",
+                                        List.of("dish_id"),
+                                        ReferentialAction.UNSPECIFIED,
+                                        ReferentialAction.UNSPECIFIED,
+                                        ForeignKeyMatchType.UNSPECIFIED,
+                                        DeferrableOption.UNSPECIFIED
+                                )
+                        )
+                );
+
+        SqlPreparationContext.Table store =
+                new SqlPreparationContext.Table(
+                        "Store",
+                        List.of(
+                                new SqlPreparationContext.Column(
+                                        "store_id",
+                                        type(TypeFamily.INTEGER),
+                                        false,
+                                        null,
+                                        GenerationStrategy.NONE
+                                ),
+                                new SqlPreparationContext.Column(
+                                        "Manager.mgr_id",
+                                        type(TypeFamily.INTEGER),
+                                        false,
+                                        null,
+                                        GenerationStrategy.NONE
+                                )
+                        ),
+                        List.of(
+                                new PrimaryKeyConstraint(
+                                        List.of("store_id")
+                                ),
+                                new ForeignKeyConstraint(
+                                        List.of("Manager.mgr_id"),
+                                        "Manager",
+                                        List.of("mgr_id"),
+                                        ReferentialAction.UNSPECIFIED,
+                                        ReferentialAction.UNSPECIFIED,
+                                        ForeignKeyMatchType.UNSPECIFIED,
+                                        DeferrableOption.UNSPECIFIED
+                                )
+                        )
+                );
+
+        return new SqlPreparationContext(
+                List.of(
+                        dish,
+                        manager,
+                        provides,
+                        store
+                )
+        );
+    }
+
+    private int indexOfStatementContaining(
+            List<String> statements,
+            String... fragments
+    ) {
+        for (int index = 0; index < statements.size(); index++) {
+            if (containsAll(
+                    statements.get(index),
+                    fragments
+            )) {
+                return index;
+            }
+        }
+
+        throw new AssertionError(
+                "SQL statement not found: "
+                        + String.join(
+                        ", ",
+                        fragments
+                )
+        );
+    }
+
+    private int lastIndexOfStatementContaining(
+            List<String> statements,
+            String fragment
+    ) {
+        for (int index = statements.size() - 1; index >= 0; index--) {
+            if (statements.get(index).contains(fragment)) {
+                return index;
+            }
+        }
+
+        throw new AssertionError(
+                "SQL statement not found: "
+                        + fragment
+        );
+    }
+
+    private boolean containsAll(
+            String statement,
+            String... fragments
+    ) {
+        for (String fragment : fragments) {
+            if (!statement.contains(fragment)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private SqlPreparationContext.ColumnType type(

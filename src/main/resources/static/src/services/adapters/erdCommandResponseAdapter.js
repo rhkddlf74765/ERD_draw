@@ -1,49 +1,21 @@
-import { createLineObject } from '../../domains/editor/line.js';
 import { createEmptyDiagram } from '../../domains/erd/erdDiagram.js';
+import {
+  adaptLineCommandResult,
+  normalizeLinesDto,
+} from './lineAdapter.js';
 
 export function adaptErdCommandResponse(rawResponse) {
   const source = rawResponse && typeof rawResponse === 'object' ? rawResponse : {};
   const erdSource = resolveErdSource(source);
+  const diagramSource = resolveDiagramResult(source);
+  const erdPatch = normalizeErdPatch(erdSource, diagramSource, source);
 
   return {
-    lines: normalizeLines(source.lines),
+    lines: normalizeLinesDto(source.lines),
     lineMappings: normalizeLineMappings(source.lineMappings),
-    erdPatch: {
-      nodes: normalizeArray(erdSource.nodes),
-      edges: normalizeArray(erdSource.edges),
-      removedNodeIds: normalizeIdArray(
-        source.removedNodeIds ??
-        source.removedDiagramNodeIds ??
-        erdSource.removedNodeIds,
-      ),
-      removedEdgeIds: normalizeIdArray(
-        source.removedEdgeIds ??
-        source.removedDiagramEdgeIds ??
-        erdSource.removedEdgeIds,
-      ),
-    },
+    lineCommand: adaptLineCommandResult(source.lineResult),
+    erdPatch,
   };
-}
-
-function normalizeLines(lines) {
-  if (!Array.isArray(lines)) {
-    return [];
-  }
-
-  const result = [];
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index];
-    const source = line && typeof line === 'object' ? line : {};
-
-    result.push(createLineObject(
-      source.id ?? source.lineId,
-      source.sortKey ?? source.sortkey,
-      source.text ?? source.content,
-    ));
-  }
-
-  return result;
 }
 
 function normalizeLineMappings(lineMappings) {
@@ -94,6 +66,46 @@ function resolveErdSource(source) {
   }
 
   return createEmptyDiagram();
+}
+
+function resolveDiagramResult(source) {
+  if (source.diagramResult && typeof source.diagramResult === 'object') {
+    return source.diagramResult;
+  }
+
+  return {};
+}
+
+function normalizeErdPatch(erdSource, diagramSource, responseSource) {
+  const addedNodes = normalizeArray(diagramSource.addedNodes);
+  const changedNodes = normalizeArray(diagramSource.changedNodes);
+  const connectedEdges = normalizeArray(diagramSource.connectedEdges);
+  const changedEdges = normalizeArray(diagramSource.changedEdges);
+  const removedNodeIds = normalizeIdArray(
+    diagramSource.removedNodeIds ??
+    responseSource.removedNodeIds ??
+    responseSource.removedDiagramNodeIds ??
+    erdSource.removedNodeIds,
+  );
+  const disconnectedEdgeIds = normalizeIdArray(
+    diagramSource.disconnectedEdgeIds ??
+    responseSource.disconnectedEdgeIds ??
+    responseSource.removedEdgeIds ??
+    responseSource.removedDiagramEdgeIds ??
+    erdSource.removedEdgeIds,
+  );
+
+  return {
+    nodes: normalizeArray(erdSource.nodes),
+    edges: normalizeArray(erdSource.edges),
+    removedNodeIds,
+    removedEdgeIds: disconnectedEdgeIds,
+    addedNodes,
+    changedNodes,
+    connectedEdges,
+    changedEdges,
+    disconnectedEdgeIds,
+  };
 }
 
 function normalizeArray(value) {

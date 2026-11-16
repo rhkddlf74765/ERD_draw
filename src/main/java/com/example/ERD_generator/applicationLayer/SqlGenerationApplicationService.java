@@ -1,46 +1,43 @@
 package com.example.ERD_generator.applicationLayer;
 
-import com.example.ERD_generator.relationalModel.domain.SchemaTable;
-import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
+import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.relationalModel.snapshot.RelationalModelSnapshot;
-import com.example.ERD_generator.relationalModel.transitional.mapper.RelationalModelStateMapper;
-import com.example.ERD_generator.relationalModel.transitional.state.RelationalTableState;
+import com.example.ERD_generator.sql.application.SqlRelationalModelSnapshotQueryService;
 import com.example.ERD_generator.sql.application.mapper.RelationalModelToSqlPreparationMapper;
-import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.generation.SqlGeneratedContent;
 import com.example.ERD_generator.sql.domain.generation.SqlGenerationEngine;
 import com.example.ERD_generator.sql.domain.preparation.SqlPreparationContext;
+import com.example.ERD_generator.user.workSpace.WorkSpace;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 @Service
+@RequiredArgsConstructor
 public class SqlGenerationApplicationService {
 
-    private SchemaTableRepository schemaTableRepository;
-    private RelationalModelStateMapper relationalModelStateMapper;
-    private RelationalModelToSqlPreparationMapper relationalModelToSqlPreparationMapper;
-    private SqlGenerationEngine sqlGenerationEngine;
+    private final WorkspaceAccessService workspaceAccessService;
+    private final SqlRelationalModelSnapshotQueryService snapshotQueryService;
+    private final RelationalModelToSqlPreparationMapper relationalModelToSqlPreparationMapper;
+    private final SqlGenerationEngine sqlGenerationEngine;
 
-    public SqlGenerationApplicationService(
-            SchemaTableRepository schemaTableRepository,
-            RelationalModelStateMapper stateMapper,
-            RelationalModelToSqlPreparationMapper preparationMapper,
-            SqlGenerationEngine sqlGenerationEngine
-    ) {
-        this.schemaTableRepository = schemaTableRepository;
-        this.relationalModelStateMapper = stateMapper;
-        this.relationalModelToSqlPreparationMapper = preparationMapper;
-        this.sqlGenerationEngine = sqlGenerationEngine;
-    }
 
-    public SqlGeneratedContent generateSql(Long workspaceId, SqlDialect dialect) {
-        List<SchemaTable> tableList = schemaTableRepository.findAllByWorkspaceIdWithDetails(workspaceId);
-        List<RelationalTableState> stateList = relationalModelStateMapper.toStates(tableList);
-        RelationalModelSnapshot snapshot = RelationalModelSnapshot.from(stateList);
-        SqlPreparationContext preparationContext = relationalModelToSqlPreparationMapper.toContext(snapshot);
+    public SqlGeneratedContent generateSql(Long userId, Long workspaceId) {
+        WorkSpace workSpace = workspaceAccessService.ensureSelectedWorkspace(
+                userId,
+                workspaceId
+        );
 
-        return sqlGenerationEngine.execute(preparationContext, dialect);
+        RelationalModelSnapshot snapshot =
+                snapshotQueryService.loadSnapshot(workspaceId);
+
+        SqlPreparationContext context = relationalModelToSqlPreparationMapper.toContext(
+                snapshot
+        );
+
+        return sqlGenerationEngine.execute(
+                context,
+                workSpace.getSqlDialect()
+        );
     }
 
 

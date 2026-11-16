@@ -1,7 +1,10 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.controller.workspace.dto.WorkSpaceResponse;
-import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedResponse;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.WorkSpaceLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,9 +45,9 @@ public class WorkSpaceController {
     @PostMapping
     @Transactional
     @Operation(summary = "Create workspace", description = "Creates a new workspace for the authenticated user.")
-    public ResponseEntity<WorkSpaceResponse> create(
+    public ResponseEntity<WorkspaceCreatedResponse> create(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestBody WorkSpaceUpsertRequest request
+            @RequestBody WorkspaceCreateRequest request
     ) {
         return ResponseEntity.ok(workSpaceLifecycleService.createWorkspace(userDetails.getId(), request));
     }
@@ -60,10 +63,10 @@ public class WorkSpaceController {
     @PutMapping("/{workspaceId}")
     @Transactional
     @Operation(summary = "Update workspace", description = "Updates workspace metadata such as name and SQL dialect.")
-    public ResponseEntity<WorkSpaceResponse> update(
+    public ResponseEntity<WorkspaceUpdatedResponse> update(
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
-            @RequestBody WorkSpaceUpsertRequest request
+            @RequestBody WorkspaceUpdateRequest request
     ) {
         return ResponseEntity.ok(workSpaceLifecycleService.updateWorkspaceMeta(userDetails.getId(), workspaceId, request));
     }
@@ -77,8 +80,8 @@ public class WorkSpaceController {
      */
     @PostMapping("/{workspaceId}/select")
     @Transactional
-    @Operation(summary = "Select workspace", description = "Marks the target workspace as selected and returns editor lines with ER diagram data.")
-    public ResponseEntity<WorkSpaceResponse> select(
+    @Operation(summary = "Select workspace", description = "Marks the target workspace as selected.")
+    public ResponseEntity<WorkspaceSelectedResponse> select(
             @AuthenticationPrincipal UserDetails userDetails,
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {

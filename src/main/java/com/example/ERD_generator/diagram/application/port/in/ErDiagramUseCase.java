@@ -7,6 +7,7 @@ import com.example.ERD_generator.diagram.application.port.in.result.NodeMoved;
 import com.example.ERD_generator.diagram.application.port.in.result.NodeStyleChanged;
 import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
+import com.example.ERD_generator.diagram.domain.common.view.DiagramViewportView;
 import com.example.ERD_generator.diagram.domain.erd.change.ErdNodeStyleChange;
 
 public interface ErDiagramUseCase {
@@ -43,6 +44,11 @@ public interface ErDiagramUseCase {
     DiagramView saveDiagram(
             Long workspaceId,
             DiagramView request
+    );
+
+    DiagramViewportView updateViewport(
+            Long workspaceId,
+            DiagramViewportView request
     );
 
 }

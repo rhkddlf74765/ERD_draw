@@ -1,7 +1,12 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.controller.diagram.dto.NodePositionUpdateRequest;
 import com.example.ERD_generator.diagram.application.port.in.ErDiagramUseCase;
+import com.example.ERD_generator.diagram.application.port.in.result.NodeMoved;
+import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
+import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
+import com.example.ERD_generator.diagram.domain.common.view.DiagramViewportView;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.WorkSpaceLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,13 +46,65 @@ public class ErDiagramController {
             @RequestBody DiagramView request
     ) {
         workSpaceLifecycleService.getRequiredWorkspace(
-                userDetails.getId(),
-                workspaceId
+                workspaceId,
+                userDetails.getId()
         );
 
         return ResponseEntity.ok(erDiagramUseCase.saveDiagram(
                 workspaceId,
                 request
         ));
+    }
+
+    @PatchMapping("/nodes/{nodeId}/position")
+    @Transactional
+    @Operation(
+            summary = "Move ER diagram node",
+            description = "Persists only one ER diagram node position after a drag operation is completed."
+    )
+    public ResponseEntity<NodeMoved> moveNode(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
+            @Parameter(description = "Diagram node id", required = true) @PathVariable String nodeId,
+            @RequestBody NodePositionUpdateRequest request
+    ) {
+        workSpaceLifecycleService.getRequiredWorkspace(
+                workspaceId,
+                userDetails.getId()
+        );
+
+        return ResponseEntity.ok(
+                erDiagramUseCase.moveNode(
+                        workspaceId,
+                        new NodePositionChange(
+                                DiagramNodeId.of(nodeId),
+                                request.toPosition()
+                        )
+                )
+        );
+    }
+
+    @PatchMapping("/canvas/viewport")
+    @Transactional
+    @Operation(
+            summary = "Save ER diagram canvas viewport",
+            description = "Persists only the ER diagram pan and zoom viewport after the viewport interaction is completed."
+    )
+    public ResponseEntity<DiagramViewportView> saveErdCanvasViewport(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
+            @RequestBody DiagramViewportView request
+    ) {
+        workSpaceLifecycleService.getRequiredWorkspace(
+                workspaceId,
+                userDetails.getId()
+        );
+
+        return ResponseEntity.ok(
+                erDiagramUseCase.updateViewport(
+                        workspaceId,
+                        request
+                )
+        );
     }
 }

@@ -10,8 +10,28 @@ public record DiagramNodeView(
         double x,
         double y,
         String type,
-        DiagramNodeStyleView style
+        DiagramNodeStyleView style,
+        boolean labelUnderline
 ) {
+
+    public DiagramNodeView(
+            String id,
+            String name,
+            double x,
+            double y,
+            String type,
+            DiagramNodeStyleView style
+    ) {
+        this(
+                id,
+                name,
+                x,
+                y,
+                type,
+                style,
+                false
+        );
+    }
 
     public static DiagramNodeView from(
             AbstractDiagramNode<?, ?> node
@@ -26,7 +46,8 @@ public record DiagramNodeView(
                 node.getNodeType().toString(),
                 DiagramNodeStyleView.from(
                         node.getStyle()
-                )
+                ),
+                node.isIdentifier()
         );
     }
 

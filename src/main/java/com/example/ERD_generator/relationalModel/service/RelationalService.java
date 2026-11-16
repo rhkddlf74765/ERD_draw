@@ -34,7 +34,11 @@ public class RelationalService {
     public SchemaTable createTable(String tableName) {
 
         Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
+        return createTable(tableName, workspaceId);
+    }
 
+    @Transactional
+    public SchemaTable createTable(String tableName, Long workspaceId) {
         SchemaTable schemaTable = new SchemaTable(tableName, workspaceId);
 
         return tableRepository.save(schemaTable);
@@ -150,7 +154,11 @@ public class RelationalService {
     public SchemaTable createJunctionTable(String name) {
 
         Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
+        return createJunctionTable(name, workspaceId);
+    }
 
+    @Transactional
+    public SchemaTable createJunctionTable(String name, Long workspaceId) {
         SchemaTable junctionSchemaTable = new SchemaTable(name, workspaceId);
 
         return tableRepository.save(junctionSchemaTable);

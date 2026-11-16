@@ -3,6 +3,10 @@ package com.example.ERD_generator.sql.domain.dialect.postgres;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialectGenerator;
 import com.example.ERD_generator.sql.domain.preparation.*;
+import com.example.ERD_generator.sql.domain.preparation.constraint.ForeignKeyConstraint;
+import com.example.ERD_generator.sql.domain.preparation.constraint.PrimaryKeyConstraint;
+import com.example.ERD_generator.sql.domain.preparation.constraint.TableConstraint;
+import com.example.ERD_generator.sql.domain.preparation.constraint.UniqueConstraint;
 import com.example.ERD_generator.sql.domain.rendering.DialectRenderingProfile;
 import com.example.ERD_generator.sql.domain.rendering.constraint.ConstraintRendererDispatcher;
 import com.example.ERD_generator.sql.domain.rendering.table.TableRenderer;
@@ -66,23 +70,96 @@ public final class PostgreSqlGenerator
             );
         }
 
-        /*
-         * Phase 2
-         *
-         * 모든 Table이 생성된 후
-         * Constraint를 ALTER TABLE로 생성한다.
-         */
-        for (SqlPreparationContext.Table table : context.tables()) {
+        appendConstraintsOfType(
+                statements,
+                context,
+                PrimaryKeyConstraint.class
+        );
 
-            statements.addAll(
-                    constraintDispatcher.renderAll(
-                            table.name(),
-                            table.constraints(),
-                            renderingContext
-                    )
-            );
-        }
+        appendConstraintsOfType(
+                statements,
+                context,
+                UniqueConstraint.class
+        );
+
+        appendNonReferentialConstraints(
+                statements,
+                context
+        );
+
+        appendConstraintsOfType(
+                statements,
+                context,
+                ForeignKeyConstraint.class
+        );
 
         return List.copyOf(statements);
+    }
+
+    private <C extends TableConstraint> void appendConstraintsOfType(
+            List<String> statements,
+            SqlPreparationContext context,
+            Class<C> constraintType
+    ) {
+        for (SqlPreparationContext.Table table : context.tables()) {
+
+            List<TableConstraint> constraints =
+                    table.constraints()
+                            .stream()
+                            .filter(constraintType::isInstance)
+                            .toList();
+
+            appendRenderedConstraints(
+                    statements,
+                    table.name(),
+                    constraints
+            );
+        }
+    }
+
+    private void appendNonReferentialConstraints(
+            List<String> statements,
+            SqlPreparationContext context
+    ) {
+        for (SqlPreparationContext.Table table : context.tables()) {
+
+            List<TableConstraint> constraints =
+                    table.constraints()
+                            .stream()
+                            .filter(this::isNonReferentialConstraint)
+                            .toList();
+
+            appendRenderedConstraints(
+                    statements,
+                    table.name(),
+                    constraints
+            );
+        }
+    }
+
+    private boolean isNonReferentialConstraint(
+            TableConstraint constraint
+    ) {
+        return !(constraint instanceof PrimaryKeyConstraint)
+                && !(constraint instanceof UniqueConstraint)
+                && !(constraint instanceof ForeignKeyConstraint);
+    }
+
+    private void appendRenderedConstraints(
+            List<String> statements,
+            String tableName,
+            List<TableConstraint> constraints
+    ) {
+        if (constraints.isEmpty()) {
+            return;
+        }
+
+        statements.addAll(
+                constraintDispatcher.renderAll(
+                        tableName,
+                        constraints,
+                        renderingContext
+                )
+        );
     }
 }

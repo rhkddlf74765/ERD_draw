@@ -15,6 +15,7 @@ import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
+import com.example.ERD_generator.diagram.domain.common.view.DiagramViewportView;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagram;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagramFactory;
 import com.example.ERD_generator.diagram.domain.erd.ErdNodeType;
@@ -128,7 +129,7 @@ class ErDiagramServiceTest {
         assertThat(result.y()).isEqualTo(180);
         assertThat(diagram.nodes().getFirst().getPosition())
                 .isEqualTo(change.position());
-        assertThat(repository.saveCount()).isEqualTo(1);
+        assertThat(repository.nodePositionUpdateCount()).isEqualTo(1);
     }
 
     @Test
@@ -260,6 +261,7 @@ class ErDiagramServiceTest {
         private final Map<Long, ErDiagram> diagrams = new HashMap<>();
         private int findCount;
         private int saveCount;
+        private int nodePositionUpdateCount;
         private ErDiagram lastSaved;
 
         void add(ErDiagram diagram) {
@@ -274,6 +276,10 @@ class ErDiagramServiceTest {
             return saveCount;
         }
 
+        int nodePositionUpdateCount() {
+            return nodePositionUpdateCount;
+        }
+
         ErDiagram lastSaved() {
             return lastSaved;
         }
@@ -285,10 +291,56 @@ class ErDiagramServiceTest {
         }
 
         @Override
+        public ErDiagram getOrCreateByWorkspaceId(Long workspaceId) {
+            findCount++;
+            ErDiagram diagram = diagrams.get(workspaceId);
+
+            if (diagram == null) {
+                throw new IllegalArgumentException(
+                        "Diagram not found: " + workspaceId
+                );
+            }
+
+            return diagram;
+        }
+
+        @Override
         public void save(ErDiagram diagram) {
             saveCount++;
             lastSaved = diagram;
             diagrams.put(diagram.getWorkspaceId(), diagram);
+        }
+
+        @Override
+        public void applyStructureChange(
+                Long workspaceId,
+                DiagramStructureChanged changed,
+                ErDiagram diagram
+        ) {
+            save(diagram);
+        }
+
+        @Override
+        public Optional<DiagramView> findViewByWorkspaceId(Long workspaceId) {
+            findCount++;
+            return Optional.ofNullable(diagrams.get(workspaceId))
+                    .map(ErDiagram::snapshot);
+        }
+
+        @Override
+        public void updateNodePosition(
+                Long workspaceId,
+                DiagramNodeId nodeId,
+                DiagramPosition position
+        ) {
+            nodePositionUpdateCount++;
+        }
+
+        @Override
+        public void updateViewport(
+                Long workspaceId,
+                DiagramViewportView viewport
+        ) {
         }
     }
 }
