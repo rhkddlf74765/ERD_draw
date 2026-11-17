@@ -1,6 +1,26 @@
 # syntax=docker/dockerfile:1
 
 # =========================
+# Frontend Build Stage
+# =========================
+# frontend/의 Vite 빌드 결과는 ../src/main/resources/static/dist로 출력되고,
+# public 파일은 ../src/main/resources/static/public을 참조한다 (frontend/vite.config.js).
+# 그래서 작업 폴더를 /build/frontend로 두고 같은 상대 구조를 만든다.
+FROM node:24.13.0-alpine AS frontend
+
+WORKDIR /build/frontend
+
+# 의존성 설치 (package*.json이 바뀔 때만 다시 실행)
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+COPY src/main/resources/static/public /build/src/main/resources/static/public
+
+RUN npm run build
+
+
+# =========================
 # Build Stage
 # =========================
 FROM eclipse-temurin:21-jdk-jammy AS build
@@ -17,6 +37,9 @@ RUN ./mvnw dependency:go-offline
 
 # 실제 소스 코드 복사
 COPY src src
+
+# 프론트엔드 빌드 결과물 복사 (dist는 git에 커밋하지 않는다)
+COPY --from=frontend /build/src/main/resources/static/dist src/main/resources/static/dist
 
 # Spring Boot JAR 생성
 RUN ./mvnw clean package -DskipTests \

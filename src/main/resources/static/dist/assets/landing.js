@@ -1,1 +1,0 @@
-import{f as t}from"./authApi.js";const i=document.getElementById("landing-actions"),n=document.getElementById("landing-login-link"),e=document.getElementById("landing-signup-link"),o=await t();o&&i&&n&&e&&(n.textContent="Select workspace",n.setAttribute("href","/workspace/select"),e.remove());
