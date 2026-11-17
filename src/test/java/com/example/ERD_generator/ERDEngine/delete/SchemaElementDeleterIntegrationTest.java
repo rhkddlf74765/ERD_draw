@@ -3,7 +3,7 @@ package com.example.ERD_generator.ERDEngine.delete;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
@@ -25,7 +25,7 @@ import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Transactional
-class SchemaElementDeleterIntegrationTest extends AbstractintegrationTest {
+class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
 
     private static final Long WORKSPACE_ID = 101L;
 

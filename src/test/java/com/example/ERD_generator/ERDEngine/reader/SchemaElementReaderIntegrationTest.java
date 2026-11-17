@@ -3,7 +3,7 @@ package com.example.ERD_generator.ERDEngine.reader;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
@@ -20,7 +20,7 @@ import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Transactional
-class SchemaElementReaderIntegrationTest extends AbstractintegrationTest {
+class SchemaElementReaderIntegrationTest extends AbstractIntegrationTest {
 
     private static final Long WORKSPACE_ID = 102L;
 

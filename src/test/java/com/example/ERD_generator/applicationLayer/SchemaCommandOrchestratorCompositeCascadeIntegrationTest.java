@@ -1,6 +1,6 @@
 package com.example.ERD_generator.applicationLayer;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.application.dto.responseDTO.LineAndDiagramCommandResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.security.SecurityUtil;
@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-class SchemaCommandOrchestratorCompositeCascadeIntegrationTest extends AbstractintegrationTest {
+class SchemaCommandOrchestratorCompositeCascadeIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private SchemaCommandOrchestrator schemaCommandOrchestrator;

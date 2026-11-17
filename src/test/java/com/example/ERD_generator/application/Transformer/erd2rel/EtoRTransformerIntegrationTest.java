@@ -1,6 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-class EtoRTransformerIntegrationTest extends AbstractintegrationTest {
+class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private EtoRTransformer transformer;

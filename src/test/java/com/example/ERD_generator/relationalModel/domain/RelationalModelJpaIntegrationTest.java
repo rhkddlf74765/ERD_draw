@@ -1,6 +1,6 @@
 package com.example.ERD_generator.relationalModel.domain;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.*;
 import jakarta.persistence.EntityManager;
@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-public class RelationalModelJpaIntegrationTest extends AbstractintegrationTest {
+public class RelationalModelJpaIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private EntityManager em;

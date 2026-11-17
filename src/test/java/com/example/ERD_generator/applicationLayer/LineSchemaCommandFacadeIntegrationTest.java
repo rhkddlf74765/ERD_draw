@@ -3,7 +3,7 @@ package com.example.ERD_generator.applicationLayer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.repository.AttributeRepository;
@@ -33,7 +33,7 @@ import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 
 //@Transactional
-//class LineSchemaCommandFacadeIntegrationTest extends AbstractintegrationTest {
+//class LineSchemaCommandFacadeIntegrationTest extends AbstractIntegrationTest {
 //
 //    @Autowired
 //    private LineSchemaCommandFacade facade;

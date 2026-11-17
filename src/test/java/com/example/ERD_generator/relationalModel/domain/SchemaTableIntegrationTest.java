@@ -1,6 +1,6 @@
 package com.example.ERD_generator.relationalModel.domain;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
@@ -17,7 +17,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Transactional
-public class SchemaTableIntegrationTest extends AbstractintegrationTest {
+public class SchemaTableIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private EntityManager em;
