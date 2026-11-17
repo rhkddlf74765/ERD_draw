@@ -1,4 +1,4 @@
-package com.example.ERD_generator.sql.domain.dialect.postgres.integration;
+package com.example.ERD_generator.sql.domain.dialect.postgres;
 
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.dialect.postgres.PostgreSqlGenerator;
@@ -25,7 +25,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-class PostgreSqlGeneratorIntegrationTest {
+class PostgreSqlGeneratorTest {
 
     @Test
     @DisplayName("SqlPreparationContext 전체를 PostgreSQL DDL로 변환한다")

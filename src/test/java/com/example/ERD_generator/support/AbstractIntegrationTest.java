@@ -1,4 +1,4 @@
-package com.example.ERD_generator;
+package com.example.ERD_generator.support;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -9,7 +9,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
 //@Testcontainers
-public class AbstractintegrationTest {
+public class AbstractIntegrationTest {
 
 //    @Container
 //    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine")

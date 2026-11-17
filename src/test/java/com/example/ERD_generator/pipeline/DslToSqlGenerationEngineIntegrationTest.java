@@ -1,5 +1,6 @@
-package com.example.ERD_generator;
+package com.example.ERD_generator.pipeline;
 
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
@@ -40,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-class DslToSqlGenerationEngineIntegrationTest extends AbstractintegrationTest {
+class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private SingleLineParser parser;

@@ -3,7 +3,7 @@ package com.example.ERD_generator.ERDEngine.update;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
-import com.example.ERD_generator.AbstractintegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
@@ -33,7 +33,7 @@ import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 
 //@Transactional
-//class SchemaElementUpdaterIntegrationTest extends AbstractintegrationTest {
+//class SchemaElementUpdaterIntegrationTest extends AbstractIntegrationTest {
 //
 //    private static final Long WORKSPACE_ID = 103L;
 //

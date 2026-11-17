@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 1.0.0** (2026-11-17)
+> **CI 정책 버전: 1.0.1** (2026-11-18)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -11,6 +11,7 @@
 | 버전 | 날짜 | 변경 | PR |
 |---|---|---|---|
 | 1.0.0 | 2026-11-17 | 최초 작성. 기존 단일 workflow(`maven.yml`) 기준으로 정책 정의 | - |
+| 1.0.1 | 2026-11-18 | 통합 테스트 기반 클래스 경로 수정 (`AbstractintegrationTest` → `support/AbstractIntegrationTest`). 테스트 패키지 정렬과 함께 반영 | - |
 
 ## 1. 현재 CI 구성
 
@@ -20,7 +21,7 @@
 | 실행 조건 | `main` 브랜치 push, `main` 대상 pull request | 같은 파일 `on:` |
 | 실행 환경 | `ubuntu-latest`, JDK 21 (temurin, `actions/setup-java@v4`, maven 캐시) | 같은 파일 `steps:` |
 | 실행 명령 | `mvn -B package --file pom.xml` (단위 + 통합 테스트 모두 실행) | 같은 파일 |
-| 통합 테스트 DB | Testcontainers PostgreSQL `postgres:15-alpine` (CI 러너의 Docker 사용) | `src/test/java/com/example/ERD_generator/AbstractintegrationTest.java` |
+| 통합 테스트 DB | Testcontainers PostgreSQL `postgres:15-alpine` (CI 러너의 Docker 사용) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 테스트 설정 | 테스트용 datasource 설정 | `src/test/resources/application.properties` |
 | Docker 레이어 캐시 | `jpribyl/action-docker-layer-caching@v0.1.1` (`continue-on-error: true`) | `.github/workflows/maven.yml` |
 | 빌드 도구 | Maven 3.9.12 (Wrapper 3.3.4). 단, CI는 현재 wrapper가 아닌 러너의 `mvn`을 사용 | `.mvn/wrapper/maven-wrapper.properties` |
