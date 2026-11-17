@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 1.0.2** (2026-11-18)
+> **CI 정책 버전: 1.0.3** (2026-11-18)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -12,7 +12,8 @@
 |---|---|---|---|
 | 1.0.0 | 2026-11-17 | 최초 작성. 기존 단일 workflow(`maven.yml`) 기준으로 정책 정의 | - |
 | 1.0.1 | 2026-11-18 | 통합 테스트 기반 클래스 경로 수정 (`AbstractintegrationTest` → `support/AbstractIntegrationTest`). 테스트 패키지 정렬과 함께 반영 | #3 |
-| 1.0.2 | 2026-11-18 | 로컬 사전 검증 명령에 `clean` 추가. 향후 계획에 뮤테이션 테스트(PIT) 추가 | - |
+| 1.0.2 | 2026-11-18 | 로컬 사전 검증 명령에 `clean` 추가. 향후 계획에 뮤테이션 테스트(PIT) 추가 | #5 |
+| 1.0.3 | 2026-11-18 | 프론트엔드 위치 변경 반영 (`src/main/resources/static` → `frontend`) | - |
 
 ## 1. 현재 CI 구성
 
@@ -28,7 +29,7 @@
 | 빌드 도구 | Maven 3.9.12 (Wrapper 3.3.4). 단, CI는 현재 wrapper가 아닌 러너의 `mvn`을 사용 | `.mvn/wrapper/maven-wrapper.properties` |
 
 CI에 포함되지 않는 것:
-- 프론트엔드 테스트 (`src/main/resources/static`의 vitest)
+- 프론트엔드 테스트 (`frontend`의 vitest)
 - Docker 이미지 빌드 (`Dockerfile`)
 
 ## 2. 작업 흐름과 통과 기준
@@ -54,7 +55,7 @@ CI에 포함되지 않는 것:
 - 커밋을 제안하기 전에 CI와 같은 범위를 로컬에서 실행하고 결과를 보고한다.
   - 백엔드: `bash ./mvnw -B clean package` (통합 테스트에 Docker 필요)
     - `clean`을 빼지 않는다. `target/`에 남은 이전 컴파일 결과로 삭제·이동한 테스트가 실행되면 CI와 결과가 달라진다. CI는 매번 새 러너에서 실행하므로 영향이 없다.
-  - 프론트엔드를 바꿨다면: `src/main/resources/static`에서 `npm test`
+  - 프론트엔드를 바꿨다면: `frontend`에서 `npm test`
 
 ### 예정 (v2.2.0)
 - git hook을 `.githooks/`에서 관리하고 `git config core.hooksPath .githooks`로 연결한다.
