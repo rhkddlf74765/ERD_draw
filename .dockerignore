@@ -22,5 +22,4 @@ docs/
 *.md
 *.tar.gz
 *.zip
-compose*.yaml
 deploy/

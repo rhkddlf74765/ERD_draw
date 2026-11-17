@@ -1,5 +1,11 @@
 ## Spring Boot 완성 전 인프라 검증
 
+# 커맨드 (저장소 루트에서 실행):
+# docker compose --env-file .env \
+#  -f deploy/compose.yaml \
+#  -f deploy/compose.infra.yaml \
+#  up -d
+
 services:
 
   app:
@@ -20,7 +26,7 @@ services:
       ]
 
     volumes:
-      - ./deploy/mock:/mock:ro
+      - ./mock:/mock:ro
 
     ports:
       - "127.0.0.1:8080:8080"
