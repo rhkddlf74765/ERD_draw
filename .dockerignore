@@ -6,6 +6,8 @@
 # build output / dependencies
 target/
 **/node_modules/
+# 로컬에서 빌드한 dist가 이미지에 섞이지 않게 제외한다. 이미지의 dist는 frontend 빌드 단계에서 만든다.
+src/main/resources/static/dist/
 
 # VCS / IDE / tooling
 .git/

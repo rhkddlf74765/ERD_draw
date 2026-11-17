@@ -50,3 +50,6 @@ frontend/node_modules/
 
 ### draw.io 자동 백업 ###
 *.drawio.bkp
+
+### 프론트엔드 빌드 결과 (frontend에서 npm run build, Docker는 이미지 빌드 시 생성) ###
+src/main/resources/static/dist/

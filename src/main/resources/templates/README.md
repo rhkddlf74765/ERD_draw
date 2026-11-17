@@ -13,11 +13,11 @@
 - `frontend/src/services/erdDiagramApi.js`: ERD diagram persistence
 - `frontend/src/services/adapters`: backend DTO normalization
 - `frontend/src/views/workspace`: React workspace view, hooks, and components
-- `static/dist/assets`: Vite build output (from `frontend/`) loaded by Thymeleaf templates
+- `static/dist/assets`: Vite build output (from `frontend/`) loaded by Thymeleaf templates. Not committed to git; the Docker image builds it.
 
 ## Build
 - Run `npm install` under `frontend` when dependencies change.
-- Run `npm run build` under `frontend` before serving the Spring Boot templates (output goes to `src/main/resources/static/dist`).
+- Run `npm run build` under `frontend` before running Spring Boot locally (output goes to `src/main/resources/static/dist`). Without it the pages load no JS.
 
 ## Current API Surface
 - `POST /api/workspaces/{workspaceId}/lines`
