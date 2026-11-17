@@ -81,7 +81,7 @@
 - 아래 작업을 하기 전에는 반드시 `docs/CI_POLICY.md`를 먼저 읽고, 그 다음에 문서가 가리키는 실제 파일을 확인한다.
   - `.github/workflows/*` 생성·수정·삭제
   - `pom.xml`의 빌드 플러그인, 테스트 설정 변경
-  - `Dockerfile`, `compose*.yaml` 등 빌드·배포 설정 변경
+  - `Dockerfile`, `deploy/compose*.yaml` 등 빌드·배포 설정 변경
   - 커밋을 제안하기 전 검증, push 후 CI 결과 확인
   - CI 실패 원인 분석과 수정
 - 정책과 다르게 해야 할 상황이면 진행하지 말고 사용자에게 묻는다.

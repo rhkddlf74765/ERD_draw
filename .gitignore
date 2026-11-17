@@ -47,3 +47,6 @@ src/main/resources/static/node_modules/
 ### archives (may contain secrets) ###
 *.tar.gz
 *.zip
+
+### draw.io 자동 백업 ###
+*.drawio.bkp

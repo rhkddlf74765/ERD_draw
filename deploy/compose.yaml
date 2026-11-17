@@ -1,5 +1,8 @@
 # 개발/운영 공통 DB 설정
 
+# 프로젝트 이름 고정: 파일 위치(deploy/)와 상관없이 컨테이너·볼륨·네트워크 이름을 erd_draw_*로 유지
+name: erd_draw
+
 services:
 
   db:
