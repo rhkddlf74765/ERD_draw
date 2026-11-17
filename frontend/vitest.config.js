@@ -1,4 +1,4 @@
-// src/main/resources/static/vitest.config.js
+// frontend/vitest.config.js
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({

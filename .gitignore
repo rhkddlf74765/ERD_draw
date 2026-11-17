@@ -42,7 +42,7 @@ build/
 !.env.example
 
 ### node_modules ###
-src/main/resources/static/node_modules/
+frontend/node_modules/
 
 ### archives (may contain secrets) ###
 *.tar.gz

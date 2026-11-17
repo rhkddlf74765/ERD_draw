@@ -52,12 +52,12 @@
 | 빌드 도구 | Maven 3.9.12 (Maven Wrapper 3.3.4) | `.mvn/wrapper/maven-wrapper.properties` |
 | Java | 21 | `pom.xml` `<java.version>` |
 | Spring Boot | 3.5.9 (`spring-boot-starter-parent`) | `pom.xml` |
-| 프론트엔드 | Vite 7, React 19, Vitest 4 | `src/main/resources/static/package.json` |
+| 프론트엔드 | Vite 7, React 19, Vitest 4 | `frontend/package.json` |
 
 - 빌드·테스트: `bash ./mvnw clean test` (`mvnw`에 실행 권한이 없어서 `bash`로 실행)
 - 패키징: `bash ./mvnw clean package`
 - `clean`을 빼지 않는다. `target/`에 남은 이전 컴파일 결과 때문에 삭제하거나 옮긴 테스트가 계속 실행될 수 있다.
-- 프론트엔드: `src/main/resources/static`에서 `npm run build`, `npm test`
+- 프론트엔드: `frontend`에서 `npm run build`(결과는 `src/main/resources/static/dist`로 출력), `npm test`
 
 ### 1.4 git은 기본적으로 읽기만 한다
 - 허용: `git status`, `git diff`, `git log`, `git show`, `git blame`
