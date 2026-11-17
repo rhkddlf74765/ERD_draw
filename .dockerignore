@@ -6,7 +6,6 @@
 # build output / dependencies
 target/
 **/node_modules/
-src/main/resources/static/dist/
 
 # VCS / IDE / tooling
 .git/
