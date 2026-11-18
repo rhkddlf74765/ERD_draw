@@ -9,6 +9,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
 //@Testcontainers
+@IntegrationTest
 public class AbstractIntegrationTest {
 
 //    @Container

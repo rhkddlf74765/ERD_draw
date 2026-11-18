@@ -1,5 +1,6 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.application.port.in.ErDiagramUseCase;
 import com.example.ERD_generator.diagram.application.port.in.result.NodeMoved;
 import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
@@ -30,6 +31,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@UnitTest
+@DisplayName("ERD 다이어그램 API")
 class ErDiagramControllerTest {
 
     private static final Long USER_ID = 10L;

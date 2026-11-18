@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.common;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
 import com.example.ERD_generator.diagram.domain.common.edge.EdgeDirection;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("다이어그램 공통 값 객체")
 class CommonValueObjectTest {
 
     @Test

@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
@@ -23,6 +24,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@UnitTest
+@DisplayName("관계형 모델 서비스")
 public class RelationalServiceTest {
     @Mock
     private SchemaTableRepository tableRepository;

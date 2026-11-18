@@ -1,11 +1,14 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine.dto.response;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@UnitTest
+@DisplayName("워크스페이스 라인 응답")
 class WorkSpaceLineResponseTest {
 
     @Test

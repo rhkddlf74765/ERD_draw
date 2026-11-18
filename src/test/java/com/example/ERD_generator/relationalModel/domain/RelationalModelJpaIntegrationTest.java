@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
+@DisplayName("관계형 모델 저장과 조회 (DB 연동)")
 public class RelationalModelJpaIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired

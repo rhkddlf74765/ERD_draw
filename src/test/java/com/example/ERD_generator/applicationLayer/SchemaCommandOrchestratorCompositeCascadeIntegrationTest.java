@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
+@DisplayName("복합 속성 삭제 전파와 스키마 명령 조율 (DB 연동)")
 class SchemaCommandOrchestratorCompositeCascadeIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired

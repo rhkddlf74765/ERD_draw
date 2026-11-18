@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.erd;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.DiagramType;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
@@ -20,6 +21,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("ERD 다이어그램 생성과 복원")
 class ErDiagramFactoryTest {
 
     private final ErDiagramFactory factory = new ErDiagramFactory(new ErdNodeStylePolicy());

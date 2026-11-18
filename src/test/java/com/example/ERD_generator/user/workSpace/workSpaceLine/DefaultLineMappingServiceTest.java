@@ -1,11 +1,14 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@UnitTest
+@DisplayName("라인 매핑 서비스 기본 구현")
 class DefaultLineMappingServiceTest {
 
     private final DefaultLineMappingService service = new DefaultLineMappingService();

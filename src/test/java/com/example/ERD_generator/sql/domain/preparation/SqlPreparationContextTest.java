@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.domain.preparation;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.sql.domain.preparation.*;
 import com.example.ERD_generator.sql.domain.preparation.constraint.*;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +10,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@UnitTest
+@DisplayName("SQL 준비 컨텍스트")
 class SqlPreparationContextTest {
 
     /*

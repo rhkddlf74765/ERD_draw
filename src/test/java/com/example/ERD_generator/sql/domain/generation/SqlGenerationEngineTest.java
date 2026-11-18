@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.domain.generation;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialectGenerator;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialectGeneratorResolver;
@@ -16,6 +17,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+@UnitTest
+@DisplayName("SQL 생성 엔진")
 class SqlGenerationEngineTest {
 
     @Test

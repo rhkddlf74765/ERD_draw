@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.application.mapper;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.relationalModel.snapshot.ColumnSnapshot;
 import com.example.ERD_generator.relationalModel.snapshot.ColumnTypeSnapshot;
 import com.example.ERD_generator.relationalModel.snapshot.RelationalModelSnapshot;
@@ -33,6 +34,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@UnitTest
+@DisplayName("관계형 모델 스냅샷의 SQL 준비 데이터 변환")
 class RelationalModelToSqlPreparationMapperTest {
 
     private final RelationalModelToSqlPreparationMapper mapper =

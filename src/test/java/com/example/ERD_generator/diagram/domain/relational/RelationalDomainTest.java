@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.relational;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.DiagramType;
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("관계형 다이어그램 도메인 객체")
 class RelationalDomainTest {
 
     @Test

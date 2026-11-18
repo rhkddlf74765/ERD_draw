@@ -1,5 +1,6 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.application.dto.responseDTO.LineAndDiagramCommandResponse;
 import com.example.ERD_generator.applicationLayer.LineCommandResult;
 import com.example.ERD_generator.applicationLayer.SchemaCommandOrchestrator;
@@ -32,6 +33,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@UnitTest
+@DisplayName("워크스페이스 스키마 명령 API")
 class WorkspaceSchemaCommandControllerTest {
 
     private static final Long USER_ID = 10L;

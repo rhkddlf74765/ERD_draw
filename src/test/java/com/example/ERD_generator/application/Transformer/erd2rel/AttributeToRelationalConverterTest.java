@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.CompositeAttribute;
@@ -19,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@UnitTest
+@DisplayName("속성의 관계형 변환")
 class AttributeToRelationalConverterTest {
 
     private AttributeToRelationalConverter converter;

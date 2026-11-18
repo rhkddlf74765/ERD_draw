@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.erd;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("스키마 요소와 다이어그램 노드의 바인딩")
 class SchemaDiagramBindingTest {
 
     @Test

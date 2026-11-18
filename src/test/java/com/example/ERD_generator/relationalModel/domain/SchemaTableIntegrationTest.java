@@ -17,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Transactional
+@DisplayName("스키마 테이블 저장과 조회 (DB 연동)")
 public class SchemaTableIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired

@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.erd;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult;
 import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType;
 import com.example.ERD_generator.application.schema.source.*;
@@ -23,6 +24,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("ERD 다이어그램 Aggregate")
 public class ErDiagramAggregateTest {
 
     private static final Long WORKSPACE_ID = 1L;

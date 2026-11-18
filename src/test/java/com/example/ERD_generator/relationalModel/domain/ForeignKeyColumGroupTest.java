@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.domain;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnMember;
@@ -10,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("외래 키 컬럼 그룹")
 public class ForeignKeyColumGroupTest {
 
     private static AttributeType anyType() {

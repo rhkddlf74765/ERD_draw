@@ -20,6 +20,7 @@ import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Transactional
+@DisplayName("스키마 요소 조회 (DB 연동)")
 class SchemaElementReaderIntegrationTest extends AbstractIntegrationTest {
 
     private static final Long WORKSPACE_ID = 102L;

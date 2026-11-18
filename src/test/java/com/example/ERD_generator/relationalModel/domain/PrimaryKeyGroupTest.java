@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.domain;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyColumnMember;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
@@ -10,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("기본 키 그룹")
 public class PrimaryKeyGroupTest {
 
     private static AttributeType anyType() {

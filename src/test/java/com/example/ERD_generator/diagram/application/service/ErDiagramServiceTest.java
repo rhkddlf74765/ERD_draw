@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.application.service;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.ERDEngine.result.SchemaMutationResult;
 import com.example.ERD_generator.application.schema.source.EntityTypeSource;
 import com.example.ERD_generator.diagram.application.port.in.ErDiagramUseCase;
@@ -34,6 +35,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("ERD 다이어그램 서비스")
 class ErDiagramServiceTest {
 
     private static final Long WORKSPACE_ID = 1L;

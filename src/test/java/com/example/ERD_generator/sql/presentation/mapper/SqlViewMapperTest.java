@@ -1,9 +1,12 @@
 package com.example.ERD_generator.sql.presentation.mapper;
 
+import com.example.ERD_generator.support.UnitTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@UnitTest
+@DisplayName("SQL 생성 결과의 화면 데이터 변환")
 class SqlViewMapperTest {
 
     @Test

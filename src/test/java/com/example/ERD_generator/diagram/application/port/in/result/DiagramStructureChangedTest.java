@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.application.port.in.result;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeView;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +10,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@UnitTest
+@DisplayName("다이어그램 구조 변경 결과")
 class DiagramStructureChangedTest {
 
     @Test

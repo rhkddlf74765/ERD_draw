@@ -1,5 +1,6 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
+import com.example.ERD_generator.support.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
@@ -20,6 +21,8 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop"
 })
+@IntegrationTest
+@DisplayName("워크스페이스 라인 저장소 (DB 연동)")
 class WorkSpaceLineRepositoryTest {
 
     @Autowired

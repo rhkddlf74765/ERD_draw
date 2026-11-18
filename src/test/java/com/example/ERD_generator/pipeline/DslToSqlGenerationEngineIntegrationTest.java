@@ -41,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
+@DisplayName("DSL에서 SQL 생성까지 파이프라인 (DB 연동)")
 class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired

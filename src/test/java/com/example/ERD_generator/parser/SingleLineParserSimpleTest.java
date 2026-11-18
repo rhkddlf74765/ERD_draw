@@ -1,5 +1,6 @@
 package com.example.ERD_generator.parser;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedAttributeDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEntityDTO;
@@ -14,6 +15,8 @@ import java.text.ParseException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@UnitTest
+@DisplayName("DSL 한 줄 파싱")
 public class SingleLineParserSimpleTest {
 
     private SingleLineParser parser;

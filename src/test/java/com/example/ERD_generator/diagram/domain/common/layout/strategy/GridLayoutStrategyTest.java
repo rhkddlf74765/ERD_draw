@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.common.layout.strategy;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.layout.DiagramLayoutInput;
 import com.example.ERD_generator.diagram.domain.common.layout.DiagramLayoutResult;
@@ -15,6 +16,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
+@DisplayName("격자 배치 전략")
 class GridLayoutStrategyTest {
 
     @Test

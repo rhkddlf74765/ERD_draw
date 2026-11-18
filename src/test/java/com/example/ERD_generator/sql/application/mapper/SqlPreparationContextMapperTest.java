@@ -1,9 +1,12 @@
 package com.example.ERD_generator.sql.application.mapper;
 
+import com.example.ERD_generator.support.UnitTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@UnitTest
+@DisplayName("관계형 모델의 SQL 준비 컨텍스트 변환")
 class SqlPreparationContextMapperTest {
 
     @Test

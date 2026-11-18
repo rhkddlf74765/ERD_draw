@@ -25,6 +25,7 @@ import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Transactional
+@DisplayName("스키마 요소 삭제 (DB 연동)")
 class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
 
     private static final Long WORKSPACE_ID = 101L;
