@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PostgreSqlGeneratorTest {
 
@@ -423,13 +423,13 @@ class PostgreSqlGeneratorTest {
                 );
 
         assertTrue(
-                "Store PK must be generated before provides FK references Store.store_id.",
-                storePrimaryKey < providesForeignKeyToStore
+                storePrimaryKey < providesForeignKeyToStore,
+                "Store PK must be generated before provides FK references Store.store_id."
         );
 
         assertTrue(
-                "All primary keys must be generated before any foreign key.",
-                lastPrimaryKey < firstForeignKey
+                lastPrimaryKey < firstForeignKey,
+                "All primary keys must be generated before any foreign key."
         );
     }
 
