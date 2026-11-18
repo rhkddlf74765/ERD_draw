@@ -1,6 +1,6 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
-import com.example.ERD_generator.support.IntegrationTest;
+import com.example.ERD_generator.support.AbstractIntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
@@ -12,18 +12,13 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.annotation.Transactional;
 
-@DataJpaTest
-@TestPropertySource(properties = {
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
-@IntegrationTest
+@Transactional
 @DisplayName("워크스페이스 라인 저장소 (DB 연동)")
-class WorkSpaceLineRepositoryTest {
+class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
 
     @Autowired
     private WorkSpaceLineRepository repository;
