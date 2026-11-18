@@ -7,6 +7,7 @@ import com.example.ERD_generator.diagram.domain.relational.style.RelationalEdgeS
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalNodeShape;
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalNodeStylePolicy;
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalTableStyle;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RelationalDomainTest {
 
     @Test
+    @DisplayName("새로 만든 관계형 다이어그램은 워크스페이스에 속하고 노드와 엣지가 비어 있다")
     void factoryCreatesEmptyRelationalDiagram() {
         RelationalDiagram diagram = new RelationalDiagramFactory(
                 new RelationalNodeStylePolicy()
@@ -27,6 +29,7 @@ class RelationalDomainTest {
     }
 
     @Test
+    @DisplayName("테이블 노드의 이름을 바꾸고 컬럼을 추가·삭제하면 바뀐 이름과 남은 컬럼이 반영된다")
     void tableNodeManagesNameAndColumns() {
         RelationalTableNode table = new RelationalTableNode(
                 DiagramNodeId.of("table-1"), "member", DiagramPosition.ORIGIN,
@@ -49,6 +52,7 @@ class RelationalDomainTest {
     }
 
     @Test
+    @DisplayName("테이블 스타일은 기본값을 제공하고, 너비가 0이거나 엣지 선 종류가 없으면 스타일을 만들 수 없다")
     void relationalStylesProvideDefaultsAndValidateDimensions() {
         RelationalTableStyle style = RelationalTableStyle.defaultOf(RelationalNodeType.TABLE);
 
@@ -64,6 +68,7 @@ class RelationalDomainTest {
     }
 
     @Test
+    @DisplayName("관계형 스타일 정책은 테이블 타입과 테이블 모양만 허용한다")
     void stylePolicySupportsOnlyTableShape() {
         RelationalNodeStylePolicy policy = new RelationalNodeStylePolicy();
 

@@ -23,6 +23,7 @@ import com.example.ERD_generator.relationalModel.state.RelationalModelState;
 import com.example.ERD_generator.relationalModel.state.RelationalModelStateService;
 import com.example.ERD_generator.relationalModel.state.SchemaModelStateService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -68,6 +69,7 @@ class RelationalDiagramServiceTest {
     }
 
     @Test
+    @DisplayName("저장된 관계형 다이어그램이 현재 모델 버전과 같으면 다시 만들지 않고 저장된 것을 돌려준다")
     void shouldReturnStoredRelationalDiagramWithoutRegeneratingWhenDiagramMatchesCurrentRelationalModelVersion() {
         RelationalModelState modelState = new RelationalModelState(WORKSPACE_ID);
         modelState.markRegeneratedFrom(5L);
@@ -92,6 +94,7 @@ class RelationalDiagramServiceTest {
     }
 
     @Test
+    @DisplayName("스키마 버전이 바뀌었으면 관계형 모델을 다시 만들고 새 다이어그램을 저장한다")
     void shouldRegenerateRelationalModelAndStoreNewDiagramWhenSchemaVersionChanged() {
         RelationalModelState modelState = new RelationalModelState(WORKSPACE_ID);
         RelationalDiagram projectedDiagram = new RelationalDiagramFactory(
@@ -114,6 +117,7 @@ class RelationalDiagramServiceTest {
     }
 
     @Test
+    @DisplayName("노드 위치·스타일·화면 위치 변경은 소유자 확인 후 부분 변경으로 저장소에 맡긴다")
     void shouldDelegateNodePositionStyleAndViewportChangesAsPartialDiagramCommands() {
         NodePositionChange positionChange = new NodePositionChange(
                 DiagramNodeId.of("rel-table-1"),

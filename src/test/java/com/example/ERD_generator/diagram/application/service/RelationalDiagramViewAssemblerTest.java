@@ -10,6 +10,7 @@ import com.example.ERD_generator.diagram.domain.relational.RelationalTableNode;
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalNodeStylePolicy;
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalTableStyle;
 import com.example.ERD_generator.diagram.domain.relational.view.RelationalDiagramView;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RelationalDiagramViewAssemblerTest {
 
     @Test
+    @DisplayName("관계형 다이어그램 화면 데이터에는 테이블의 위치와 컬럼 정보가 순서대로 담긴다")
     void shouldExposeTableColumnsInRelationalDiagramView() {
         RelationalDiagram diagram = new RelationalDiagramFactory(
                 new RelationalNodeStylePolicy()

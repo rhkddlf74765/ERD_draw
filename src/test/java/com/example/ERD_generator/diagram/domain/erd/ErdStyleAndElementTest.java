@@ -10,6 +10,7 @@ import com.example.ERD_generator.diagram.domain.erd.style.ErdEdgeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ErdStyleAndElementTest {
 
     @Test
+    @DisplayName("노드의 이름·위치·스타일을 바꾸면 바뀐 값이 반영된다")
     void nodeCanRenameMoveAndChangeStyle() {
         ErDiagramNode node = node("node-1", ErdNodeType.ENTITY);
         ErdNodeStyle changedStyle = new ErdNodeStyle(
@@ -34,6 +36,7 @@ class ErdStyleAndElementTest {
     }
 
     @Test
+    @DisplayName("엣지는 양 끝 노드를 순서와 관계없이 연결된 것으로 판단하고, 방향과 라벨을 바꿀 수 있다")
     void edgeConnectsNodesRegardlessOfArgumentOrderAndCanChangeMetadata() {
         DiagramNodeId source = DiagramNodeId.of("source");
         DiagramNodeId target = DiagramNodeId.of("target");
@@ -53,6 +56,7 @@ class ErdStyleAndElementTest {
     }
 
     @Test
+    @DisplayName("노드 스타일은 색이 비어 있거나 크기가 음수 또는 NaN이면 만들 수 없다")
     void erdNodeStyleValidatesColorsAndDimensions() {
         assertThatThrownBy(() -> new ErdNodeStyle(
                 ErdNodeShape.RECTANGLE, " ", "#000000", 100, 50
@@ -66,6 +70,7 @@ class ErdStyleAndElementTest {
     }
 
     @Test
+    @DisplayName("스타일 정책은 모든 노드 타입을 지원하고, 타입에 허용되지 않은 모양은 거부한다")
     void stylePolicyRejectsShapeNotAllowedForNodeType() {
         ErdNodeStylePolicy policy = new ErdNodeStylePolicy();
         ErdNodeStyle invalid = new ErdNodeStyle(
@@ -78,6 +83,7 @@ class ErdStyleAndElementTest {
     }
 
     @Test
+    @DisplayName("엣지 스타일의 기본값은 검은 실선 두께 1이고, 두께가 0 이하이면 만들 수 없다")
     void edgeStyleProvidesDefaultAndRejectsNonPositiveWidth() {
         assertThat(ErdEdgeStyle.defaultStyle()).isEqualTo(
                 new ErdEdgeStyle(EdgeLineType.SOLID, "#000000", 1.0)

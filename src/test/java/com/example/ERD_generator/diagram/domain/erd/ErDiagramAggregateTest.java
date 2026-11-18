@@ -42,7 +42,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 엔티티 생성 결과 다이어그램에는 노드 하나가 생성되어야 한다.
+    @DisplayName("스키마에 엔티티가 생성되면 엔티티 노드 하나가 추가되고 바인딩된다")
     void shouldCreateEntityProjectionWhenSchemaEntityIsCreated() {
         DiagramStructureChanged changed =
                 createEntity(
@@ -71,7 +71,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // attribute 생성 결과 다이어그램에는 노드 한 개와 부모 노드를 잇는 엣지가 하나 생성돼야 한다.
+    @DisplayName("스키마에 속성이 생성되면 속성 노드와 소유 엔티티를 잇는 엣지가 추가된다")
     void shouldCreateAttributeProjectionAndConnectItToOwnerEntity() {
         createEntity(
                 100L,
@@ -105,6 +105,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("속성 이름이 바뀌면 기존 노드의 이름만 바뀌고 노드와 바인딩은 새로 생기지 않는다")
     void shouldUpdateAttributeProjectionInPlaceWithoutCreatingDuplicateBinding() {
         createEntity(
                 100L,
@@ -156,6 +157,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("기본 키 속성이 생성되면 속성 노드 라벨에 밑줄이 그어진다")
     void shouldUnderlineAttributeProjectionWhenAttributeHasPrimaryKeyConstraint() {
         createEntity(
                 100L,
@@ -191,6 +193,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("기존 속성이 기본 키로 바뀌면 밑줄이 그어진 속성 노드를 변경 결과로 돌려준다")
     void shouldReturnChangedAttributeProjectionWhenPrimaryKeyConstraintChangesInPlace() {
         createEntity(
                 100L,
@@ -230,7 +233,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // attribute 생성 과정에 부모 스키마 객체 데이터가 담겨있지 않았다면 에러를 발생시켜야 한다.
+    @DisplayName("소유 엔티티가 없는 속성은 생성할 수 없고 다이어그램은 바뀌지 않는다")
     void shouldRejectAttributeCreationWhenOwnerEntityDoesNotExist() {
         assertThatThrownBy(() ->
                 createAttribute(
@@ -252,7 +255,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 두 EntityType이 관계를 맺을 경우 노드는 생성되지 않고 둘을 이어주는 엣지가 생성되어야 한다.
+    @DisplayName("스키마에 관계가 생성되면 관계 노드와, 참여 엔티티마다 카디널리티와 참여 제약을 담은 엣지가 추가된다")
     void shouldCreateRelationshipProjectionAndConnectAllParticipants() {
         createEntity(
                 100L,
@@ -329,7 +332,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 존재하지 않는 EntityTYpe의 id를 참조하여 관계를 맺으려고 할 경우 에러를 발생시킨다.
+    @DisplayName("참여 엔티티 중 하나라도 없으면 관계를 생성할 수 없고 다이어그램은 바뀌지 않는다")
     void shouldRejectRelationshipCreationWithoutModifyingGraphWhenParticipantIsMissing() {
         createEntity(
                 100L,
@@ -377,7 +380,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 노드가 삭제될 경우 해당 노드를 잇는 엣지들도 함께 삭제되어야 한다.
+    @DisplayName("엔티티가 삭제되면 그 노드에 연결된 엣지와 바인딩도 함께 삭제된다")
     void shouldRemoveIncidentEdgesWhenNodeProjectionIsDeleted() {
         createEntity(
                 100L,
@@ -416,8 +419,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 그래프 내에서 스키마 도메인 객체와 노드가 바인딩 되지 않았다면
-    // 스키마 도메인 객체 삭제를 반영할 수 없고, 노드를 삭제할 수 없다.
+    @DisplayName("다이어그램에 바인딩되지 않은 스키마 요소를 삭제하면 아무것도 바뀌지 않는다")
     void shouldIgnoreDeletionWhenSchemaElementHasNoDiagramBinding() {
         createEntity(
                 100L,
@@ -440,9 +442,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 기존 스키마 도메인 객체가 Replace 될 경우 삭제와 생성이 발생하므로
-    // 관련된 노드와 엣지가 삭제되어야 한다.
-    // 또한 바인딩도 삭제되어야 한다.
+    @DisplayName("스키마 요소가 교체되면 기존 노드와 바인딩을 지우고 새 노드와 바인딩을 만든다")
     void shouldReplaceOldProjectionWhenSchemaElementIsUpdated() {
         createEntity(
                 100L,
@@ -481,7 +481,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // aggregate root에서 특정 노드의 위치를 변경하는 명령을 내릴 수 있다.
+    @DisplayName("노드를 이동하면 해당 노드의 위치가 바뀐다")
     void shouldMoveExistingNodeThroughAggregateBoundary() {
         createEntity(
                 100L,
@@ -513,7 +513,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 존재하지 않는 노드에 대한 위치 변경 요청에 대해서는 에러를 발생시켜야 한다.
+    @DisplayName("없는 노드는 이동할 수 없다")
     void shouldRejectMoveWhenNodeDoesNotExist() {
         assertThatThrownBy(() ->
                 diagram.moveNode(
@@ -528,7 +528,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    @DisplayName("custom type style is applied to all existing and future ERD nodes of the same type")
+    @DisplayName("타입에 사용자 스타일을 지정하면 그 타입의 기존 노드와 이후에 추가되는 노드 모두에 적용된다")
     void customTypeStyleIsAppliedToAllExistingAndFutureErdNodesOfTheSameType() {
         createEntity(
                 100L,
@@ -566,7 +566,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 특정 타입에 허용되지 않은 스타일을 적용할 수 없다.
+    @DisplayName("노드 타입에 허용되지 않은 모양의 스타일은 적용할 수 없다")
     void shouldRejectStyleThatIsNotAllowedForNodeType() {
         createEntity(
                 100L,
@@ -601,7 +601,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // aggregate root를 통해서 모든 노드의 위치를 재계산할 수 있다.
+    @DisplayName("모든 노드의 위치가 담긴 배치 결과를 적용하면 모든 노드의 위치가 바뀐다")
     void shouldApplyLayoutOnlyWhenResultContainsEveryNode() {
         createEntity(
                 100L,
@@ -645,7 +645,7 @@ public class ErDiagramAggregateTest {
     }
 
     @Test
-    // 바인딩 되지 않은 노드에 대해서는 재계산이 발생하지 않는다.
+    @DisplayName("배치 결과에 빠진 노드가 있으면 배치를 적용할 수 없다")
     void shouldRejectLayoutWhenResultDoesNotContainEveryNode() {
         createEntity(
                 100L,

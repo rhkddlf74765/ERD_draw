@@ -24,6 +24,7 @@ import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -55,8 +56,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 다이어그램 View를 반환할 수 있다.
-    // CQRS를 위해 프론트에서 바로 다이어그램을 요청할 경우 사용할 수 있다.
+    @DisplayName("다이어그램을 조회하면 현재 상태를 돌려주고 저장하지 않는다")
     void shouldReturnCurrentDiagramSnapshotWithoutSavingAggregate() {
         createEntityProjection(100L, "Customer");
 
@@ -72,7 +72,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 스키마 도메인 객체가 변경될 경우 다이어그램의 요소가 변경될 수 있다.
+    @DisplayName("스키마 변경으로 다이어그램이 바뀌면 다이어그램을 저장하고 변경 내용을 돌려준다")
     void shouldSaveAggregateAndReturnPatchWhenSchemaMutationChangesDiagram() {
         SchemaMutationResult mutation = createEntityMutation(100L, "Customer");
 
@@ -88,7 +88,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 스키마 도메인 객체가 변경되지 않아, 다이어그램이 변경되지 않을 경우 저장하지 않는다.
+    @DisplayName("스키마 변경이 다이어그램을 바꾸지 않으면 저장하지 않는다")
     void shouldNotSaveAggregateWhenSchemaMutationProducesNoDiagramChange() {
         SchemaMutationResult mutation = new SchemaMutationResult.SchemaDeleteResult(
                 java.util.List.of(),
@@ -105,6 +105,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
+    @DisplayName("스키마 변경 내용이 없으면 다이어그램을 불러오기 전에 예외가 발생한다")
     void shouldRejectNullSchemaMutationBeforeLoadingAggregate() {
         assertThatThrownBy(() -> useCase.applySchemaMutation(WORKSPACE_ID, null))
                 .isInstanceOf(NullPointerException.class);
@@ -114,7 +115,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 특정 다이어그램 노드의 위치를 변경시킬 수 있고 변경된 위치를 나타내는 응답을 할 수 있어야 한다.
+    @DisplayName("노드를 이동하면 위치를 저장하고 적용된 위치를 돌려준다")
     void shouldMoveNodeSaveAggregateAndReturnAppliedPosition() {
         DiagramNodeId nodeId = createEntityProjection(100L, "Customer");
         NodePositionChange change = new NodePositionChange(
@@ -133,7 +134,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 특정 다이어그램 노드의 스타일을 변경할 수 있고 변경 사항을 반환할 수 있어야 한다.
+    @DisplayName("노드 스타일을 바꾸면 다이어그램을 저장하고 적용된 스타일을 돌려준다")
     void shouldChangeNodeStyleSaveAggregateAndReturnAppliedStyle() {
         DiagramNodeId nodeId = createEntityProjection(100L, "Customer");
         ErdNodeStyle style = new ErdNodeStyle(
@@ -156,7 +157,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 다이어그램 노드의 위치를 전부 재계산 한 후 저장할 수 있어야 한다.
+    @DisplayName("자동 배치하면 모든 노드의 위치를 다시 계산해 저장하고 새 위치를 돌려준다")
     void shouldRearrangeEveryNodeSaveAggregateAndReturnNewPositions() {
         createEntityProjection(100L, "Customer");
         createEntityProjection(200L, "Order");
@@ -172,7 +173,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
-    // 다이어그램 노드 스타일의 변경으로 인해 저장될 경우, 복원이 제대로 이루어져야 한다.
+    @DisplayName("다이어그램 저장을 요청하면 요청한 노드 위치와 스타일을 반영해 저장하고 바뀐 상태를 돌려준다")
     void shouldApplyRequestedNodeStateSaveAggregateAndReturnUpdatedSnapshot() {
         DiagramNodeId nodeId = createEntityProjection(100L, "Customer");
         DiagramNodeStyleView requestedStyle = new DiagramNodeStyleView(
@@ -209,6 +210,7 @@ class ErDiagramServiceTest {
     }
 
     @Test
+    @DisplayName("워크스페이스에 다이어그램이 없으면 모든 기능에서 예외가 발생하고 아무것도 저장하지 않는다")
     void shouldRejectEveryUseCaseWhenWorkspaceDiagramDoesNotExist() {
         Long missingWorkspaceId = 999L;
 
