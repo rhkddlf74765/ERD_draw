@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.domain;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
 import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
@@ -11,6 +12,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
+@UnitTest
 public class SchemaTableTest {
     private static AttributeType anyType() {
         return AttributeType.values()[0];

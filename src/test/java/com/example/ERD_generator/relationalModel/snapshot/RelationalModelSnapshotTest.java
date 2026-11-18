@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.snapshot;
 
+import com.example.ERD_generator.support.UnitTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@UnitTest
 class RelationalModelSnapshotTest {
 
     @Test

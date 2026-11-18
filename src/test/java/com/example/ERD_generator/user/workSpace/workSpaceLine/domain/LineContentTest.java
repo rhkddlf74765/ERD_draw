@@ -1,11 +1,13 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine.domain;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@UnitTest
 class LineContentTest {
 
     @Test

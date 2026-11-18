@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.snapshot;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.relationalModel.snapshot.constraint.NotNullConstraintSnapshot;
 import com.example.ERD_generator.relationalModel.snapshot.constraint.PrimaryKeyConstraintSnapshot;
 import com.example.ERD_generator.relationalModel.snapshot.constraint.TableConstraintSnapshot;
@@ -11,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@UnitTest
 class TableSnapshotTest {
 
     @Test

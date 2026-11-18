@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.application.service;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.applicationLayer.WorkspaceRelationalModelGenerationService;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.diagram.application.port.in.result.DiagramViewportChanged;
@@ -35,6 +36,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@UnitTest
 class RelationalDiagramServiceTest {
 
     private static final Long USER_ID = 10L;

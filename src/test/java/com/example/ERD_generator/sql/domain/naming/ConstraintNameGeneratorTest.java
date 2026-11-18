@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.domain.naming;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.naming.ConstraintNameGenerator;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@UnitTest
 class ConstraintNameGeneratorTest {
 
     private final ConstraintNameGenerator generator =

@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.configuration;
 
+import com.example.ERD_generator.support.IntegrationTest;
 import com.example.ERD_generator.sql.configuration.dialect.PostgreSqlGenerationConfiguration;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialectGeneratorResolver;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 PostgreSqlGenerationConfiguration.class
         }
 )
+@IntegrationTest
 class SqlGenerationConfigurationTest {
 
     @Autowired

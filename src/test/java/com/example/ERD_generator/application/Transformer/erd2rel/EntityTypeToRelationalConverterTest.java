@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.SingleAttribute;
 import com.example.ERD_generator.application.Transformer.erd2rel.converter.AttributeToRelationalConverter;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.verify;
 
 
 @ExtendWith(MockitoExtension.class)
+@UnitTest
 public class EntityTypeToRelationalConverterTest {
 
     @Mock

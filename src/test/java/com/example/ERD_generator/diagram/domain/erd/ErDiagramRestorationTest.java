@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.erd;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
@@ -18,6 +19,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@UnitTest
 class ErDiagramRestorationTest {
 
     @Test

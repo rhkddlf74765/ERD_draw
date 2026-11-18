@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.common.layout;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.erd.ErdNodeType;
@@ -14,6 +15,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
 class LayoutValueObjectTest {
 
     @Test

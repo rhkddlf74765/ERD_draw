@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@UnitTest
 class RelationalMappingSpecifierTest {
 
     @Mock

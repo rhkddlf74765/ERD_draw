@@ -1,10 +1,12 @@
 package com.example.ERD_generator.relationalModel.state;
 
+import com.example.ERD_generator.support.UnitTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@UnitTest
 class RelationalModelStateTest {
 
     @Test

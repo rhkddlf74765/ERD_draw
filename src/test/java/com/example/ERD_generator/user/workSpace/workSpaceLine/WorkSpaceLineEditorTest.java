@@ -1,5 +1,6 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@UnitTest
 class WorkSpaceLineEditorTest {
 
     private static final Long WORKSPACE_ID = 1L;

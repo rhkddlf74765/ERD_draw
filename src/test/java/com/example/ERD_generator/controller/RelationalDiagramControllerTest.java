@@ -1,5 +1,6 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.applicationLayer.RelationalModelRegenerationResponse;
 import com.example.ERD_generator.applicationLayer.RelationalModelRegenerationUseCase;
 import com.example.ERD_generator.diagram.application.port.in.RelationalDiagramUseCase;
@@ -41,6 +42,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@UnitTest
 class RelationalDiagramControllerTest {
 
     private static final Long USER_ID = 10L;

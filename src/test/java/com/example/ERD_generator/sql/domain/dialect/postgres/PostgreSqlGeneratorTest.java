@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.domain.dialect.postgres;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.dialect.postgres.PostgreSqlGenerator;
 import com.example.ERD_generator.sql.domain.dialect.postgres.rendering.column.PostgreSqlColumnRenderer;
@@ -25,6 +26,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@UnitTest
 class PostgreSqlGeneratorTest {
 
     @Test

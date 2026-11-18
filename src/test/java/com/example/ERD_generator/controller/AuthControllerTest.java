@@ -1,5 +1,6 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.support.UnitTest;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
+@UnitTest
 class AuthControllerTest {
 
     @Mock

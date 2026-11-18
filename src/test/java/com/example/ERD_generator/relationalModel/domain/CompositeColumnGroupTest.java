@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.domain;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnMember;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
 public class CompositeColumnGroupTest {
 
     private static AttributeType anyType() {

@@ -1,5 +1,6 @@
 package com.example.ERD_generator.diagram.domain.relational;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.diagram.domain.common.DiagramPosition;
 import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange;
 import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
@@ -18,6 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
 class RelationalDiagramAggregateTest {
 
     @Test

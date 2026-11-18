@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationshipLinker;
@@ -19,6 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@UnitTest
 class RelationshipLinkerTest {
 
     private RelationshipLinker linker;

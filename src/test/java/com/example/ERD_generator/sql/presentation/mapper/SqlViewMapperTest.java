@@ -1,9 +1,11 @@
 package com.example.ERD_generator.sql.presentation.mapper;
 
+import com.example.ERD_generator.support.UnitTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@UnitTest
 class SqlViewMapperTest {
 
     @Test

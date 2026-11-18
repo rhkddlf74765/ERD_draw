@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
+import com.example.ERD_generator.support.UnitTest;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 
 @TestMethodOrder(MethodOrderer.Random.class)
+@UnitTest
 public class RelationalMappingTest {
 
     private RelationalMappingSpecifier specifier;
