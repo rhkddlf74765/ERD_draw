@@ -53,3 +53,7 @@ frontend/node_modules/
 
 ### 프론트엔드 빌드 결과 (frontend에서 npm run build, Docker는 이미지 빌드 시 생성) ###
 src/main/resources/static/dist/
+
+### 작업 문서 (로컬 진행 메모, 요약은 노션과 PR에 남김. CLAUDE.md 1.6) ###
+docs/work/*
+!docs/work/_TEMPLATE.md
