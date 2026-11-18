@@ -10,6 +10,7 @@ import com.example.ERD_generator.diagram.domain.erd.style.ErdEdgeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeShape;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -24,6 +25,7 @@ class ErDiagramFactoryTest {
     private final ErDiagramFactory factory = new ErDiagramFactory(new ErdNodeStylePolicy());
 
     @Test
+    @DisplayName("새로 만든 ERD 다이어그램은 워크스페이스에 속하고 노드·엣지·바인딩이 비어 있다")
     void createsEmptyErdAggregateForWorkspace() {
         ErDiagram diagram = factory.create(7L);
 
@@ -36,6 +38,7 @@ class ErDiagramFactoryTest {
     }
 
     @Test
+    @DisplayName("저장된 상태로 복원하면 ID·시각·노드·엣지·바인딩·사용자 스타일이 모두 그대로 복원된다")
     void restoresCompleteAggregateState() {
         DiagramNodeId entityId = DiagramNodeId.of("entity");
         DiagramNodeId attributeId = DiagramNodeId.of("attribute");
@@ -79,6 +82,7 @@ class ErDiagramFactoryTest {
     }
 
     @Test
+    @DisplayName("복원 상태의 목록은 밖에서 수정할 수 없고, 복원 상태 없이는 복원할 수 없다")
     void restoreStateDefensivelyCopiesCollections() {
         ErDiagramRestoreState state = new ErDiagramRestoreState(
                 1L, 7L, LocalDateTime.now(), LocalDateTime.now(),

@@ -1,5 +1,6 @@
 package com.example.ERD_generator.relationalModel.state;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -7,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RelationalModelStateTest {
 
     @Test
+    @DisplayName("스키마가 바뀔 때마다 스키마 버전이 1씩 오른다")
     void shouldMarkSchemaModelVersionChangedWhenSchemaElementsAreChanged() {
         SchemaModelState state = new SchemaModelState(1L);
 
@@ -18,6 +20,7 @@ class RelationalModelStateTest {
     }
 
     @Test
+    @DisplayName("관계형 모델을 다시 만들면 어떤 스키마 버전에서 만들었는지 기억한다")
     void shouldRememberWhichSchemaVersionCreatedCurrentRelationalModel() {
         RelationalModelState state = new RelationalModelState(1L);
 
@@ -31,6 +34,7 @@ class RelationalModelStateTest {
     }
 
     @Test
+    @DisplayName("관계형 모델을 다시 만들 때마다 모델 버전이 1씩 오른다")
     void shouldIncreaseRelationalModelVersionEveryTimeModelIsRegenerated() {
         RelationalModelState state = new RelationalModelState(1L);
 

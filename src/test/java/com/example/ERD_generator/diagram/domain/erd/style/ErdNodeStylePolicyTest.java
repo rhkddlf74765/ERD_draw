@@ -1,6 +1,7 @@
 package com.example.ERD_generator.diagram.domain.erd.style;
 
 import com.example.ERD_generator.diagram.domain.erd.ErdNodeType;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +13,7 @@ class ErdNodeStylePolicyTest {
     private final ErdNodeStylePolicy policy = new ErdNodeStylePolicy();
 
     @Test
+    @DisplayName("엔티티 노드에는 사각형 스타일을 적용할 수 있다")
     void shouldAllowRectangleStyleForEntityNode() {
         ErdNodeStyle style = new ErdNodeStyle(
                 ErdNodeShape.RECTANGLE,
@@ -26,6 +28,7 @@ class ErdNodeStylePolicyTest {
     }
 
     @Test
+    @DisplayName("엔티티 노드에는 마름모 스타일을 적용할 수 없다")
     void shouldRejectDiamondStyleForEntityNode() {
         ErdNodeStyle style = new ErdNodeStyle(
                 ErdNodeShape.DIAMOND,
@@ -41,6 +44,7 @@ class ErdNodeStylePolicyTest {
     }
 
     @Test
+    @DisplayName("지원하는 모든 노드 타입에는 허용된 모양이 하나 이상 있다")
     void shouldProvideAllowedShapesForEverySupportedNodeType() {
         assertThat(policy.supportedTypes())
                 .allSatisfy(type ->

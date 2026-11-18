@@ -2,6 +2,7 @@ package com.example.ERD_generator.diagram.application.port.in.result;
 
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeView;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DiagramStructureChangedTest {
 
     @Test
+    @DisplayName("변경 결과를 합치면 앞선 결과와 뒤의 결과가 모두 남는다")
     void shouldMergeChangesWithoutLosingEarlierResults() {
         DiagramNodeView addedNode = node("added");
         DiagramNodeView changedNode = node("changed");
@@ -36,6 +38,7 @@ class DiagramStructureChangedTest {
     }
 
     @Test
+    @DisplayName("변경 내용이 하나도 없을 때만 비어 있는 결과로 판단한다")
     void shouldReportEmptyOnlyWhenEveryChangeCollectionIsEmpty() {
         assertThat(DiagramStructureChanged.empty().isEmpty()).isTrue();
         assertThat(DiagramStructureChanged.created(

@@ -9,6 +9,7 @@ import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdEdgeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStyle;
 import com.example.ERD_generator.diagram.domain.erd.style.ErdNodeStylePolicy;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ErDiagramRestorationTest {
 
     @Test
-    // 비즈니스 로직을 진행하기 위해 도메인 객체인 aggregate를 복원할 수 있어야 한다.
+    @DisplayName("저장된 상태로 복원한 ERD 다이어그램은 노드 이동 같은 도메인 동작을 이어서 수행할 수 있다")
     void shouldRestoreAggregateThatCanContinueExecutingDomainBehavior() {
         DiagramNodeId entityId = DiagramNodeId.of("entity");
         DiagramNodeId attributeId = DiagramNodeId.of("attribute");

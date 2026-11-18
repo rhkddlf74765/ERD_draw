@@ -10,6 +10,7 @@ import com.example.ERD_generator.diagram.domain.relational.style.RelationalEdgeS
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalNodeShape;
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalNodeStylePolicy;
 import com.example.ERD_generator.diagram.domain.relational.style.RelationalTableStyle;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RelationalDiagramAggregateTest {
 
     @Test
+    @DisplayName("테이블 노드를 이동하면 해당 노드의 위치가 바뀐다")
     void shouldMoveTableNodeThroughAggregateBoundary() {
         DiagramNodeId tableId = DiagramNodeId.of("customer-table");
         RelationalTableNode table = tableNode(tableId, "customer");
@@ -32,6 +34,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("기본 스타일을 적용하면 모든 테이블 노드의 스타일이 기본값으로 돌아간다")
     void shouldApplyDefaultStyleToEveryTableNode() {
         RelationalTableNode first = tableNode(DiagramNodeId.of("first"), "customer");
         RelationalTableNode second = tableNode(DiagramNodeId.of("second"), "order");
@@ -62,6 +65,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("스키마 ID로 컬럼을 지우면 해당 컬럼만 테이블에서 빠진다")
     void shouldRemoveColumnBySchemaIdentifier() {
         RelationalTableNode table = tableNode(DiagramNodeId.of("customer"), "customer");
         RelationalColumnItem idColumn = new RelationalColumnItem(
@@ -79,6 +83,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("테이블을 추가하고 외래 키를 추가하면 참조하는 테이블에서 참조되는 테이블로 엣지가 생긴다")
     void shouldAddTableNodeAndForeignKeyEdgeThroughRelationalDiagramBoundary() {
         RelationalDiagram diagram = diagramWith(List.of());
         RelationalTableNode customer = tableNode(DiagramNodeId.of("customer"), "customer");
@@ -105,6 +110,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("참조되는 테이블이 없으면 외래 키 엣지를 추가할 수 없다")
     void shouldRejectForeignKeyEdgeWhenReferencedTableNodeDoesNotExist() {
         RelationalDiagram diagram = diagramWith(List.of(
                 tableNode(DiagramNodeId.of("order"), "orders")
@@ -123,6 +129,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("컬럼은 별도 노드가 아니라 테이블 노드 안에 순서대로 담긴다")
     void shouldKeepRelationalColumnsInsideTableNodeInsteadOfCreatingColumnNodes() {
         RelationalTableNode table = tableNode(DiagramNodeId.of("customer"), "customer");
         table.addColumn(new RelationalColumnItem(
@@ -152,6 +159,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("외래 키 엣지는 양 끝 테이블을 순서와 관계없이 연결된 것으로 판단한다")
     void shouldRecognizeConnectedTableNodesRegardlessOfOrder() {
         DiagramNodeId customerId = DiagramNodeId.of("customer");
         DiagramNodeId orderId = DiagramNodeId.of("order");
@@ -169,6 +177,7 @@ class RelationalDiagramAggregateTest {
     }
 
     @Test
+    @DisplayName("없는 테이블 노드는 이동할 수 없다")
     void shouldRejectMoveWhenTableNodeDoesNotExist() {
         RelationalDiagram diagram = diagramWith(List.of());
 
