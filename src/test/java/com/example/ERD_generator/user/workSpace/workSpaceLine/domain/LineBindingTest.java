@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("라인과 스키마 요소의 바인딩")
 class LineBindingTest {
 
     @Test

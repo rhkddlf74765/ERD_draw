@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @UnitTest
+@DisplayName("워크스페이스 API 응답")
 class WorkSpaceControllerResponseTest {
 
     @Test

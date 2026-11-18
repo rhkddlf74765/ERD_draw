@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("라인 저장 요청")
 class UpsertLineRequestTest {
 
     @Test

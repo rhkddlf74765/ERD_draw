@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("관계형 변환 컨텍스트 로딩")
 class RelationalContextLoaderTest {
 
     @Mock

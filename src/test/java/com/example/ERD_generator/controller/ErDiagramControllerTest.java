@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @UnitTest
+@DisplayName("ERD 다이어그램 API")
 class ErDiagramControllerTest {
 
     private static final Long USER_ID = 10L;

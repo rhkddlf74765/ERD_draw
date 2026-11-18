@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("워크스페이스 라인 조회 행")
 class WorkSpaceLineSliceRowTest {
 
     @Test

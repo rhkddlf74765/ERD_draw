@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @UnitTest
+@DisplayName("PostgreSQL SQL 문법 렌더링")
 public class PostgreSqlRenderingTest {
 
     private final ConstraintNameGenerator nameGenerator =

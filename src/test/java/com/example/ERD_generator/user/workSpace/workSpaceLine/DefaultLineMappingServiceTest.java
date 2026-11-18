@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("라인 매핑 서비스 기본 구현")
 class DefaultLineMappingServiceTest {
 
     private final DefaultLineMappingService service = new DefaultLineMappingService();

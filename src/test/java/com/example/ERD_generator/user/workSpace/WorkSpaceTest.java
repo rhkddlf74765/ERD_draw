@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("워크스페이스")
 class WorkSpaceTest {
 
     @Test

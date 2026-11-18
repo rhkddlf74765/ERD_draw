@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("ERD 노드 스타일 정책")
 class ErdNodeStylePolicyTest {
 
     private final ErdNodeStylePolicy policy = new ErdNodeStylePolicy();

@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
+@DisplayName("복잡한 DSL의 관계형 모델 변환 파이프라인 (DB 연동)")
 public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
 
     @Autowired

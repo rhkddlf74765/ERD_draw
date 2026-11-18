@@ -14,6 +14,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 @UnitTest
+@DisplayName("제약 조건 이름 생성")
 class ConstraintNameGeneratorTest {
 
     private final ConstraintNameGenerator generator =

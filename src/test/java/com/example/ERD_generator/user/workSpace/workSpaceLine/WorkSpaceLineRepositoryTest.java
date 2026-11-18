@@ -22,6 +22,7 @@ import org.springframework.test.context.TestPropertySource;
         "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 @IntegrationTest
+@DisplayName("워크스페이스 라인 저장소 (DB 연동)")
 class WorkSpaceLineRepositoryTest {
 
     @Autowired

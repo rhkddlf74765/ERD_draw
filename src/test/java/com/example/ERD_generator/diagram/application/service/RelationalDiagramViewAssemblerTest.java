@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UnitTest
+@DisplayName("관계형 다이어그램 화면 데이터 조립")
 class RelationalDiagramViewAssemblerTest {
 
     @Test

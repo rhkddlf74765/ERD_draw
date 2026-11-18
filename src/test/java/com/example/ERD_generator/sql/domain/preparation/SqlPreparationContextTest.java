@@ -11,6 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @UnitTest
+@DisplayName("SQL 준비 컨텍스트")
 class SqlPreparationContextTest {
 
     /*

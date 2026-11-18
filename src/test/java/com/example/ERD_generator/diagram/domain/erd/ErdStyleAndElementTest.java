@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("ERD 노드·엣지와 스타일")
 class ErdStyleAndElementTest {
 
     @Test

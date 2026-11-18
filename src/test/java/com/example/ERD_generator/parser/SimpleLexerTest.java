@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @UnitTest
+@DisplayName("DSL 어휘 분석")
 public class SimpleLexerTest {
 
     private SimpleLexer lexer;

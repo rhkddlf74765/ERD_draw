@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 @UnitTest
+@DisplayName("SQL 생성 엔진")
 class SqlGenerationEngineTest {
 
     @Test

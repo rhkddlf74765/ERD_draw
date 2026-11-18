@@ -25,6 +25,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("관계형 모델 서비스")
 public class RelationalServiceTest {
     @Mock
     private SchemaTableRepository tableRepository;

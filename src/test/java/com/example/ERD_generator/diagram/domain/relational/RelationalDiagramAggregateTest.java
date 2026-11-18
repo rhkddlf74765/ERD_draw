@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("관계형 다이어그램 Aggregate")
 class RelationalDiagramAggregateTest {
 
     @Test

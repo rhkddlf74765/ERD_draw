@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("ERD 다이어그램 생성과 복원")
 class ErDiagramFactoryTest {
 
     private final ErDiagramFactory factory = new ErDiagramFactory(new ErdNodeStylePolicy());

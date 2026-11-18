@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("스키마 요소별 관계형 변환기 선택")
 class RelationalMappingSpecifierTest {
 
     @Mock

@@ -13,6 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @UnitTest
+@DisplayName("테이블 스냅샷")
 class TableSnapshotTest {
 
     @Test

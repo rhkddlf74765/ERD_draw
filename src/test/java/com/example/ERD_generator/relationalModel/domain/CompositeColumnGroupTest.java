@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("복합 컬럼 그룹")
 public class CompositeColumnGroupTest {
 
     private static AttributeType anyType() {

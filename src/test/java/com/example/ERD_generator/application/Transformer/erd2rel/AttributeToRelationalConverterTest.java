@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("속성의 관계형 변환")
 class AttributeToRelationalConverterTest {
 
     private AttributeToRelationalConverter converter;

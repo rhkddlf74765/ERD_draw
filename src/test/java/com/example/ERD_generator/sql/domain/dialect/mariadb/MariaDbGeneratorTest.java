@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("MariaDB SQL 생성")
 class MariaDbGeneratorTest {
 
     @Test

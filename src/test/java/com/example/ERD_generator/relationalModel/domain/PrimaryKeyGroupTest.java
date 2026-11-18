@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("기본 키 그룹")
 public class PrimaryKeyGroupTest {
 
     private static AttributeType anyType() {

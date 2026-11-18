@@ -11,6 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @UnitTest
+@DisplayName("SQL 생성 결과")
 class SqlGeneratedContentTest {
 
     @Test

@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("스키마 테이블")
 public class SchemaTableTest {
     private static AttributeType anyType() {
         return AttributeType.values()[0];

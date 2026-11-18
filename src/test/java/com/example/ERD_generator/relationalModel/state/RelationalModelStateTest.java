@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UnitTest
+@DisplayName("스키마와 관계형 모델의 버전 상태")
 class RelationalModelStateTest {
 
     @Test

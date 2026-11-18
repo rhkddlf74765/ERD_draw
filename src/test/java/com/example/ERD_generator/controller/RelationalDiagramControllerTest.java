@@ -43,6 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @UnitTest
+@DisplayName("관계형 다이어그램 API")
 class RelationalDiagramControllerTest {
 
     private static final Long USER_ID = 10L;

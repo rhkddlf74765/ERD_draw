@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @UnitTest
+@DisplayName("워크스페이스 스키마 명령 API")
 class WorkspaceSchemaCommandControllerTest {
 
     private static final Long USER_ID = 10L;

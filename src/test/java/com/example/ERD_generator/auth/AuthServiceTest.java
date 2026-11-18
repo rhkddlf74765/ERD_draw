@@ -28,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("회원가입과 로그인")
 class AuthServiceTest {
 
     @Mock

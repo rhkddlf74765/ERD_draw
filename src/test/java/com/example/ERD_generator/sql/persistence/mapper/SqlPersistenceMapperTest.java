@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("SQL 생성 결과의 저장 변환")
 class SqlPersistenceMapperTest {
 
     @Test

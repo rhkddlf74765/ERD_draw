@@ -35,6 +35,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @UnitTest
+@DisplayName("관계형 모델 스냅샷의 SQL 준비 데이터 변환")
 class RelationalModelToSqlPreparationMapperTest {
 
     private final RelationalModelToSqlPreparationMapper mapper =

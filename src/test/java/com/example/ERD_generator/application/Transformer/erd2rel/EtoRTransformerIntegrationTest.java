@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
+@DisplayName("ERD → 관계형 모델 변환 (DB 연동)")
 class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired

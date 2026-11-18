@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("관계형 모델의 SQL 준비 컨텍스트 변환")
 class SqlPreparationContextMapperTest {
 
     @Test

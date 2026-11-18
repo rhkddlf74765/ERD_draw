@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("외래 키 컬럼 그룹")
 public class ForeignKeyColumGroupTest {
 
     private static AttributeType anyType() {

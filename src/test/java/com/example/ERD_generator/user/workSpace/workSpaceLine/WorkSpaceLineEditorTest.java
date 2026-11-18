@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("워크스페이스 라인 편집")
 class WorkSpaceLineEditorTest {
 
     private static final Long WORKSPACE_ID = 1L;

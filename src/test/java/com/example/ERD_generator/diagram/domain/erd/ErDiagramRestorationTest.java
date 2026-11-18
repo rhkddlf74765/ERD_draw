@@ -20,6 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UnitTest
+@DisplayName("ERD 다이어그램 복원 후 동작")
 class ErDiagramRestorationTest {
 
     @Test

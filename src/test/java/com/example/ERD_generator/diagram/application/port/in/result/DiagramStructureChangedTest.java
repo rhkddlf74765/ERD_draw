@@ -11,6 +11,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UnitTest
+@DisplayName("다이어그램 구조 변경 결과")
 class DiagramStructureChangedTest {
 
     @Test

@@ -10,6 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @UnitTest
+@DisplayName("관계형 모델 스냅샷")
 class RelationalModelSnapshotTest {
 
     @Test

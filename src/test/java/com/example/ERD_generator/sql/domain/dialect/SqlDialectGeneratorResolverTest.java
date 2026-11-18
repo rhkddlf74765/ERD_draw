@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @UnitTest
+@DisplayName("SQL 방언별 생성기 선택")
 class SqlDialectGeneratorResolverTest {
 
     @Test

@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
         }
 )
 @IntegrationTest
+@DisplayName("SQL 생성 스프링 설정")
 class SqlGenerationConfigurationTest {
 
     @Autowired

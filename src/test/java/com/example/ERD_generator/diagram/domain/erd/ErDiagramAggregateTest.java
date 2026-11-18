@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("ERD 다이어그램 Aggregate")
 public class ErDiagramAggregateTest {
 
     private static final Long WORKSPACE_ID = 1L;

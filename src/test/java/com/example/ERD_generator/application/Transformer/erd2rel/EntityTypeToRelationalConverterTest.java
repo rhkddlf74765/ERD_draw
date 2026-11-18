@@ -26,6 +26,7 @@ import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("엔티티 타입의 관계형 변환")
 public class EntityTypeToRelationalConverterTest {
 
     @Mock

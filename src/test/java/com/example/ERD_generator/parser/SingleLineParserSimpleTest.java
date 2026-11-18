@@ -16,6 +16,7 @@ import java.text.ParseException;
 import static org.junit.jupiter.api.Assertions.*;
 
 @UnitTest
+@DisplayName("DSL 한 줄 파싱")
 public class SingleLineParserSimpleTest {
 
     private SingleLineParser parser;

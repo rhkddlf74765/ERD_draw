@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
+@DisplayName("사용자의 워크스페이스 선택")
 class UserWorkspaceTest {
 
     @Test

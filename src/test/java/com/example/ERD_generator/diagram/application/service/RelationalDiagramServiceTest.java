@@ -37,6 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @UnitTest
+@DisplayName("관계형 다이어그램 서비스")
 class RelationalDiagramServiceTest {
 
     private static final Long USER_ID = 10L;

@@ -39,6 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
+@DisplayName("관계형 모델 조립")
 class RelationalAssemblerTest {
 
     @Mock

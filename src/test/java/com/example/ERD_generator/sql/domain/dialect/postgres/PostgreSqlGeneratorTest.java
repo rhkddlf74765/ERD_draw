@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @UnitTest
+@DisplayName("PostgreSQL DDL 생성")
 class PostgreSqlGeneratorTest {
 
     @Test

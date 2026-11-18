@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @UnitTest
+@DisplayName("스키마 요소와 다이어그램 노드의 바인딩")
 class SchemaDiagramBindingTest {
 
     @Test

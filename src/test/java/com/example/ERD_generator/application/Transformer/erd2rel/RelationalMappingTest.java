@@ -32,6 +32,7 @@ import java.util.Optional;
 
 @TestMethodOrder(MethodOrderer.Random.class)
 @UnitTest
+@DisplayName("ERD 요소의 관계형 매핑")
 public class RelationalMappingTest {
 
     private RelationalMappingSpecifier specifier;
