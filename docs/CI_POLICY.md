@@ -86,6 +86,7 @@ CI에 포함되지 않는 것:
 - push 또는 PR 생성 후 `gh run list`(또는 `gh pr checks`)로 CI 결과를 확인하고 보고한다.
 - CI가 실패하면 Claude는 **원인 분석과 보고까지만** 한다.
   - `gh run view <run-id> --log-failed`로 실패 로그를 확인하고, 실패한 단계·테스트·원인을 보고한다.
+  - 재사용 workflow를 호출하는 job은 `gh run view --log`가 빈 출력을 낼 수 있다. 이때는 `gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs`로 읽는다 (job ID는 `gh pr checks`의 링크 끝 번호).
   - 수정 계획은 사용자가 먼저 세운다. Claude는 사용자가 요청할 때만 수정 계획을 제시하거나 수정한다.
 
 ## 5. 변경 규칙과 버전 관리
