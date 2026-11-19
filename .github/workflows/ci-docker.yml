@@ -66,13 +66,12 @@ jobs:
             echo "/dist/assets/${asset}.js OK"
           done
 
-      # 운영 기본값에서 API 문서(Swagger)가 꺼져 있는지 확인한다.
-      # 지금은 없는 경로도 GlobalExceptionHandler 때문에 404가 아니라 500을 주므로 "200이 아님"으로 확인한다
+      # 운영 기본값에서 API 문서(Swagger)가 꺼져 있어 404인지 확인한다
       - name: Check API docs are disabled
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v3/api-docs)
           echo "/v3/api-docs -> $code"
-          test "$code" != "200"
+          test "$code" = "404"
 
       - name: Show app logs on failure
         if: failure()
