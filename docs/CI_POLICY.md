@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 2.0.0** (2026-11-18)
+> **CI 정책 버전: 2.1.0** (2026-11-19)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -17,6 +17,7 @@
 | 1.0.4 | 2026-11-18 | Docker 이미지 빌드에 프론트엔드 빌드 단계 추가 (Node 24.13.0), `dist` git 커밋 중단 | #10 |
 | 1.0.5 | 2026-11-18 | 2.3에 뼈대 테스트 `@Disabled("뼈대: 구현 예정")` 예외 추가 | #13 |
 | 2.0.0 | 2026-11-18 | 단일 workflow(`maven.yml`)를 `ci-unit`, `ci-integration`으로 분리하고 merge 조건 변경. 공통 재사용 workflow, `./mvnw` 사용, `actions/checkout@v7`·`actions/setup-java@v6`, Docker 레이어 캐시 Action 제거, PR 중복 실행 취소. 2.4 테스트 분류 규칙 추가. contract 테스트는 미정으로 이동 | #17 |
+| 2.1.0 | 2026-11-19 | `ci-docker` 추가: PR·main push마다 Docker 이미지 빌드와 기동 확인 (보고용, merge 조건 아님). 2.2에 승격 기준 추가. load workflow 계획은 미정으로 이동 | #20 |
 
 ## 1. 현재 CI 구성
 
@@ -25,19 +26,20 @@
 | 워크플로 | `ci-unit`: 단위 테스트 + jar 패키징 | `.github/workflows/ci-unit.yml` |
 | | `ci-integration`: 통합 테스트 | `.github/workflows/ci-integration.yml` |
 | | 공통 재사용 workflow (두 workflow가 호출) | `.github/workflows/_maven-test.yml` |
-| 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (두 workflow 동일) | 각 파일 `on:` |
+| | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL을 띄워 응답 확인 (보고용) | `.github/workflows/ci-docker.yml` |
+| 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (세 workflow 동일) | 각 파일 `on:` |
 | 중복 실행 취소 | 같은 PR에 새 커밋이 push되면 진행 중인 이전 실행을 취소한다. `main` push는 취소하지 않는다 | 각 파일 `concurrency:` |
 | 실행 환경 | `ubuntu-latest`, JDK 21 (temurin, `actions/setup-java@v6`, maven 캐시), `actions/checkout@v7` | `_maven-test.yml` |
 | 실행 명령 | `ci-unit`: `bash ./mvnw -B clean package -Dgroups=unit` | `ci-unit.yml` |
 | | `ci-integration`: `bash ./mvnw -B clean test -Dgroups=integration` | `ci-integration.yml` |
+| | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200 | `ci-docker.yml` |
 | 통합 테스트 DB | Testcontainers PostgreSQL `postgres:15-alpine` (CI 러너의 Docker 사용) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 테스트 설정 | 테스트용 datasource 설정 | `src/test/resources/application.properties` |
 | 테스트 분류 | JUnit 태그 `unit` / `integration` (2.4) | `src/test/java/com/example/ERD_generator/support/UnitTest.java`, `IntegrationTest.java` |
 | 빌드 도구 | Maven 3.9.12 (Wrapper 3.3.4). CI도 wrapper를 사용 | `.mvn/wrapper/maven-wrapper.properties` |
 
 CI에 포함되지 않는 것:
-- 프론트엔드 테스트 (`frontend`의 vitest)
-- Docker 이미지 빌드 (`Dockerfile`: 프론트엔드 빌드 `node:24.13.0-alpine` → 백엔드 빌드 `eclipse-temurin:21-jdk` → 실행 `eclipse-temurin:21-jre`). 프론트엔드 빌드 결과(`static/dist`)는 git에 없고 이미지 빌드 때 만든다. 따라서 프론트엔드 빌드 오류는 PR CI에서 드러나지 않는다.
+- 프론트엔드 테스트 (`frontend`의 vitest). 프론트엔드 **빌드** 오류는 `ci-docker`의 이미지 빌드에서 드러난다 (빌드 결과 `static/dist`는 git에 없고 이미지 빌드 때 만든다)
 
 ## 2. 작업 흐름과 통과 기준
 
@@ -48,6 +50,9 @@ CI에 포함되지 않는 것:
 ### 2.2 merge 조건
 - PR은 **`ci-unit`과 `ci-integration` workflow가 모두 통과**했을 때만 merge한다.
   - 1.x의 단일 workflow("Java CI with Maven") 기준은 2.0.0에서 폐지했다.
+- `ci-docker`는 아직 merge 조건이 아니다 (보고용). 외부 요인(이미지 다운로드, 캐시)으로 실패할 수 있는지 아직 확인되지 않았기 때문이다.
+  - 그래도 실패하면 merge하지 않고 원인을 먼저 확인한다. 외부 요인으로 확인되면 재실행한다.
+  - **승격 기준**: 연속 5개 PR에서 외부 요인 실패 0회, 캐시 적용 시 실행 시간 중앙값 5분 이하. 충족하면 merge 조건에 넣는다 (MAJOR 3.0.0).
 - GitHub 무료 플랜의 private 저장소는 브랜치 보호(필수 체크, 직접 push 금지)를 강제할 수 없다. 따라서 이 조건은 규칙으로 지킨다.
   - Claude가 merge 관련 요청을 받으면 먼저 `gh pr checks <PR번호>`로 통과 여부를 확인하고 보고한다.
 
@@ -125,10 +130,10 @@ CI에 포함되지 않는 것:
 
 | 예정 버전 | 내용 |
 |---|---|
-| 2.1.0 | load test workflow 자리 마련 (수동 실행 전용) |
 | 2.2.0 | git hooks (`pre-commit` 시크릿 검사, `pre-push` 컴파일 + 단위 테스트 + main 직접 push 차단) |
+| 3.0.0 | `ci-docker`를 merge 조건에 추가 (2.2의 승격 기준 충족 시) |
 | 미정 | contract 테스트 workflow (2.0.0 계획에서 이동. 현재 contract 테스트가 없음. 추가 시 2.4에 따라 태그와 workflow를 함께 추가) |
 | 미정 | E2E 테스트 (Playwright) |
 | 미정 | 프론트엔드 테스트(vitest)의 CI 포함 여부 |
-| 미정 | Docker 이미지 빌드 검증의 CI 포함 여부 (1.0.4부터 프론트엔드 빌드도 이미지 빌드에서만 실행되므로 우선 검토) |
+| 미정 | 러너 부하 테스트 `ci-load` (2026-11-19 보류: 러너는 측정값이 흔들려 절대 기준을 믿을 수 없고, 지금은 성능 요구사항이 없음. 다시 할 때는 같은 job에서 main과 PR을 비교하는 방식) |
 | 미정 (2.0.0 이후) | 뮤테이션 테스트 (PIT): 테스트가 실제로 코드를 검증하는지 측정해 "가짜 통과" 테스트를 찾는다. 단위 테스트와 도메인 패키지만 대상, 수동·주 1회 정기 실행, 보고 전용 (merge 조건 아님). 새 workflow 추가이므로 MINOR, `pom.xml` 플러그인 추가는 CLAUDE.md 1.3 승인 필요 |
