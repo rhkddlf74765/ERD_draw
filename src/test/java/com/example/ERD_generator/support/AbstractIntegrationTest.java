@@ -3,33 +3,18 @@ package com.example.ERD_generator.support;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
-//@Testcontainers
 @IntegrationTest
 public class AbstractIntegrationTest {
 
-//    @Container
-//    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine")
-//            .withDatabaseName("test_db")
-//            .withUsername("test_user")
-//            .withPassword("test_pass");
-//
-//    @DynamicPropertySource
-//    static void configureProperties(DynamicPropertyRegistry registry) {
-//        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-//        registry.add("spring.datasource.username", postgres::getUsername);
-//        registry.add("spring.datasource.password", postgres::getPassword);
-//    }
-
     // static으로 선언하여 전체 테스트 세션 동안 공유
-    static final PostgreSQLContainer<?> postgres;
+    static final PostgreSQLContainer postgres;
 
     static {
-        postgres = new PostgreSQLContainer<>("postgres:15-alpine")
+        // 운영 compose(deploy/compose.yaml)와 같은 버전을 쓴다
+        postgres = new PostgreSQLContainer("postgres:18")
                 .withDatabaseName("test_db")
                 .withUsername("test_user")
                 .withPassword("test_pass")

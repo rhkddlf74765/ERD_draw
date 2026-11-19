@@ -20,7 +20,7 @@ public class AdminAccountInitializer implements CommandLineRunner {
     @Value("${app.auth.admin-name:Admin}")
     private String adminName;
 
-    @Value("${app.auth.admin-password:change-me-admin}")
+    @Value("${app.auth.admin-password}")
     private String adminPassword;
 
     @Value("${app.auth.admin-email:admin@gmail.com}")
