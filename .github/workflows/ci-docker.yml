@@ -37,9 +37,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 러너가 끝나면 사라지는 임시 DB 계정이므로 Secrets를 쓰지 않는다
+      # 러너가 끝나면 사라지는 임시 값이므로 Secrets를 쓰지 않는다. 앱 비밀값은 기본값이 없어 실행할 때마다 새로 만든다
       - name: Prepare .env
-        run: cp .env.example .env
+        run: |
+          cp .env.example .env
+          sed -i "s|^JWT_SECRET_BASE64=.*|JWT_SECRET_BASE64=$(openssl rand -base64 32)|" .env
+          sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -hex 16)|" .env
 
       - name: Start app and database
         run: $COMPOSE up -d --no-build
@@ -62,6 +65,14 @@ jobs:
             curl -fsS -o /dev/null "http://127.0.0.1:8080/dist/assets/${asset}.js"
             echo "/dist/assets/${asset}.js OK"
           done
+
+      # 운영 기본값에서 API 문서(Swagger)가 꺼져 있는지 확인한다.
+      # 지금은 없는 경로도 GlobalExceptionHandler 때문에 404가 아니라 500을 주므로 "200이 아님"으로 확인한다
+      - name: Check API docs are disabled
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v3/api-docs)
+          echo "/v3/api-docs -> $code"
+          test "$code" != "200"
 
       - name: Show app logs on failure
         if: failure()

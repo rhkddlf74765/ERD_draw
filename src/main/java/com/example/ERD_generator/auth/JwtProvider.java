@@ -16,14 +16,20 @@ import org.springframework.stereotype.Component;
 @Component
 public class JwtProvider {
 
-    private static final String DEFAULT_JWT_SECRET_BASE64 =
-            "VGhpc0lzQVN1ZmZpY2llbnRseUxvbmdCYXNlNjRTZWNyZXRLZXlGb3JKV1QxMjM0NTY3ODkw";
-
     private final Key signingKey;
     private final long expirationTime;
 
+    /**
+     * 설정된 서명 키로 JWT 발급·검증기를 만든다.
+     * 서명 키에는 기본값을 두지 않는다. 값이 없으면 Spring이 설정 값을 찾지 못해 기동이 멈추므로,
+     * 공개된 키로 조용히 실행되는 일이 없다 (운영에서는 환경변수 {@code JWT_SECRET_BASE64}로 넣는다).
+     *
+     * @param secretKey      서명 키. Base64이면 디코딩해서, 아니면 UTF-8 바이트 그대로 쓴다
+     * @param expirationTime 토큰 유효 시간(밀리초)
+     * @throws IllegalStateException 서명 키가 비어 있거나 32바이트보다 짧은 경우
+     */
     public JwtProvider(
-            @Value("${app.auth.jwt-secret:" + DEFAULT_JWT_SECRET_BASE64 + "}") String secretKey,
+            @Value("${app.auth.jwt-secret}") String secretKey,
             @Value("${app.auth.jwt-expiration-millis:86400000}") long expirationTime
     ) {
         this.signingKey = createSigningKey(secretKey);

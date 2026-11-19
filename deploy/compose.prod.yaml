@@ -19,6 +19,9 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # 비밀값은 .env에서 받는다. 비어 있으면 compose가 실행 전에 멈춘다
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?.env에 JWT_SECRET_BASE64를 넣어야 한다}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env에 ADMIN_PASSWORD를 넣어야 한다}
 
     depends_on:
       db:
