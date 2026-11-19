@@ -60,6 +60,7 @@
 - `clean`을 빼지 않는다. `target/`에 남은 이전 컴파일 결과 때문에 삭제하거나 옮긴 테스트가 계속 실행될 수 있다.
 - 프론트엔드: `frontend`에서 `npm run build`(결과는 `src/main/resources/static/dist`로 출력, git에 커밋하지 않음), `npm test`
 - 로컬에서 `mvnw`로 서버를 띄우기 전에 `frontend`에서 `npm run build`를 먼저 한다. 하지 않으면 화면 JS가 없다. Docker 이미지는 빌드 시 자동으로 만든다.
+- git hooks: 클론 후 한 번 `git config core.hooksPath .githooks`. `pre-commit`에 gitleaks가 필요하다 (설치 방법과 규칙은 `docs/CI_POLICY.md` 3장).
 
 ### 1.4 git은 기본적으로 읽기만 한다
 - 허용: `git status`, `git diff`, `git log`, `git show`, `git blame`
