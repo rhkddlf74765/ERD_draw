@@ -1,0 +1,16 @@
+#!/bin/sh
+# 커밋하기 전에 이번 커밋에 들어갈 변경(staged)에서 비밀값을 찾는다 (CI 정책 3장).
+# 설치: 저장소를 클론한 뒤 한 번 `git config core.hooksPath .githooks`
+# 비밀값은 git에 한 번 들어가면 이력에 남으므로, push 전이 아니라 커밋 전에 막는다.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "[pre-commit] gitleaks가 설치되어 있지 않아 커밋을 중단한다." >&2
+    echo "[pre-commit] 설치 방법은 docs/CI_POLICY.md 3장을 본다." >&2
+    exit 1
+fi
+
+if ! gitleaks git --pre-commit --staged --redact --no-banner; then
+    echo "[pre-commit] 비밀값으로 보이는 내용이 있어 커밋을 중단한다." >&2
+    echo "[pre-commit] 실제 비밀값이면 파일에서 지우고 환경변수로 옮긴다. 오탐이면 CI 정책 3장의 예외 등록 방법을 따른다." >&2
+    exit 1
+fi

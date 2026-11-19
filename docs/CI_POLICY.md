@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 2.1.0** (2026-11-19)
+> **CI 정책 버전: 2.2.0** (2026-11-20)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -18,6 +18,7 @@
 | 1.0.5 | 2026-11-18 | 2.3에 뼈대 테스트 `@Disabled("뼈대: 구현 예정")` 예외 추가 | #13 |
 | 2.0.0 | 2026-11-18 | 단일 workflow(`maven.yml`)를 `ci-unit`, `ci-integration`으로 분리하고 merge 조건 변경. 공통 재사용 workflow, `./mvnw` 사용, `actions/checkout@v7`·`actions/setup-java@v6`, Docker 레이어 캐시 Action 제거, PR 중복 실행 취소. 2.4 테스트 분류 규칙 추가. contract 테스트는 미정으로 이동 | #17 |
 | 2.1.0 | 2026-11-19 | `ci-docker` 추가: PR·main push마다 Docker 이미지 빌드와 기동 확인 (보고용, merge 조건 아님). 2.2에 승격 기준 추가. load workflow 계획은 미정으로 이동 | #20 |
+| 2.2.0 | 2026-11-20 | git hooks 추가 (`.githooks/`): `pre-commit` 비밀값 검사(gitleaks), `pre-push` main 직접 push 차단 + 컴파일·단위 테스트. 3장에 설치·우회 규칙 | #21 |
 
 ## 1. 현재 CI 구성
 
@@ -44,7 +45,7 @@ CI에 포함되지 않는 것:
 ## 2. 작업 흐름과 통과 기준
 
 ### 2.1 작업 흐름
-- `main`에 직접 push하지 않는다. 기능·수정마다 브랜치를 만들고 PR로 merge한다.
+- `main`에 직접 push하지 않는다. 기능·수정마다 브랜치를 만들고 PR로 merge한다. 2.2.0부터 `pre-push` hook이 main 직접 push를 막는다 (3장).
 - 브랜치 생성, 커밋, push, merge는 사용자가 한다 (CLAUDE.md 1.4). Claude는 브랜치 이름과 커밋 메시지를 제안한다.
 
 ### 2.2 merge 조건
@@ -82,10 +83,28 @@ CI에 포함되지 않는 것:
     - 한쪽만 확인할 때: `bash ./mvnw -B clean test -Dgroups=unit` (Docker 불필요), `bash ./mvnw -B clean test -Dgroups=integration`
   - 프론트엔드를 바꿨다면: `frontend`에서 `npm test`
 
-### 예정 (v2.2.0)
-- git hook을 `.githooks/`에서 관리하고 `git config core.hooksPath .githooks`로 연결한다.
-  - `pre-commit`: staged 변경에 대한 시크릿 검사 (gitleaks)
-  - `pre-push`: 컴파일 + 단위 테스트, `main`으로의 직접 push 차단
+### git hooks (2.2.0부터)
+- hook은 `.githooks/`에서 관리한다. 저장소를 클론한 뒤 **한 번** 아래를 실행해 연결한다. 이 설정은 git에 올라가지 않으므로 클론마다 해야 한다.
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+- `pre-commit`: 이번 커밋에 들어갈 변경(staged)에서 비밀값을 찾는다 (`gitleaks git --pre-commit --staged`).
+  - 비밀값은 git에 한 번 들어가면 이력에 남으므로, push 전이 아니라 커밋 전에 막는다.
+  - gitleaks가 없으면 커밋을 중단한다. 검사 없이 지나가는 일을 막기 위해서다.
+  - 설치 (WSL/Linux x64, v8.30.1):
+    ```bash
+    curl -sSL -o /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+    tar -xzf /tmp/gitleaks.tar.gz -C ~/.local/bin gitleaks
+    gitleaks version
+    ```
+  - 오탐으로 보이면 커밋을 멈추고, 예외로 등록할지(`.gitleaks.toml`) 사용자가 정한다. 예외 파일은 아직 없다.
+  - 이미 공개된 JWT 기본 키와 관리자 비밀번호 기본값은 예외로 등록하지 않는다. 그 줄을 고칠 때 걸리면 기본값을 없애라는 신호로 본다 (노션 "다음 할 일" 보안 항목).
+- `pre-push`
+  - push 대상이 `main`이면 중단한다. GitHub 무료 플랜이라 브랜치 보호를 걸 수 없어 여기서 막는다 (2.2).
+  - 브랜치를 push할 때 컴파일과 단위 테스트(`bash ./mvnw -B -q clean test -Dgroups=unit`, 로컬 약 15초)를 실행하고, 실패하면 중단한다. 통합 테스트는 Docker가 필요하고 오래 걸리므로 PR CI에 맡긴다.
+  - 태그 push와 원격 브랜치 삭제는 코드가 바뀌지 않으므로 테스트하지 않는다.
+- `--no-verify`로 hook을 건너뛰는 것은 긴급할 때만 한다. 건너뛰었다면 PR 본문에 이유를 적는다.
+- hook은 우회할 수 있으므로 CI의 비밀값 검사를 대신하지 못한다. CI 검사는 6장 "미정"에 있다.
 
 ## 4. push 후 확인과 실패 대응
 - push 또는 PR 생성 후 `gh run list`(또는 `gh pr checks`)로 CI 결과를 확인하고 보고한다.
@@ -130,10 +149,10 @@ CI에 포함되지 않는 것:
 
 | 예정 버전 | 내용 |
 |---|---|
-| 2.2.0 | git hooks (`pre-commit` 시크릿 검사, `pre-push` 컴파일 + 단위 테스트 + main 직접 push 차단) |
 | 3.0.0 | `ci-docker`를 merge 조건에 추가 (2.2의 승격 기준 충족 시) |
 | 미정 | contract 테스트 workflow (2.0.0 계획에서 이동. 현재 contract 테스트가 없음. 추가 시 2.4에 따라 태그와 workflow를 함께 추가) |
 | 미정 | E2E 테스트 (Playwright) |
 | 미정 | 프론트엔드 테스트(vitest)의 CI 포함 여부 |
+| 미정 | CI에서 비밀값 검사 (gitleaks). hook은 `--no-verify`로 건너뛸 수 있고 클론마다 설정이 필요해, PR에서 한 번 더 검사하는 것 (2026-11-20 보류) |
 | 미정 | 러너 부하 테스트 `ci-load` (2026-11-19 보류: 러너는 측정값이 흔들려 절대 기준을 믿을 수 없고, 지금은 성능 요구사항이 없음. 다시 할 때는 같은 job에서 main과 PR을 비교하는 방식) |
 | 미정 (2.0.0 이후) | 뮤테이션 테스트 (PIT): 테스트가 실제로 코드를 검증하는지 측정해 "가짜 통과" 테스트를 찾는다. 단위 테스트와 도메인 패키지만 대상, 수동·주 1회 정기 실행, 보고 전용 (merge 조건 아님). 새 workflow 추가이므로 MINOR, `pom.xml` 플러그인 추가는 CLAUDE.md 1.3 승인 필요 |
