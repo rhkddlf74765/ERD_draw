@@ -24,6 +24,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final CrossSiteRequestFilter crossSiteRequestFilter;
     private final CustomUserDetailsService userDetailsService;
 
     @Bean
@@ -44,6 +45,15 @@ public class SecurityConfig {
         return configuration.getAuthenticationManager();
     }
 
+    /**
+     * 요청 인증과 보안 헤더 규칙을 구성한다.
+     * 인증이 쿠키로 이루어지므로 Spring의 CSRF 토큰 대신 {@link CrossSiteRequestFilter}가
+     * 인증보다 먼저 다른 출처의 쓰기 요청을 막고, CSP로 허용되지 않은 스크립트와 외부 전송을 차단한다.
+     *
+     * @param http Spring Security 설정 빌더
+     * @return 구성된 보안 필터 체인
+     * @throws Exception 보안 설정 구성에 실패한 경우
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
@@ -67,7 +77,9 @@ public class SecurityConfig {
                     }
                     response.sendRedirect("/login");
                 }))
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(ContentSecurityPolicy.headerValue())))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(crossSiteRequestFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 }
