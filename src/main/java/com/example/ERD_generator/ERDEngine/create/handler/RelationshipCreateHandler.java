@@ -8,6 +8,8 @@ import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.reader.SchemaElementReader;
 import com.example.ERD_generator.ERDEngine.repository.RelationshipRepository;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedParticipantDTO;
+import com.example.ERD_generator.exception.BusinessException;
+import com.example.ERD_generator.exception.ErrorCode;
 import com.example.ERD_generator.security.SecurityUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +42,10 @@ public class RelationshipCreateHandler implements SchemaElementCreateHandler<Cre
         Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         if (relationshipRepository.findbyNameAndWorkspaceId(name, workspaceId) != null) {
-            throw new IllegalArgumentException("relationship name duplicated");
+            throw new BusinessException(
+                    "relationship name duplicated",
+                    ErrorCode.DUPLICATE_RELATIONSHIPTYPE_NAME
+            );
         }
 
         List<RelationshipParticipant> participants = command.parsedDTO().getParticipantDTOS().stream()

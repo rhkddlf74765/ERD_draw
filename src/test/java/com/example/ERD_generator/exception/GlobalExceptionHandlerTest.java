@@ -93,4 +93,19 @@ class GlobalExceptionHandlerTest {
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
+
+    @Test
+    @DisplayName("중복 이름 오류는 409로 응답하고 상세 메시지를 돌려준다")
+    void respondsConflictForDuplicateName() {
+        // given
+        BusinessException exception = new BusinessException(
+                "EntityType with name Customer already exists", ErrorCode.DUPLICATE_ENTITYTYPE_NAME);
+
+        // when
+        ResponseEntity<ErrorResponse> response = handler.handleBusinessException(exception);
+
+        // then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody().getMessage()).isEqualTo("EntityType with name Customer already exists");
+    }
 }
