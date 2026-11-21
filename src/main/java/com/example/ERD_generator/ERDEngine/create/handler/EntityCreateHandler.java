@@ -4,6 +4,8 @@ import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
 import com.example.ERD_generator.ERDEngine.command.CreateSchemaCommand;
 import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
+import com.example.ERD_generator.exception.BusinessException;
+import com.example.ERD_generator.exception.ErrorCode;
 import com.example.ERD_generator.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -34,7 +36,10 @@ public class EntityCreateHandler implements SchemaElementCreateHandler<CreateSch
         Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
 
         if (entityTypeRepository.findByNameAndWorkspaceId(name, workspaceId).isPresent()) {
-            throw new IllegalArgumentException("EntityType with name " + name + " already exists");
+            throw new BusinessException(
+                    "EntityType with name " + name + " already exists",
+                    ErrorCode.DUPLICATE_ENTITYTYPE_NAME
+            );
         }
 
         return entityTypeRepository.save(new EntityType(name, workspaceId));

@@ -7,6 +7,8 @@ import com.example.ERD_generator.application.dto.requestDTO.classifier.EntryType
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.common.type.Participation;
 import com.example.ERD_generator.common.type.RelationRoleType;
+import com.example.ERD_generator.exception.BusinessException;
+import com.example.ERD_generator.exception.ErrorCode;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -121,7 +123,10 @@ public class RelationshipType extends SchemaElement {
     //
     public void addAttribute(Attribute attr){
         if (isNameDuplicate(attr.getName())){
-            throw new IllegalArgumentException("attribute already exists in the RelationshipType : " + getName());
+            throw new BusinessException(
+                    "attribute already exists in the RelationshipType : " + getName(),
+                    ErrorCode.DUPLICATE_ATTRIBUTE_NAME
+            );
         }
 
         attributes.add(attr);
