@@ -1,5 +1,6 @@
 package com.example.ERD_generator.controller;
 
+import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
 import com.example.ERD_generator.auth.CustomUserDetailsService;
 import com.example.ERD_generator.auth.dto.AuthRequest;
@@ -15,11 +16,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,10 +39,9 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 @Tag(name = "Authentication", description = "Authentication and session bootstrap APIs.")
 public class AuthController {
 
-    private static final String AUTH_COOKIE_NAME = "AUTH_TOKEN";
-
     private final AuthService authService;
     private final CustomUserDetailsService userDetailsService;
+    private final AuthCookieManager authCookieManager;
 
     @GetMapping("/login")
     @Hidden
@@ -95,7 +93,7 @@ public class AuthController {
     ) {
         try {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
-            attachToken(response, payload.token());
+            authCookieManager.issue(response, payload.token());
             persistAuthenticatedUser(request, email);
             return "redirect:/workspace/select";
         } catch (IllegalArgumentException exception) {
@@ -126,11 +124,7 @@ public class AuthController {
         if (session != null) {
             session.invalidate();
         }
-        Cookie cookie = new Cookie(AUTH_COOKIE_NAME, "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
+        authCookieManager.expire(response);
         return ResponseEntity.noContent().build();
     }
 
@@ -140,15 +134,6 @@ public class AuthController {
     @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<AuthResponse> me(@AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(authService.me(userDetails));
-    }
-
-    private void attachToken(HttpServletResponse response, String token) {
-        Cookie cookie = new Cookie(AUTH_COOKIE_NAME, token);
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setSecure(false);
-        cookie.setMaxAge((int) Duration.ofDays(1).getSeconds());
-        response.addCookie(cookie);
     }
 
     /**

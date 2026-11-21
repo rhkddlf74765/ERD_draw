@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
 import com.example.ERD_generator.auth.CustomUserDetailsService;
 import com.example.ERD_generator.auth.dto.AuthPayload;
@@ -45,7 +46,7 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, userDetailsService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, userDetailsService, new AuthCookieManager(true))).build();
     }
 
     @Test
