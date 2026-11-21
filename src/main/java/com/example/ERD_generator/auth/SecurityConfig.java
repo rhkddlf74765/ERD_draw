@@ -23,17 +23,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private static final String CONTENT_SECURITY_POLICY =
-            "default-src 'self'; "
-                    + "script-src 'self'; "
-                    + "style-src 'self'; "
-                    + "img-src 'self'; "
-                    + "connect-src 'self'; "
-                    + "object-src 'none'; "
-                    + "base-uri 'self'; "
-                    + "form-action 'self'; "
-                    + "frame-ancestors 'none'";
-
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CrossSiteRequestFilter crossSiteRequestFilter;
     private final CustomUserDetailsService userDetailsService;
@@ -88,7 +77,7 @@ public class SecurityConfig {
                     }
                     response.sendRedirect("/login");
                 }))
-                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(ContentSecurityPolicy.headerValue())))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(crossSiteRequestFilter, JwtAuthenticationFilter.class)
                 .build();
