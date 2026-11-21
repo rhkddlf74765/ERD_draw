@@ -23,6 +23,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
     private final CustomUserDetailsService userDetailsService;
+    private final AuthCookieManager authCookieManager;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -42,21 +43,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (UsernameNotFoundException exception) {
                 SecurityContextHolder.clearContext();
-                expireAuthCookie(response);
+                authCookieManager.expire(response);
             } catch (Exception exception) {
                 SecurityContextHolder.clearContext();
             }
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private void expireAuthCookie(HttpServletResponse response) {
-        Cookie cookie = new Cookie(AUTH_COOKIE_NAME, "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
     }
 
     private String resolveToken(HttpServletRequest request) {
