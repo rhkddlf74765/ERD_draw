@@ -27,7 +27,9 @@ public class AbstractIntegrationTest {
 
         redis = new GenericContainer<>("redis:8.2-alpine")
                 .withExposedPorts(REDIS_PORT)
-                .withCommand("redis-server", "--requirepass", REDIS_PASSWORD,
+                // 운영 compose와 같은 권한으로 실행해 스크립트가 ACL에 막히면 테스트에서 드러나게 한다
+                .withCommand("redis-server",
+                        "--user", "default", "on", ">" + REDIS_PASSWORD, "~auth:*", "&*", "+@all", "-@dangerous",
                         "--maxmemory-policy", "noeviction");
 
         postgres.start(); // 컨테이너 즉시 시작

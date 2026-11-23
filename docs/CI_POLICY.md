@@ -21,7 +21,7 @@
 | 2.2.0 | 2026-11-20 | git hooks 추가 (`.githooks/`): `pre-commit` 비밀값 검사(gitleaks), `pre-push` main 직접 push 차단 + 컴파일·단위 테스트. 3장에 설치·우회 규칙 | #21 |
 | 2.2.1 | 2026-11-20 | 통합 테스트 DB를 운영과 같은 `postgres:18`로, Testcontainers 1.19.0 → 2.0.5. `ci-docker`가 앱 비밀값(JWT 키, 관리자 비밀번호)을 실행마다 만들고 API 문서가 꺼져 있는지 확인. 저장소 설정 "merge 후 브랜치 자동 삭제" 기록 | #22 |
 | 2.2.2 | 2026-11-20 | `ci-docker`의 API 문서 확인 기준을 "200이 아님"에서 "404"로 (없는 경로가 500을 주던 버그 수정에 맞춤) | #23 |
-| 2.2.3 | 2026-11-23 | 인증 세션 저장소 Redis 추가에 맞춰 `ci-docker`가 `REDIS_PASSWORD`를 실행마다 만들고 Redis도 함께 기동, 통합 테스트에 Redis 컨테이너(`redis:8.2-alpine`) 추가 | 미정 |
+| 2.2.3 | 2026-11-23 | 인증 세션 저장소 Redis 추가에 맞춰 `ci-docker`가 `REDIS_PASSWORD`를 실행마다 만들고 Redis도 함께 기동, 통합 테스트에 Redis 컨테이너(`redis:8.2-alpine`) 추가 | #28 |
 
 ## 1. 현재 CI 구성
 
