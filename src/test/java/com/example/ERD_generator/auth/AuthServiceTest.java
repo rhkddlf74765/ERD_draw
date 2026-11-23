@@ -24,7 +24,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
@@ -49,7 +51,7 @@ class AuthServiceTest {
         SignupRequest request = new SignupRequest("Alice", " alice@example.com ", "password123");
         when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("encoded-password");
-        when(jwtProvider.createToken("alice@example.com", Role.USER)).thenReturn("jwt-token");
+        when(jwtProvider.createAccessToken(1L, Role.USER)).thenReturn("jwt-token");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User saved = invocation.getArgument(0);
             saved.setId(1L);
@@ -101,7 +103,7 @@ class AuthServiceTest {
 
         when(userRepository.findByEmail("alice@example.com")).thenReturn(java.util.Optional.of(user));
         when(passwordEncoder.matches("password123", "encoded-password")).thenReturn(true);
-        when(jwtProvider.createToken("alice@example.com", Role.USER)).thenReturn("jwt-token");
+        when(jwtProvider.createAccessToken(7L, Role.USER)).thenReturn("jwt-token");
 
         AuthPayload payload = authService.login(new AuthRequest(" alice@example.com ", "password123"));
 
@@ -130,8 +132,9 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("me converts UserDetails into AuthResponse")
+    @DisplayName("현재 사용자 조회는 토큰의 ID로 DB에서 이름과 이메일을 읽어 돌려준다")
     void me_returnsResponse() {
+        // given
         User user = User.builder()
                 .email("alice@example.com")
                 .password("encoded-password")
@@ -139,12 +142,27 @@ class AuthServiceTest {
                 .role(Role.ADMIN)
                 .build();
         user.setId(11L);
+        when(userRepository.findById(11L)).thenReturn(java.util.Optional.of(user));
 
-        AuthResponse response = authService.me(new UserDetails(user));
+        // when
+        AuthResponse response = authService.me(UserDetails.fromClaims(11L, Role.ADMIN));
 
+        // then
         assertThat(response)
                 .extracting(AuthResponse::id, AuthResponse::name, AuthResponse::email, AuthResponse::role)
                 .containsExactly(11L, "Alice", "alice@example.com", "ADMIN");
+    }
+
+    @Test
+    @DisplayName("토큰은 유효해도 사용자가 삭제되었으면 현재 사용자 조회는 401이다")
+    void me_deletedUser_unauthorized() {
+        // given
+        when(userRepository.findById(11L)).thenReturn(java.util.Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> authService.me(UserDetails.fromClaims(11L, Role.USER)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }
 
     @Test

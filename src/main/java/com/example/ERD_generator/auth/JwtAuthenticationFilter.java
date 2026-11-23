@@ -10,7 +10,6 @@ import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -22,36 +21,49 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String AUTH_COOKIE_NAME = "AUTH_TOKEN";
 
     private final JwtProvider jwtProvider;
-    private final CustomUserDetailsService userDetailsService;
-    private final AuthCookieManager authCookieManager;
 
+    /**
+     * Access 토큰이 유효하면 요청을 인증한다. 토큰 값만 검증하고 DB를 조회하지 않는다.
+     * 토큰이 없거나 유효하지 않으면 인증 없이 다음 필터로 넘겨, 보호된 경로에서 401이 되게 한다.
+     *
+     * @param request     요청
+     * @param response    응답
+     * @param filterChain 다음 필터
+     * @throws ServletException 다음 필터 처리에 실패한 경우
+     * @throws IOException      입출력에 실패한 경우
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String token = resolveToken(request);
 
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            try {
-                if (jwtProvider.validateToken(token)) {
-                    String email = jwtProvider.getEmail(token);
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                }
-            } catch (UsernameNotFoundException exception) {
-                SecurityContextHolder.clearContext();
-                authCookieManager.expire(response);
-            } catch (Exception exception) {
-                SecurityContextHolder.clearContext();
-            }
+            jwtProvider.parseAccessToken(token).ifPresent(claims -> authenticate(request, claims));
         }
 
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * 토큰의 값으로 인증 정보를 만들어 보안 컨텍스트에 넣는다.
+     *
+     * @param request 인증 상세 정보를 얻을 요청
+     * @param claims  검증된 토큰 값
+     */
+    private void authenticate(HttpServletRequest request, AccessTokenClaims claims) {
+        UserDetails userDetails = UserDetails.fromClaims(claims.userId(), claims.role());
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    /**
+     * 요청 쿠키에서 Access 토큰을 찾는다.
+     *
+     * @param request 요청
+     * @return 토큰 값, 없으면 null
+     */
     private String resolveToken(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {

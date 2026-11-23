@@ -9,9 +9,11 @@ import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -57,22 +59,44 @@ public class AuthService {
         return issuePayload(user);
     }
 
+    /**
+     * 현재 사용자 정보를 DB에서 읽어 돌려준다.
+     * Access 토큰에는 ID와 역할만 있으므로 이름과 이메일은 DB가 기준이다.
+     *
+     * @param userDetails 인증된 사용자
+     * @return 사용자 정보
+     * @throws ResponseStatusException 토큰은 유효하지만 사용자가 삭제된 경우 (401)
+     */
     @Transactional(readOnly = true)
     public AuthResponse me(UserDetails userDetails) {
-        return toResponse(userDetails);
+        User user = userRepository.findById(userDetails.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return toResponse(user);
     }
 
+    /**
+     * 사용자에게 Access 토큰을 발급하고 응답 정보를 함께 만든다.
+     *
+     * @param user 토큰을 발급할 사용자
+     * @return 토큰과 사용자 정보
+     */
     private AuthPayload issuePayload(User user) {
-        String token = jwtProvider.createToken(user.getEmail(), user.getRole());
-        return new AuthPayload(token, toResponse(new UserDetails(user)));
+        String token = jwtProvider.createAccessToken(user.getId(), user.getRole());
+        return new AuthPayload(token, toResponse(user));
     }
 
-    private AuthResponse toResponse(UserDetails userDetails) {
+    /**
+     * 엔티티를 API 응답으로 바꾼다.
+     *
+     * @param user 사용자
+     * @return 응답 DTO
+     */
+    private AuthResponse toResponse(User user) {
         return new AuthResponse(
-                userDetails.getId(),
-                userDetails.getDisplayName(),
-                userDetails.getUsername(),
-                userDetails.getRole().name()
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getRole().name()
         );
     }
 

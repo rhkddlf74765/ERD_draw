@@ -2,6 +2,8 @@ package com.example.ERD_generator.auth;
 
 import com.example.ERD_generator.user.Role;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jws;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -10,11 +12,18 @@ import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class JwtProvider {
+
+    private static final String ISSUER = "erd-draw";
+    private static final String AUDIENCE = "erd-draw-web";
+    private static final String TOKEN_TYPE_CLAIM = "typ";
+    private static final String ACCESS_TOKEN_TYPE = "access";
+    private static final String ROLE_CLAIM = "role";
 
     private final Key signingKey;
     private final long expirationTime;
@@ -36,37 +45,56 @@ public class JwtProvider {
         this.expirationTime = expirationTime;
     }
 
-    public String createToken(String email, Role role) {
-        Claims claims = Jwts.claims().setSubject(email);
-        claims.put("role", role.name());
+    /**
+     * Access 토큰을 발급한다. 이메일 대신 변하지 않는 사용자 ID를 subject로 쓴다.
+     *
+     * @param userId 사용자 ID
+     * @param role   사용자 역할
+     * @return 서명된 JWT
+     */
+    public String createAccessToken(Long userId, Role role) {
+        Date now = new Date();
 
         return Jwts.builder()
-                .setClaims(claims)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + expirationTime))
+                .setSubject(userId.toString())
+                .setIssuer(ISSUER)
+                .setAudience(AUDIENCE)
+                .claim(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE)
+                .claim(ROLE_CLAIM, role.name())
+                .setIssuedAt(now)
+                .setExpiration(new Date(now.getTime() + expirationTime))
                 .signWith(signingKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
-    public String getEmail(String token) {
-        return parseClaims(token).getSubject();
-    }
-
-    public boolean validateToken(String token) {
+    /**
+     * Access 토큰을 검증하고 인증에 필요한 값을 꺼낸다. DB를 조회하지 않는다.
+     * 서명, 만료, 알고리즘, 발급자, 대상, 토큰 종류 중 하나라도 맞지 않으면 빈 값을 돌려준다.
+     *
+     * @param token 쿠키에서 읽은 JWT
+     * @return 유효하면 사용자 ID와 역할, 아니면 빈 값
+     */
+    public Optional<AccessTokenClaims> parseAccessToken(String token) {
         try {
-            parseClaims(token);
-            return true;
-        } catch (Exception exception) {
-            return false;
-        }
-    }
+            Jws<Claims> jws = Jwts.parserBuilder()
+                    .setSigningKey(signingKey)
+                    .requireIssuer(ISSUER)
+                    .requireAudience(AUDIENCE)
+                    .require(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE)
+                    .build()
+                    .parseClaimsJws(token);
 
-    private Claims parseClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(signingKey)
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
+            if (!SignatureAlgorithm.HS256.getValue().equals(jws.getHeader().getAlgorithm())) {
+                return Optional.empty();
+            }
+
+            Claims claims = jws.getBody();
+            Long userId = Long.valueOf(claims.getSubject());
+            Role role = Role.valueOf(claims.get(ROLE_CLAIM, String.class));
+            return Optional.of(new AccessTokenClaims(userId, role));
+        } catch (JwtException | IllegalArgumentException | NullPointerException exception) {
+            return Optional.empty();
+        }
     }
 
     private Key createSigningKey(String configuredSecret) {
