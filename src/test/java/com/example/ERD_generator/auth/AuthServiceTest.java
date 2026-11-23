@@ -13,6 +13,11 @@ import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import com.example.ERD_generator.auth.dto.SignupRequest;
+import com.example.ERD_generator.auth.dto.TokenRefreshResult;
+import com.example.ERD_generator.auth.session.RefreshRotation;
+import com.example.ERD_generator.auth.session.RefreshRotationStatus;
+import com.example.ERD_generator.auth.session.RefreshSessionStore;
+import com.example.ERD_generator.auth.session.RefreshToken;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
@@ -24,7 +29,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 @UnitTest
@@ -40,23 +47,25 @@ class AuthServiceTest {
     @Mock
     private JwtProvider jwtProvider;
 
+    @Mock
+    private RefreshSessionStore refreshSessionStore;
+
     @InjectMocks
     private AuthService authService;
 
     @Test
-    @DisplayName("signup creates user without default workspace and returns token payload")
+    @DisplayName("회원가입은 기본 워크스페이스 없이 사용자를 만들고 토큰이나 세션은 발급하지 않는다")
     void signup_success() {
         SignupRequest request = new SignupRequest("Alice", " alice@example.com ", "password123");
         when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("encoded-password");
-        when(jwtProvider.createToken("alice@example.com", Role.USER)).thenReturn("jwt-token");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User saved = invocation.getArgument(0);
             saved.setId(1L);
             return saved;
         });
 
-        AuthPayload payload = authService.signup(request);
+        AuthResponse response = authService.signup(request);
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
@@ -69,10 +78,10 @@ class AuthServiceTest {
         assertThat(savedUser.getWorkSpaces()).isEmpty();
         assertThat(savedUser.getSelectedWorkSpace()).isNull();
 
-        assertThat(payload.token()).isEqualTo("jwt-token");
-        assertThat(payload.response())
+        assertThat(response)
                 .extracting(AuthResponse::id, AuthResponse::name, AuthResponse::email, AuthResponse::role)
                 .containsExactly(1L, "Alice", "alice@example.com", "USER");
+        verify(refreshSessionStore, never()).create(any());
     }
 
     @Test
@@ -101,11 +110,14 @@ class AuthServiceTest {
 
         when(userRepository.findByEmail("alice@example.com")).thenReturn(java.util.Optional.of(user));
         when(passwordEncoder.matches("password123", "encoded-password")).thenReturn(true);
-        when(jwtProvider.createToken("alice@example.com", Role.USER)).thenReturn("jwt-token");
+        when(jwtProvider.createAccessToken(7L, Role.USER)).thenReturn("jwt-token");
+        RefreshToken refreshToken = RefreshToken.generate();
+        when(refreshSessionStore.create(7L)).thenReturn(refreshToken);
 
         AuthPayload payload = authService.login(new AuthRequest(" alice@example.com ", "password123"));
 
-        assertThat(payload.token()).isEqualTo("jwt-token");
+        assertThat(payload.accessToken()).isEqualTo("jwt-token");
+        assertThat(payload.refreshToken()).isEqualTo(refreshToken.value());
         assertThat(payload.response())
                 .extracting(AuthResponse::id, AuthResponse::name, AuthResponse::email, AuthResponse::role)
                 .containsExactly(7L, "Alice", "alice@example.com", "USER");
@@ -127,11 +139,83 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(new AuthRequest("alice@example.com", "wrong-password")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("invalid email or password");
+        verify(refreshSessionStore, never()).create(any());
     }
 
     @Test
-    @DisplayName("me converts UserDetails into AuthResponse")
+    @DisplayName("재발급하면 DB의 최신 역할로 새 Access 토큰과 회전된 Refresh 토큰을 돌려준다")
+    void refresh_usesLatestRole() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        RefreshToken rotated = presented.next();
+        User user = User.builder().email("a@example.com").password("p").name("A").role(Role.ADMIN).build();
+        user.setId(7L);
+        when(refreshSessionStore.rotate(presented))
+                .thenReturn(new RefreshRotation(RefreshRotationStatus.ROTATED, 7L, rotated));
+        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
+        when(jwtProvider.createAccessToken(7L, Role.ADMIN)).thenReturn("new-access");
+
+        // when
+        TokenRefreshResult result = authService.refresh(presented);
+
+        // then
+        assertThat(result).isEqualTo(new TokenRefreshResult(
+                TokenRefreshResult.Status.REFRESHED, "new-access", rotated.value()));
+    }
+
+    @Test
+    @DisplayName("다른 요청이 방금 재발급했으면 새 토큰 없이 진행 중으로 응답한다")
+    void refresh_grace_inProgress() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        when(refreshSessionStore.rotate(presented))
+                .thenReturn(new RefreshRotation(RefreshRotationStatus.GRACE, 7L, null));
+
+        // when
+        TokenRefreshResult result = authService.refresh(presented);
+
+        // then
+        assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.IN_PROGRESS);
+        assertThat(result.accessToken()).isNull();
+    }
+
+    @Test
+    @DisplayName("재사용이 탐지되면 예외 없이 거부 결과를 돌려준다")
+    void refresh_reuse_rejected() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        when(refreshSessionStore.rotate(presented))
+                .thenReturn(new RefreshRotation(RefreshRotationStatus.REUSE_DETECTED, 7L, null));
+
+        // when
+        TokenRefreshResult result = authService.refresh(presented);
+
+        // then
+        assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.REJECTED);
+    }
+
+    @Test
+    @DisplayName("세션은 있지만 사용자가 삭제되었으면 세션을 폐기하고 거부한다")
+    void refresh_deletedUser_revokesSession() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        RefreshToken rotated = presented.next();
+        when(refreshSessionStore.rotate(presented))
+                .thenReturn(new RefreshRotation(RefreshRotationStatus.ROTATED, 7L, rotated));
+        when(userRepository.findById(7L)).thenReturn(java.util.Optional.empty());
+
+        // when
+        TokenRefreshResult result = authService.refresh(presented);
+
+        // then
+        assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.REJECTED);
+        verify(refreshSessionStore).revoke(rotated);
+    }
+
+    @Test
+    @DisplayName("현재 사용자 조회는 토큰의 ID로 DB에서 이름과 이메일을 읽어 돌려준다")
     void me_returnsResponse() {
+        // given
         User user = User.builder()
                 .email("alice@example.com")
                 .password("encoded-password")
@@ -139,12 +223,27 @@ class AuthServiceTest {
                 .role(Role.ADMIN)
                 .build();
         user.setId(11L);
+        when(userRepository.findById(11L)).thenReturn(java.util.Optional.of(user));
 
-        AuthResponse response = authService.me(new UserDetails(user));
+        // when
+        AuthResponse response = authService.me(UserDetails.fromClaims(11L, Role.ADMIN));
 
+        // then
         assertThat(response)
                 .extracting(AuthResponse::id, AuthResponse::name, AuthResponse::email, AuthResponse::role)
                 .containsExactly(11L, "Alice", "alice@example.com", "ADMIN");
+    }
+
+    @Test
+    @DisplayName("토큰은 유효해도 사용자가 삭제되었으면 현재 사용자 조회는 401이다")
+    void me_deletedUser_unauthorized() {
+        // given
+        when(userRepository.findById(11L)).thenReturn(java.util.Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> authService.me(UserDetails.fromClaims(11L, Role.USER)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }
 
     @Test

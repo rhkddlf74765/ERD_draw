@@ -31,9 +31,54 @@ services:
     networks:
       - erd-network
 
+  # 기기별 Refresh 세션과 로그인 실패 횟수를 저장한다. 외부 포트를 열지 않는다
+  redis:
+    image: redis:8.2-alpine
+    restart: unless-stopped
+    # 명령이 redis-server로 시작하지 않으면 이미지가 root로 실행하므로 사용자를 직접 지정한다
+    user: redis
+
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?.env에 REDIS_PASSWORD를 넣어야 한다}
+
+    # 비밀번호가 프로세스 인자에 보이지 않도록 설정을 표준 입력으로 넘긴다
+    # noeviction: 메모리가 차도 세션과 실패 횟수를 임의로 지우지 않는다
+    # AOF everysec: 재시작해도 세션을 유지하고, 장애 시 유실은 최대 1초다
+    # -@dangerous: FLUSHALL, CONFIG, KEYS, DEBUG 같은 관리 명령을 앱 계정에서 막는다
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<EOF
+        user default on >$$REDIS_PASSWORD ~auth:* &* +@all -@dangerous
+        appendonly yes
+        appendfsync everysec
+        save ""
+        maxmemory 128mb
+        maxmemory-policy noeviction
+        EOF
+
+    volumes:
+      - redis-data:/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+    networks:
+      - erd-network
+
 
 volumes:
   postgres-data:
+  redis-data:
 
 
 networks:

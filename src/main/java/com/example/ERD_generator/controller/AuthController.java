@@ -7,6 +7,8 @@ import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import com.example.ERD_generator.auth.dto.SignupRequest;
+import com.example.ERD_generator.auth.dto.TokenRefreshResult;
+import com.example.ERD_generator.auth.session.RefreshToken;
 import com.example.ERD_generator.user.UserDetails;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,7 +21,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -82,6 +86,18 @@ public class AuthController {
         return "index";
     }
 
+    /**
+     * 폼 로그인을 처리하고 Access와 Refresh 쿠키를 발급한다.
+     * Refresh 쿠키는 {@code /api/auth} 경로로만 전송되어 여기서는 이전 세션을 알 수 없다.
+     * 로그아웃 없이 다시 로그인하면 이전 세션은 쓰이지 않다가 TTL로 사라진다.
+     *
+     * @param email              이메일
+     * @param password           비밀번호
+     * @param request            요청
+     * @param response           쿠키를 담을 응답
+     * @param redirectAttributes 실패 메시지를 전달할 속성
+     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect
+     */
     @PostMapping("/login")
     @Hidden
     public String handleLogin(
@@ -93,7 +109,7 @@ public class AuthController {
     ) {
         try {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
-            authCookieManager.issue(response, payload.token());
+            authCookieManager.issue(response, payload.accessToken(), payload.refreshToken());
             persistAuthenticatedUser(request, email);
             return "redirect:/workspace/select";
         } catch (IllegalArgumentException exception) {
@@ -110,15 +126,59 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Invalid signup request", content = @Content(schema = @Schema(implementation = com.example.ERD_generator.exception.GlobalExceptionHandler.SimpleMessageResponse.class)))
     })
     public ResponseEntity<AuthResponse> signup(@RequestBody SignupRequest request) {
-        AuthPayload payload = authService.signup(request);
-        return ResponseEntity.ok(payload.response());
+        return ResponseEntity.ok(authService.signup(request));
     }
 
+    /**
+     * Refresh 쿠키로 토큰을 재발급한다.
+     * 다른 요청이 방금 재발급한 경우(409)에는 그 요청이 받은 새 쿠키를 지우지 않도록 쿠키를 건드리지 않는다.
+     *
+     * @param request  Refresh 쿠키를 읽을 요청
+     * @param response 쿠키를 담을 응답
+     * @return 재발급하면 204, 동시 요청이면 409, 토큰이 유효하지 않으면 401
+     */
+    @PostMapping("/api/auth/refresh")
+    @ResponseBody
+    @Operation(summary = "Refresh tokens", description = "Rotates the refresh token cookie and issues a new access token cookie.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Tokens refreshed"),
+            @ApiResponse(responseCode = "401", description = "Refresh token is invalid, expired, or reused"),
+            @ApiResponse(responseCode = "409", description = "Another request has just refreshed the tokens")
+    })
+    public ResponseEntity<Void> refresh(HttpServletRequest request, HttpServletResponse response) {
+        Optional<RefreshToken> presented = authCookieManager.readRefreshToken(request);
+        if (presented.isEmpty()) {
+            authCookieManager.expire(response);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        TokenRefreshResult result = authService.refresh(presented.get());
+        if (result.status() == TokenRefreshResult.Status.IN_PROGRESS) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        if (result.status() == TokenRefreshResult.Status.REJECTED) {
+            authCookieManager.expire(response);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        authCookieManager.issue(response, result.accessToken(), result.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 이 기기만 로그아웃한다. 세션을 폐기하고 쿠키를 삭제하며 다른 기기는 유지된다.
+     * Access 토큰이 이미 만료된 상태에서도 호출할 수 있다.
+     *
+     * @param request  Refresh 쿠키를 읽을 요청
+     * @param response 쿠키 삭제를 담을 응답
+     * @return 204
+     */
     @PostMapping("/api/auth/logout")
     @ResponseBody
-    @Operation(summary = "Logout", description = "Clears the authentication cookie and invalidates the current session.")
+    @Operation(summary = "Logout", description = "Revokes this device's session and clears the authentication cookies.")
     @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        authCookieManager.readRefreshToken(request).ifPresent(authService::logout);
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
         if (session != null) {
