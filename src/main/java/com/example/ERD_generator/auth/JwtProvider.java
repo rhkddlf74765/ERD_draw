@@ -39,7 +39,7 @@ public class JwtProvider {
      */
     public JwtProvider(
             @Value("${app.auth.jwt-secret}") String secretKey,
-            @Value("${app.auth.jwt-expiration-millis:86400000}") long expirationTime
+            @Value("${app.auth.jwt-expiration-millis:900000}") long expirationTime
     ) {
         this.signingKey = createSigningKey(secretKey);
         this.expirationTime = expirationTime;

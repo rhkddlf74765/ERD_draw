@@ -4,10 +4,16 @@ import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import com.example.ERD_generator.auth.dto.SignupRequest;
+import com.example.ERD_generator.auth.dto.TokenRefreshResult;
+import com.example.ERD_generator.auth.session.RefreshRotation;
+import com.example.ERD_generator.auth.session.RefreshRotationStatus;
+import com.example.ERD_generator.auth.session.RefreshSessionStore;
+import com.example.ERD_generator.auth.session.RefreshToken;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,9 +28,17 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+    private final RefreshSessionStore refreshSessionStore;
 
+    /**
+     * 회원을 등록한다. 가입만으로는 로그인되지 않으므로 토큰이나 세션을 만들지 않는다.
+     *
+     * @param request 가입 정보
+     * @return 가입한 사용자 정보
+     * @throws IllegalArgumentException 입력이 유효하지 않거나 이미 가입된 이메일인 경우
+     */
     @Transactional
-    public AuthPayload signup(SignupRequest request) {
+    public AuthResponse signup(SignupRequest request) {
         validateSignupRequest(request);
         String email = request.email().trim();
 
@@ -40,9 +54,16 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
-        return issuePayload(savedUser);
+        return toResponse(savedUser);
     }
 
+    /**
+     * 비밀번호를 확인하고 이 기기의 세션과 Access 토큰을 발급한다.
+     *
+     * @param request 이메일과 비밀번호
+     * @return 쿠키로 내려보낼 토큰과 사용자 정보
+     * @throws IllegalArgumentException 입력이 비어 있거나 이메일 또는 비밀번호가 틀린 경우
+     */
     @Transactional(readOnly = true)
     public AuthPayload login(AuthRequest request) {
         if (request == null || isBlank(request.email()) || isBlank(request.password())) {
@@ -56,7 +77,47 @@ public class AuthService {
             throw new IllegalArgumentException("invalid email or password");
         }
 
-        return issuePayload(user);
+        String refreshToken = refreshSessionStore.create(user.getId()).value();
+        String accessToken = jwtProvider.createAccessToken(user.getId(), user.getRole());
+        return new AuthPayload(accessToken, refreshToken, toResponse(user));
+    }
+
+    /**
+     * Refresh 토큰을 회전하고 새 Access 토큰을 발급한다.
+     * 역할은 DB의 최신 값을 쓰므로 권한 변경이 다음 재발급부터 반영된다.
+     * 세션은 있는데 사용자가 삭제되었으면 세션을 폐기하고 거부한다.
+     *
+     * @param presented 제출된 Refresh 토큰
+     * @return 재발급 결과
+     */
+    @Transactional(readOnly = true)
+    public TokenRefreshResult refresh(RefreshToken presented) {
+        RefreshRotation rotation = refreshSessionStore.rotate(presented);
+
+        if (rotation.status() == RefreshRotationStatus.GRACE) {
+            return new TokenRefreshResult(TokenRefreshResult.Status.IN_PROGRESS, null, null);
+        }
+        if (rotation.status() != RefreshRotationStatus.ROTATED) {
+            return new TokenRefreshResult(TokenRefreshResult.Status.REJECTED, null, null);
+        }
+
+        Optional<User> user = userRepository.findById(rotation.userId());
+        if (user.isEmpty()) {
+            refreshSessionStore.revoke(rotation.token());
+            return new TokenRefreshResult(TokenRefreshResult.Status.REJECTED, null, null);
+        }
+
+        String accessToken = jwtProvider.createAccessToken(user.get().getId(), user.get().getRole());
+        return new TokenRefreshResult(TokenRefreshResult.Status.REFRESHED, accessToken, rotation.token().value());
+    }
+
+    /**
+     * 이 기기의 세션만 폐기한다. 같은 사용자의 다른 기기는 로그인 상태를 유지한다.
+     *
+     * @param token 이 기기의 Refresh 토큰
+     */
+    public void logout(RefreshToken token) {
+        refreshSessionStore.revoke(token);
     }
 
     /**
@@ -72,17 +133,6 @@ public class AuthService {
         User user = userRepository.findById(userDetails.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         return toResponse(user);
-    }
-
-    /**
-     * 사용자에게 Access 토큰을 발급하고 응답 정보를 함께 만든다.
-     *
-     * @param user 토큰을 발급할 사용자
-     * @return 토큰과 사용자 정보
-     */
-    private AuthPayload issuePayload(User user) {
-        String token = jwtProvider.createAccessToken(user.getId(), user.getRole());
-        return new AuthPayload(token, toResponse(user));
     }
 
     /**

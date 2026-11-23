@@ -31,6 +31,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Duration;
+
 @ExtendWith(MockitoExtension.class)
 @UnitTest
 @DisplayName("인증 API")
@@ -46,7 +48,8 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, userDetailsService, new AuthCookieManager(true))).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, userDetailsService,
+                new AuthCookieManager(true, 900_000, Duration.ofDays(30)))).build();
     }
 
     @Test
@@ -62,7 +65,7 @@ class AuthControllerTest {
         UserDetails userDetails = new UserDetails(user);
 
         when(authService.login(any())).thenReturn(
-                new AuthPayload("jwt-token", new AuthResponse(3L, "Alice", "alice@example.com", "USER"))
+                new AuthPayload("jwt-token", "refresh-token", new AuthResponse(3L, "Alice", "alice@example.com", "USER"))
         );
         when(userDetailsService.loadUserByUsername("alice@example.com")).thenReturn(userDetails);
 
@@ -72,6 +75,7 @@ class AuthControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/workspace/select"))
                 .andExpect(cookie().value("AUTH_TOKEN", "jwt-token"))
+                .andExpect(cookie().value("REFRESH_TOKEN", "refresh-token"))
                 .andReturn();
 
         Object securityContext = result.getRequest().getSession(false)
@@ -99,7 +103,7 @@ class AuthControllerTest {
     @DisplayName("POST /api/auth/signup returns auth response")
     void signup_returnsResponse() throws Exception {
         when(authService.signup(any())).thenReturn(
-                new AuthPayload("jwt-token", new AuthResponse(5L, "Alice", "alice@example.com", "USER"))
+                new AuthResponse(5L, "Alice", "alice@example.com", "USER")
         );
 
         mockMvc.perform(post("/api/auth/signup")
@@ -124,6 +128,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/logout"))
                 .andExpect(status().isNoContent())
                 .andExpect(cookie().value("AUTH_TOKEN", ""))
-                .andExpect(cookie().maxAge("AUTH_TOKEN", 0));
+                .andExpect(cookie().maxAge("AUTH_TOKEN", 0))
+                .andExpect(cookie().maxAge("REFRESH_TOKEN", 0));
     }
 }
