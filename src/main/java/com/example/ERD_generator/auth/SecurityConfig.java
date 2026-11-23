@@ -1,5 +1,6 @@
 package com.example.ERD_generator.auth;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -46,7 +47,7 @@ public class SecurityConfig {
     }
 
     /**
-     * 요청 인증과 보안 헤더 규칙을 구성한다.
+     * 요청 인증과 보안 헤더 규칙을 구성한다. 서버 세션 없이 요청마다 Access 토큰으로만 인증한다.
      * 인증이 쿠키로 이루어지므로 Spring의 CSRF 토큰 대신 {@link CrossSiteRequestFilter}가
      * 인증보다 먼저 다른 출처의 쓰기 요청을 막고, CSP로 허용되지 않은 스크립트와 외부 전송을 차단한다.
      *
@@ -62,12 +63,16 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-                .sessionManagement(configurer -> configurer.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .sessionManagement(configurer -> configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(authorize -> authorize
+                        // 에러 디스패치에는 JWT 필터가 돌지 않는다. 막으면 쓰기 요청의 401, 405가 /login redirect로 바뀐다
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/login", "/signup", "/api/auth/signup").permitAll()
                         // Access 토큰이 만료된 상태에서도 재발급과 로그아웃을 할 수 있어야 한다
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        // 데이터 없는 화면 HTML. Access가 만료돼도 JS가 실행되어 재발급할 수 있어야 한다
+                        .requestMatchers(HttpMethod.GET, "/workspace/select", "/index").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/public/**", "/dist/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/error").permitAll()

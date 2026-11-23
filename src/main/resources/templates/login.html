@@ -13,7 +13,7 @@
     <h1>Log in</h1>
     <p class="auth-description">Sign in to continue working on your ERD workspaces.</p>
 
-    <div class="auth-message visible error" th:if="${loginError}" th:text="${loginError}"></div>
+    <div class="auth-message visible error" th:if="${param.error != null}">invalid email or password</div>
 
     <form class="auth-form" method="post" th:action="@{/login}">
       <label class="auth-field">

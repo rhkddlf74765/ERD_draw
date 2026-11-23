@@ -2,7 +2,6 @@ package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
-import com.example.ERD_generator.auth.CustomUserDetailsService;
 import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
@@ -20,23 +19,17 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 @Controller
 @RequiredArgsConstructor
@@ -44,7 +37,6 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 public class AuthController {
 
     private final AuthService authService;
-    private final CustomUserDetailsService userDetailsService;
     private final AuthCookieManager authCookieManager;
 
     @GetMapping("/login")
@@ -68,21 +60,27 @@ public class AuthController {
         return "landing";
     }
 
+    /**
+     * 워크스페이스 선택 화면의 HTML을 돌려준다.
+     * Access 토큰이 만료돼도 화면의 JS가 재발급할 수 있도록 공개하므로, 이 템플릿에 사용자 데이터를 넣으면 안 된다.
+     *
+     * @return 뷰 이름
+     */
     @GetMapping("/workspace/select")
     @Hidden
-    public String workspaceSelectionPage(@AuthenticationPrincipal UserDetails userDetails) {
-        if (userDetails == null) {
-            return "redirect:/login";
-        }
+    public String workspaceSelectionPage() {
         return "workspace-select";
     }
 
+    /**
+     * 편집기 화면의 HTML을 돌려준다.
+     * Access 토큰이 만료돼도 화면의 JS가 재발급할 수 있도록 공개하므로, 이 템플릿에 사용자 데이터를 넣으면 안 된다.
+     *
+     * @return 뷰 이름
+     */
     @GetMapping("/index")
     @Hidden
-    public String indexPage(@AuthenticationPrincipal UserDetails userDetails) {
-        if (userDetails == null) {
-            return "redirect:/login";
-        }
+    public String indexPage() {
         return "index";
     }
 
@@ -91,11 +89,11 @@ public class AuthController {
      * Refresh 쿠키는 {@code /api/auth} 경로로만 전송되어 여기서는 이전 세션을 알 수 없다.
      * 로그아웃 없이 다시 로그인하면 이전 세션은 쓰이지 않다가 TTL로 사라진다.
      *
-     * @param email              이메일
-     * @param password           비밀번호
-     * @param request            요청
-     * @param response           쿠키를 담을 응답
-     * @param redirectAttributes 실패 메시지를 전달할 속성
+     * 실패 메시지는 서버 세션 없이 표시하도록 고정 문구를 쓰는 {@code ?error} 파라미터로 전달한다.
+     *
+     * @param email    이메일
+     * @param password 비밀번호
+     * @param response 쿠키를 담을 응답
      * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect
      */
     @PostMapping("/login")
@@ -103,18 +101,14 @@ public class AuthController {
     public String handleLogin(
             @RequestParam String email,
             @RequestParam String password,
-            HttpServletRequest request,
-            HttpServletResponse response,
-            RedirectAttributes redirectAttributes
+            HttpServletResponse response
     ) {
         try {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
             authCookieManager.issue(response, payload.accessToken(), payload.refreshToken());
-            persistAuthenticatedUser(request, email);
             return "redirect:/workspace/select";
         } catch (IllegalArgumentException exception) {
-            redirectAttributes.addFlashAttribute("loginError", exception.getMessage());
-            return "redirect:/login";
+            return "redirect:/login?error";
         }
     }
 
@@ -179,11 +173,6 @@ public class AuthController {
     @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         authCookieManager.readRefreshToken(request).ifPresent(authService::logout);
-        SecurityContextHolder.clearContext();
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
         authCookieManager.expire(response);
         return ResponseEntity.noContent().build();
     }
@@ -194,23 +183,5 @@ public class AuthController {
     @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<AuthResponse> me(@AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(authService.me(userDetails));
-    }
-
-    /**
-     * 로그인 성공 직후 Security Context를 직접 만들어 세션에 저장한다.
-     * @param request
-     * @param email
-     */
-    private void persistAuthenticatedUser(HttpServletRequest request, String email) {
-        UserDetails userDetails = userDetailsService.loadUserByUsername(email.trim());
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-
-        HttpSession session = request.getSession(true);
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
     }
 }

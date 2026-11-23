@@ -2,23 +2,17 @@ package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.support.UnitTest;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
-import com.example.ERD_generator.auth.CustomUserDetailsService;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
-import com.example.ERD_generator.user.Role;
-import com.example.ERD_generator.user.User;
-import com.example.ERD_generator.user.UserDetails;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +20,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -41,34 +34,23 @@ class AuthControllerTest {
     @Mock
     private AuthService authService;
 
-    @Mock
-    private CustomUserDetailsService userDetailsService;
-
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, userDetailsService,
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService,
                 new AuthCookieManager(true, 900_000, Duration.ofDays(30)))).build();
     }
 
     @Test
-    @DisplayName("POST /login redirects to workspace selection and stores auth cookie")
+    @DisplayName("로그인에 성공하면 서버 세션 없이 토큰 쿠키를 받고 워크스페이스 선택으로 이동한다")
     void handleLogin_success() throws Exception {
-        User user = User.builder()
-                .email("alice@example.com")
-                .password("encoded-password")
-                .name("Alice")
-                .role(Role.USER)
-                .build();
-        user.setId(3L);
-        UserDetails userDetails = new UserDetails(user);
-
+        // given
         when(authService.login(any())).thenReturn(
                 new AuthPayload("jwt-token", "refresh-token", new AuthResponse(3L, "Alice", "alice@example.com", "USER"))
         );
-        when(userDetailsService.loadUserByUsername("alice@example.com")).thenReturn(userDetails);
 
+        // when
         MvcResult result = mockMvc.perform(post("/login")
                         .param("email", "alice@example.com")
                         .param("password", "password123"))
@@ -78,16 +60,12 @@ class AuthControllerTest {
                 .andExpect(cookie().value("REFRESH_TOKEN", "refresh-token"))
                 .andReturn();
 
-        Object securityContext = result.getRequest().getSession(false)
-                .getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
-
-        verify(authService).login(any());
-        verify(userDetailsService).loadUserByUsername("alice@example.com");
-        org.assertj.core.api.Assertions.assertThat(securityContext).isNotNull();
+        // then
+        org.assertj.core.api.Assertions.assertThat(result.getRequest().getSession(false)).isNull();
     }
 
     @Test
-    @DisplayName("POST /login redirects back to login when credentials are invalid")
+    @DisplayName("로그인에 실패하면 입력값을 담지 않은 오류 표시와 함께 로그인 화면으로 돌아간다")
     void handleLogin_failure() throws Exception {
         when(authService.login(any())).thenThrow(new IllegalArgumentException("invalid email or password"));
 
@@ -95,8 +73,7 @@ class AuthControllerTest {
                         .param("email", "alice@example.com")
                         .param("password", "wrong-password"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"))
-                .andExpect(flash().attribute("loginError", "invalid email or password"));
+                .andExpect(redirectedUrl("/login?error"));
     }
 
     @Test

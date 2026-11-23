@@ -12,8 +12,11 @@ const nameInput = document.getElementById('workspace-name-input');
 const createButton = document.getElementById('workspace-create-btn');
 const logoutButton = document.getElementById('workspace-select-logout-btn');
 
-await requireSession();
-await renderWorkspaces();
+// 화면 HTML은 공개이므로, 세션이 없으면 로그인으로 이동하는 동안 데이터를 요청하지 않는다
+const session = await requireSession();
+if (session) {
+  await renderWorkspaces();
+}
 
 createButton?.addEventListener('click', async () => {
   const name = (nameInput?.value ?? '').trim() || 'New Workspace';

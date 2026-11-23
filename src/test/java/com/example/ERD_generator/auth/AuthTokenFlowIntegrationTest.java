@@ -1,6 +1,8 @@
 package com.example.ERD_generator.auth;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.user.Role;
+import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
@@ -13,6 +15,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -280,6 +287,101 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
 
             // then
             assertThat(meStatus(tokens.access())).isEqualTo(200);
+        }
+    }
+
+    @Nested
+    @DisplayName("무상태 인증")
+    class Stateless {
+
+        @Test
+        @DisplayName("로그인해도 서버 세션과 JSESSIONID를 만들지 않는다")
+        void loginCreatesNoSession() throws Exception {
+            // given
+            String email = signup();
+
+            // when
+            var result = mockMvc.perform(post("/login")
+                            .param("email", email)
+                            .param("password", PASSWORD))
+                    .andReturn();
+
+            // then
+            assertThat(result.getRequest().getSession(false)).isNull();
+            assertThat(result.getResponse().getCookie("JSESSIONID")).isNull();
+        }
+
+        @Test
+        @DisplayName("이전 방식의 세션에 인증 정보가 있어도 토큰이 없으면 401이다")
+        void legacySessionCannotAuthenticate() throws Exception {
+            // given
+            UserDetails principal = UserDetails.fromClaims(1L, Role.USER);
+            SecurityContext context = new SecurityContextImpl(new UsernamePasswordAuthenticationToken(
+                    principal, null, principal.getAuthorities()));
+            MockHttpSession legacySession = new MockHttpSession();
+            legacySession.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
+            // when
+            int status = mockMvc.perform(get("/api/auth/me").session(legacySession))
+                    .andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(401);
+        }
+
+        @Test
+        @DisplayName("로그인에 실패하면 세션 없이 오류 표시와 함께 로그인 화면으로 돌아간다")
+        void failedLoginShowsError() throws Exception {
+            // given
+            String email = signup();
+
+            // when
+            var failed = mockMvc.perform(post("/login")
+                            .param("email", email)
+                            .param("password", "wrong-password"))
+                    .andReturn();
+            String page = mockMvc.perform(get("/login").param("error", ""))
+                    .andReturn().getResponse().getContentAsString();
+
+            // then
+            assertThat(failed.getResponse().getRedirectedUrl()).isEqualTo("/login?error");
+            assertThat(failed.getRequest().getSession(false)).isNull();
+            assertThat(page).contains("invalid email or password");
+        }
+    }
+
+    @Nested
+    @DisplayName("화면 HTML 접근")
+    class PageShell {
+
+        @Test
+        @DisplayName("Access 토큰이 없어도 워크스페이스 선택 화면의 HTML을 받는다")
+        void workspaceSelectIsPublic() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/workspace/select")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(200);
+        }
+
+        @Test
+        @DisplayName("Access 토큰이 없어도 편집기 화면의 HTML을 받는다")
+        void editorIsPublic() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/index")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(200);
+        }
+
+        @Test
+        @DisplayName("화면이 공개여도 Access 토큰 없는 데이터 API는 401이다")
+        void dataApiStaysProtected() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/api/workspaces")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(401);
         }
     }
 }
