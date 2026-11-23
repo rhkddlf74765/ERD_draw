@@ -22,9 +22,14 @@ services:
       # 비밀값은 .env에서 받는다. 비어 있으면 compose가 실행 전에 멈춘다
       JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?.env에 JWT_SECRET_BASE64를 넣어야 한다}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env에 ADMIN_PASSWORD를 넣어야 한다}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?.env에 REDIS_PASSWORD를 넣어야 한다}
 
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
     ports:

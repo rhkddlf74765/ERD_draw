@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 2.2.2** (2026-11-20)
+> **CI 정책 버전: 2.2.3** (2026-11-23)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -21,6 +21,7 @@
 | 2.2.0 | 2026-11-20 | git hooks 추가 (`.githooks/`): `pre-commit` 비밀값 검사(gitleaks), `pre-push` main 직접 push 차단 + 컴파일·단위 테스트. 3장에 설치·우회 규칙 | #21 |
 | 2.2.1 | 2026-11-20 | 통합 테스트 DB를 운영과 같은 `postgres:18`로, Testcontainers 1.19.0 → 2.0.5. `ci-docker`가 앱 비밀값(JWT 키, 관리자 비밀번호)을 실행마다 만들고 API 문서가 꺼져 있는지 확인. 저장소 설정 "merge 후 브랜치 자동 삭제" 기록 | #22 |
 | 2.2.2 | 2026-11-20 | `ci-docker`의 API 문서 확인 기준을 "200이 아님"에서 "404"로 (없는 경로가 500을 주던 버그 수정에 맞춤) | #23 |
+| 2.2.3 | 2026-11-23 | 인증 세션 저장소 Redis 추가에 맞춰 `ci-docker`가 `REDIS_PASSWORD`를 실행마다 만들고 Redis도 함께 기동, 통합 테스트에 Redis 컨테이너(`redis:8.2-alpine`) 추가 | 미정 |
 
 ## 1. 현재 CI 구성
 
@@ -29,14 +30,15 @@
 | 워크플로 | `ci-unit`: 단위 테스트 + jar 패키징 | `.github/workflows/ci-unit.yml` |
 | | `ci-integration`: 통합 테스트 | `.github/workflows/ci-integration.yml` |
 | | 공통 재사용 workflow (두 workflow가 호출) | `.github/workflows/_maven-test.yml` |
-| | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL을 띄워 응답 확인 (보고용) | `.github/workflows/ci-docker.yml` |
+| | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL·Redis를 띄워 응답 확인 (보고용) | `.github/workflows/ci-docker.yml` |
 | 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (세 workflow 동일) | 각 파일 `on:` |
 | 중복 실행 취소 | 같은 PR에 새 커밋이 push되면 진행 중인 이전 실행을 취소한다. `main` push는 취소하지 않는다 | 각 파일 `concurrency:` |
 | 실행 환경 | `ubuntu-latest`, JDK 21 (temurin, `actions/setup-java@v6`, maven 캐시), `actions/checkout@v7` | `_maven-test.yml` |
 | 실행 명령 | `ci-unit`: `bash ./mvnw -B clean package -Dgroups=unit` | `ci-unit.yml` |
 | | `ci-integration`: `bash ./mvnw -B clean test -Dgroups=integration` | `ci-integration.yml` |
-| | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사하고 `JWT_SECRET_BASE64`·`ADMIN_PASSWORD`를 `openssl rand`로 채움 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200, `/v3/api-docs`가 404(운영 기본값에서 Swagger 꺼짐) | `ci-docker.yml` |
+| | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사하고 `JWT_SECRET_BASE64`·`ADMIN_PASSWORD`·`REDIS_PASSWORD`를 `openssl rand`로 채움 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200, `/v3/api-docs`가 404(운영 기본값에서 Swagger 꺼짐) | `ci-docker.yml` |
 | 통합 테스트 DB | Testcontainers 2.0.5, PostgreSQL `postgres:18` (운영 compose와 같은 버전, CI 러너의 Docker 사용). 버전은 `pom.xml`의 `testcontainers.version` 속성으로 Spring Boot 관리 버전을 덮어씀 | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
+| 통합 테스트 Redis | Testcontainers, `redis:8.2-alpine` (운영 compose와 같은 버전) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 테스트 설정 | 테스트용 datasource 설정 | `src/test/resources/application.properties` |
 | 테스트 분류 | JUnit 태그 `unit` / `integration` (2.4) | `src/test/java/com/example/ERD_generator/support/UnitTest.java`, `IntegrationTest.java` |
 | 빌드 도구 | Maven 3.9.12 (Wrapper 3.3.4). CI도 wrapper를 사용 | `.mvn/wrapper/maven-wrapper.properties` |
