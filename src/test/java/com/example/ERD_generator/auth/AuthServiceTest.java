@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,10 +24,13 @@ import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
+import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -49,6 +54,9 @@ class AuthServiceTest {
 
     @Mock
     private RefreshSessionStore refreshSessionStore;
+
+    @Mock
+    private LoginAttemptLimiter loginAttemptLimiter;
 
     @InjectMocks
     private AuthService authService;
@@ -256,5 +264,86 @@ class AuthServiceTest {
                 .hasMessageContaining("at least 8 characters");
 
         verify(userRepository, never()).existsByEmail(any());
+    }
+
+    @Nested
+    @DisplayName("로그인 시도 제한")
+    class LoginLimit {
+
+        /**
+         * ID가 있는 일반 사용자를 만든다.
+         *
+         * @return 사용자
+         */
+        private User alice() {
+            User user = User.builder()
+                    .email("alice@example.com")
+                    .password("encoded-password")
+                    .name("Alice")
+                    .role(Role.USER)
+                    .build();
+            user.setId(7L);
+            return user;
+        }
+
+        @Test
+        @DisplayName("한도에 도달하면 비밀번호를 확인하지 않고 거절한다")
+        void limited_skipsPasswordCheck() {
+            // given
+            doThrow(new LoginRateLimitedException(Duration.ofMinutes(3)))
+                    .when(loginAttemptLimiter).recordAttempt("alice@example.com");
+
+            // when & then
+            assertThatThrownBy(() -> authService.login(new AuthRequest("alice@example.com", "password123")))
+                    .isInstanceOf(LoginRateLimitedException.class);
+            verify(passwordEncoder, never()).matches(any(), any());
+            verify(refreshSessionStore, never()).create(any());
+        }
+
+        @Test
+        @DisplayName("가입하지 않은 이메일도 사용자를 찾기 전에 시도로 센다")
+        void unknownEmail_countsAttempt() {
+            // given
+            when(userRepository.findByEmail("ghost@example.com")).thenReturn(java.util.Optional.empty());
+
+            // when
+            assertThatThrownBy(() -> authService.login(new AuthRequest(" ghost@example.com ", "password123")))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            // then
+            InOrder order = inOrder(loginAttemptLimiter, userRepository);
+            order.verify(loginAttemptLimiter).recordAttempt("ghost@example.com");
+            order.verify(userRepository).findByEmail("ghost@example.com");
+        }
+
+        @Test
+        @DisplayName("로그인에 성공하면 시도 횟수를 지운다")
+        void success_resetsCount() {
+            // given
+            when(userRepository.findByEmail("alice@example.com")).thenReturn(java.util.Optional.of(alice()));
+            when(passwordEncoder.matches("password123", "encoded-password")).thenReturn(true);
+            when(refreshSessionStore.create(7L)).thenReturn(RefreshToken.generate());
+
+            // when
+            authService.login(new AuthRequest("alice@example.com", "password123"));
+
+            // then
+            verify(loginAttemptLimiter).reset("alice@example.com");
+        }
+
+        @Test
+        @DisplayName("비밀번호가 틀리면 시도 횟수를 지우지 않는다")
+        void wrongPassword_keepsCount() {
+            // given
+            when(userRepository.findByEmail("alice@example.com")).thenReturn(java.util.Optional.of(alice()));
+            when(passwordEncoder.matches("wrong-password", "encoded-password")).thenReturn(false);
+
+            // when
+            assertThatThrownBy(() -> authService.login(new AuthRequest("alice@example.com", "wrong-password")))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            // then
+            verify(loginAttemptLimiter, never()).reset(any());
+        }
     }
 }

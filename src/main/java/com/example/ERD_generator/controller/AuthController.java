@@ -2,6 +2,7 @@ package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
+import com.example.ERD_generator.auth.LoginRateLimitedException;
 import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
@@ -19,13 +20,16 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -92,13 +96,15 @@ public class AuthController {
      * 로그아웃 없이 다시 로그인하면 이전 세션은 쓰이지 않다가 TTL로 사라진다.
      *
      * 실패 메시지는 서버 세션 없이 표시하도록 고정 문구를 쓰는 {@code ?error} 파라미터로 전달한다.
+     * 연속 실패가 한도에 도달하면 redirect 대신 429와 {@code Retry-After}로 로그인 화면을 바로 보여 준다.
      * 성공하면 CSRF 토큰을 교체해, 로그인 전에 심어 둔 토큰을 로그인 후에 쓸 수 없게 한다.
      *
      * @param email    이메일
      * @param password 비밀번호
      * @param request  CSRF 토큰을 만들 요청
-     * @param response 쿠키를 담을 응답
-     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect
+     * @param response 쿠키와 제한 응답 헤더를 담을 응답
+     * @param model    제한 시 남은 시간을 화면에 넘길 모델
+     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect, 제한되면 로그인 뷰
      */
     @PostMapping("/login")
     @Hidden
@@ -106,13 +112,20 @@ public class AuthController {
             @RequestParam String email,
             @RequestParam String password,
             HttpServletRequest request,
-            HttpServletResponse response
+            HttpServletResponse response,
+            Model model
     ) {
         try {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
             authCookieManager.issue(response, payload.accessToken(), payload.refreshToken());
             rotateCsrfToken(request, response);
             return "redirect:/workspace/select";
+        } catch (LoginRateLimitedException exception) {
+            long retryAfterSeconds = toWholeSeconds(exception.retryAfter());
+            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
+            model.addAttribute("retryAfterMinutes", Math.ceilDiv(retryAfterSeconds, 60));
+            return "login";
         } catch (IllegalArgumentException exception) {
             return "redirect:/login?error";
         }
@@ -201,5 +214,15 @@ public class AuthController {
      */
     private void rotateCsrfToken(HttpServletRequest request, HttpServletResponse response) {
         csrfTokenRepository.saveToken(csrfTokenRepository.generateToken(request), request, response);
+    }
+
+    /**
+     * 남은 시간을 초 단위로 올림한다. 내림하면 안내한 시각에 다시 시도해도 아직 막혀 있을 수 있다.
+     *
+     * @param duration 남은 시간
+     * @return 초 단위로 올림한 값
+     */
+    private long toWholeSeconds(Duration duration) {
+        return Math.ceilDiv(duration.toMillis(), 1000);
     }
 }

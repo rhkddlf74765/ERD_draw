@@ -29,6 +29,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final RefreshSessionStore refreshSessionStore;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
     /**
      * 회원을 등록한다. 가입만으로는 로그인되지 않으므로 토큰이나 세션을 만들지 않는다.
@@ -59,10 +60,12 @@ public class AuthService {
 
     /**
      * 비밀번호를 확인하고 이 기기의 세션과 Access 토큰을 발급한다.
+     * 시도 횟수는 사용자를 찾기 전에 세어, 없는 이메일도 같은 한도로 막는다.
      *
      * @param request 이메일과 비밀번호
      * @return 쿠키로 내려보낼 토큰과 사용자 정보
-     * @throws IllegalArgumentException 입력이 비어 있거나 이메일 또는 비밀번호가 틀린 경우
+     * @throws IllegalArgumentException  입력이 비어 있거나 이메일 또는 비밀번호가 틀린 경우
+     * @throws LoginRateLimitedException 같은 이메일의 연속 실패가 한도에 도달한 경우. 비밀번호를 확인하지 않는다
      */
     @Transactional(readOnly = true)
     public AuthPayload login(AuthRequest request) {
@@ -70,13 +73,17 @@ public class AuthService {
             throw new IllegalArgumentException("email and password are required");
         }
 
-        User user = userRepository.findByEmail(request.email().trim())
+        String email = request.email().trim();
+        loginAttemptLimiter.recordAttempt(email);
+
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("invalid email or password"));
 
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new IllegalArgumentException("invalid email or password");
         }
 
+        loginAttemptLimiter.reset(email);
         String refreshToken = refreshSessionStore.create(user.getId()).value();
         String accessToken = jwtProvider.createAccessToken(user.getId(), user.getRole());
         return new AuthPayload(accessToken, refreshToken, toResponse(user));
