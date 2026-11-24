@@ -1,4 +1,8 @@
 const REFRESH_PATH = '/api/auth/refresh';
+// 서버가 쿠키로 내려 준 CSRF 토큰을 쓰기 요청 헤더로 돌려보낸다. 다른 사이트는 이 쿠키를 읽을 수 없다.
+const CSRF_COOKIE = 'XSRF-TOKEN';
+const CSRF_HEADER = 'X-XSRF-TOKEN';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 // 인증 없이 호출하는 API라서 401이 나와도 토큰을 재발급할 이유가 없다.
 const PATHS_WITHOUT_REFRESH = new Set(['/api/auth/signup', '/api/auth/logout']);
 // 다른 탭의 재발급이 끝나기를 기다리는 간격. 서버의 유예 시간(10초)보다 충분히 짧아야 한다.
@@ -153,8 +157,16 @@ function buildFetchOptions(options) {
     headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
   }
 
+  const method = (options.method ?? 'GET').toUpperCase();
+  const csrfToken = readCookie(CSRF_COOKIE);
+
+  // 재시도할 때마다 다시 읽으므로 로그인·로그아웃으로 바뀐 토큰도 반영된다
+  if (!SAFE_METHODS.has(method) && csrfToken) {
+    headers[CSRF_HEADER] = headers[CSRF_HEADER] ?? csrfToken;
+  }
+
   return {
-    method: options.method ?? 'GET',
+    method,
     credentials: options.credentials ?? 'include',
     headers,
     signal: options.signal,
@@ -162,6 +174,28 @@ function buildFetchOptions(options) {
       ? undefined
       : JSON.stringify(options.body),
   };
+}
+
+/**
+ * 브라우저 쿠키에서 값을 읽는다. HttpOnly 쿠키(인증 토큰)는 읽을 수 없다.
+ *
+ * @param {string} name 쿠키 이름
+ * @returns {string|null} 쿠키 값, 없으면 null
+ */
+function readCookie(name) {
+  if (typeof document === 'undefined' || !document.cookie) {
+    return null;
+  }
+
+  for (const part of document.cookie.split('; ')) {
+    const separator = part.indexOf('=');
+
+    if (part.slice(0, separator) === name) {
+      return decodeURIComponent(part.slice(separator + 1));
+    }
+  }
+
+  return null;
 }
 
 async function parseResponseBody(response) {

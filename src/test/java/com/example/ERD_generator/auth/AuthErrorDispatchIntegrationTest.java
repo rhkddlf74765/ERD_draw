@@ -26,6 +26,8 @@ class AuthErrorDispatchIntegrationTest extends AbstractIntegrationTest {
     // 기본 설정이 redirect를 따라가지 않아 302를 그대로 관찰할 수 있다
     private final HttpClient client = HttpClient.newHttpClient();
 
+    private static final String CSRF_TOKEN = "test-csrf-token";
+
     @LocalServerPort
     private int port;
 
@@ -33,7 +35,7 @@ class AuthErrorDispatchIntegrationTest extends AbstractIntegrationTest {
     private JwtProvider jwtProvider;
 
     /**
-     * 본문이 있는 요청을 실제 서버로 보낸다.
+     * 본문과 올바른 CSRF 토큰이 있는 요청을 실제 서버로 보낸다.
      *
      * @param method HTTP 메서드
      * @param path   요청 경로
@@ -42,13 +44,17 @@ class AuthErrorDispatchIntegrationTest extends AbstractIntegrationTest {
      * @throws Exception 요청에 실패한 경우
      */
     private int send(String method, String path, String cookie) throws Exception {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .header("Content-Type", "application/json")
-                .method(method, HttpRequest.BodyPublishers.ofString("{}"));
+        String cookies = "XSRF-TOKEN=" + CSRF_TOKEN;
         if (cookie != null) {
-            builder.header("Cookie", cookie);
+            cookies = cookies + "; " + cookie;
         }
-        return client.send(builder.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Content-Type", "application/json")
+                .header("X-XSRF-TOKEN", CSRF_TOKEN)
+                .header("Cookie", cookies)
+                .method(method, HttpRequest.BodyPublishers.ofString("{}"))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -60,6 +66,21 @@ class AuthErrorDispatchIntegrationTest extends AbstractIntegrationTest {
 
         // then
         assertThat(status).isEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("CSRF 토큰 없는 쓰기 요청은 로그인 redirect가 아니라 403을 받는다")
+    void missingCsrfGets403() throws Exception {
+        // given
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/logout"))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+
+        // when
+        int status = client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+
+        // then
+        assertThat(status).isEqualTo(403);
     }
 
     @Test

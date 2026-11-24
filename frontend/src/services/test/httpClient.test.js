@@ -235,3 +235,65 @@ describe('HTTP 요청의 토큰 재발급', () => {
     });
   });
 });
+
+describe('CSRF 토큰 헤더', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubCookie(cookie) {
+    vi.stubGlobal('document', { cookie });
+  }
+
+  it('쓰기 요청에 XSRF-TOKEN 쿠키 값을 헤더로 붙인다', async () => {
+    // given
+    stubCookie('other=1; XSRF-TOKEN=abc%3D');
+    const fetchMock = stubFetch({ '/api/data': [() => ok({})] });
+
+    // when
+    await requestJson('/api/data', { method: 'post', body: {} });
+
+    // then
+    expect(fetchMock.mock.calls[0][1].headers['X-XSRF-TOKEN']).toBe('abc=');
+  });
+
+  it('조회 요청에는 CSRF 헤더를 붙이지 않는다', async () => {
+    // given
+    stubCookie('XSRF-TOKEN=abc');
+    const fetchMock = stubFetch({ '/api/data': [() => ok({})] });
+
+    // when
+    await requestJson('/api/data');
+
+    // then
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('X-XSRF-TOKEN');
+  });
+
+  it('재발급 요청에도 CSRF 헤더를 붙인다', async () => {
+    // given
+    stubCookie('XSRF-TOKEN=abc');
+    const fetchMock = stubFetch({
+      '/api/data': [() => status(401), () => ok({})],
+      [REFRESH]: [() => status(204)],
+    });
+
+    // when
+    await requestJson('/api/data');
+
+    // then
+    const refreshCall = fetchMock.mock.calls.find(([path]) => path === REFRESH);
+    expect(refreshCall[1].headers['X-XSRF-TOKEN']).toBe('abc');
+  });
+
+  it('쿠키가 없으면 헤더 없이 보낸다', async () => {
+    // given
+    stubCookie('');
+    const fetchMock = stubFetch({ '/api/data': [() => ok({})] });
+
+    // when
+    await requestJson('/api/data', { method: 'POST' });
+
+    // then
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('X-XSRF-TOKEN');
+  });
+});

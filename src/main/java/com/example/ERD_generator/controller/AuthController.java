@@ -23,6 +23,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,6 +39,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final AuthCookieManager authCookieManager;
+    private final CsrfTokenRepository csrfTokenRepository;
 
     @GetMapping("/login")
     @Hidden
@@ -90,9 +92,11 @@ public class AuthController {
      * 로그아웃 없이 다시 로그인하면 이전 세션은 쓰이지 않다가 TTL로 사라진다.
      *
      * 실패 메시지는 서버 세션 없이 표시하도록 고정 문구를 쓰는 {@code ?error} 파라미터로 전달한다.
+     * 성공하면 CSRF 토큰을 교체해, 로그인 전에 심어 둔 토큰을 로그인 후에 쓸 수 없게 한다.
      *
      * @param email    이메일
      * @param password 비밀번호
+     * @param request  CSRF 토큰을 만들 요청
      * @param response 쿠키를 담을 응답
      * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect
      */
@@ -101,11 +105,13 @@ public class AuthController {
     public String handleLogin(
             @RequestParam String email,
             @RequestParam String password,
+            HttpServletRequest request,
             HttpServletResponse response
     ) {
         try {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
             authCookieManager.issue(response, payload.accessToken(), payload.refreshToken());
+            rotateCsrfToken(request, response);
             return "redirect:/workspace/select";
         } catch (IllegalArgumentException exception) {
             return "redirect:/login?error";
@@ -161,6 +167,7 @@ public class AuthController {
 
     /**
      * 이 기기만 로그아웃한다. 세션을 폐기하고 쿠키를 삭제하며 다른 기기는 유지된다.
+     * CSRF 토큰도 교체해, 같은 브라우저의 다음 로그인과 토큰을 공유하지 않게 한다.
      * Access 토큰이 이미 만료된 상태에서도 호출할 수 있다.
      *
      * @param request  Refresh 쿠키를 읽을 요청
@@ -174,6 +181,7 @@ public class AuthController {
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         authCookieManager.readRefreshToken(request).ifPresent(authService::logout);
         authCookieManager.expire(response);
+        rotateCsrfToken(request, response);
         return ResponseEntity.noContent().build();
     }
 
@@ -183,5 +191,15 @@ public class AuthController {
     @SecurityRequirement(name = "auth-token-cookie")
     public ResponseEntity<AuthResponse> me(@AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(authService.me(userDetails));
+    }
+
+    /**
+     * 새 CSRF 토큰을 만들어 쿠키에 저장한다. 응답의 마지막 쿠키가 적용되므로 이전 토큰을 덮어쓴다.
+     *
+     * @param request  토큰을 만들 요청
+     * @param response 쿠키를 담을 응답
+     */
+    private void rotateCsrfToken(HttpServletRequest request, HttpServletResponse response) {
+        csrfTokenRepository.saveToken(csrfTokenRepository.generateToken(request), request, response);
     }
 }
