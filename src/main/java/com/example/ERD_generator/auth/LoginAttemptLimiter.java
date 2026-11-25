@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
@@ -50,16 +51,24 @@ public class LoginAttemptLimiter {
      * 로그인 시도 한 번을 기록한다. 비밀번호를 확인하기 전에 호출한다.
      * 확인 뒤에 세면 동시에 보낸 요청이 모두 한도 검사를 통과하므로, 먼저 세고 성공하면 {@link #reset}으로 지운다.
      *
+     * Redis에 접근하지 못하면 제한을 건너뛰지 않고 실패시킨다. 장애 중에 대입 시도가 무제한으로 허용되면 안 되기 때문이다.
+     *
      * @param email 제출된 이메일
-     * @throws LoginRateLimitedException 연속 실패가 한도에 도달한 경우
+     * @throws LoginRateLimitedException     연속 실패가 한도에 도달한 경우
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     public void recordAttempt(String email) {
-        Long retryAfterMillis = redisTemplate.execute(
-                ATTEMPT_SCRIPT,
-                List.of(key(email)),
-                String.valueOf(maxAttempts),
-                String.valueOf(window.toMillis())
-        );
+        Long retryAfterMillis;
+        try {
+            retryAfterMillis = redisTemplate.execute(
+                    ATTEMPT_SCRIPT,
+                    List.of(key(email)),
+                    String.valueOf(maxAttempts),
+                    String.valueOf(window.toMillis())
+            );
+        } catch (DataAccessException exception) {
+            throw new AuthStoreUnavailableException(exception);
+        }
 
         if (retryAfterMillis != null && retryAfterMillis > 0) {
             throw new LoginRateLimitedException(Duration.ofMillis(retryAfterMillis));
@@ -70,9 +79,14 @@ public class LoginAttemptLimiter {
      * 로그인에 성공한 이메일의 시도 횟수를 지운다.
      *
      * @param email 로그인에 성공한 이메일
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     public void reset(String email) {
-        redisTemplate.delete(key(email));
+        try {
+            redisTemplate.delete(key(email));
+        } catch (DataAccessException exception) {
+            throw new AuthStoreUnavailableException(exception);
+        }
     }
 
     /**

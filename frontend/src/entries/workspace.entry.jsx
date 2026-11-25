@@ -17,14 +17,17 @@ if (!rootElement) {
   throw new Error('workspace-root element is required');
 }
 
+// 세션이 없으면 로그인으로 이동 중이거나 장애 안내를 띄운 상태이므로 편집기를 그리지 않는다
 const session = await requireSession();
-const initialState = session ? await loadInitialWorkspaceState() : null;
+if (session) {
+  const initialState = await loadInitialWorkspaceState();
 
-createRoot(rootElement).render(
-  <React.StrictMode>
-    <WorkspaceEditorApp initialState={initialState} />
-  </React.StrictMode>,
-);
+  createRoot(rootElement).render(
+    <React.StrictMode>
+      <WorkspaceEditorApp initialState={initialState} />
+    </React.StrictMode>,
+  );
+}
 
 function WorkspaceEditorApp({
   initialState,

@@ -66,6 +66,7 @@ public class AuthService {
      * @return 쿠키로 내려보낼 토큰과 사용자 정보
      * @throws IllegalArgumentException  입력이 비어 있거나 이메일 또는 비밀번호가 틀린 경우
      * @throws LoginRateLimitedException 같은 이메일의 연속 실패가 한도에 도달한 경우. 비밀번호를 확인하지 않는다
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     @Transactional(readOnly = true)
     public AuthPayload login(AuthRequest request) {
@@ -94,23 +95,31 @@ public class AuthService {
      * 역할은 DB의 최신 값을 쓰므로 권한 변경이 다음 재발급부터 반영된다.
      * 세션은 있는데 사용자가 삭제되었으면 세션을 폐기하고 거부한다.
      *
+     * 사용자는 회전하기 전에 조회한다. 회전한 뒤에 DB 조회가 실패하면 새 토큰을 전달하지 못한 채 이전 토큰만 남고,
+     * 유예 시간이 지나 그 토큰을 다시 내면 재사용으로 판단되어 정상 사용자의 세션이 폐기되기 때문이다.
+     *
      * @param presented 제출된 Refresh 토큰
      * @return 재발급 결과
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     @Transactional(readOnly = true)
     public TokenRefreshResult refresh(RefreshToken presented) {
-        RefreshRotation rotation = refreshSessionStore.rotate(presented);
+        Optional<Long> userId = refreshSessionStore.findUserId(presented);
+        if (userId.isEmpty()) {
+            return new TokenRefreshResult(TokenRefreshResult.Status.REJECTED, null, null);
+        }
 
+        Optional<User> user = userRepository.findById(userId.get());
+        if (user.isEmpty()) {
+            refreshSessionStore.revoke(presented);
+            return new TokenRefreshResult(TokenRefreshResult.Status.REJECTED, null, null);
+        }
+
+        RefreshRotation rotation = refreshSessionStore.rotate(presented);
         if (rotation.status() == RefreshRotationStatus.GRACE) {
             return new TokenRefreshResult(TokenRefreshResult.Status.IN_PROGRESS, null, null);
         }
         if (rotation.status() != RefreshRotationStatus.ROTATED) {
-            return new TokenRefreshResult(TokenRefreshResult.Status.REJECTED, null, null);
-        }
-
-        Optional<User> user = userRepository.findById(rotation.userId());
-        if (user.isEmpty()) {
-            refreshSessionStore.revoke(rotation.token());
             return new TokenRefreshResult(TokenRefreshResult.Status.REJECTED, null, null);
         }
 
@@ -122,6 +131,7 @@ public class AuthService {
      * 이 기기의 세션만 폐기한다. 같은 사용자의 다른 기기는 로그인 상태를 유지한다.
      *
      * @param token 이 기기의 Refresh 토큰
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우. 세션이 남아 있으므로 로그아웃 성공으로 처리하면 안 된다
      */
     public void logout(RefreshToken token) {
         refreshSessionStore.revoke(token);

@@ -34,6 +34,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -158,9 +159,10 @@ class AuthServiceTest {
         RefreshToken rotated = presented.next();
         User user = User.builder().email("a@example.com").password("p").name("A").role(Role.ADMIN).build();
         user.setId(7L);
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
+        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
         when(refreshSessionStore.rotate(presented))
                 .thenReturn(new RefreshRotation(RefreshRotationStatus.ROTATED, 7L, rotated));
-        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
         when(jwtProvider.createAccessToken(7L, Role.ADMIN)).thenReturn("new-access");
 
         // when
@@ -176,6 +178,7 @@ class AuthServiceTest {
     void refresh_grace_inProgress() {
         // given
         RefreshToken presented = RefreshToken.generate();
+        stubExistingUser(presented);
         when(refreshSessionStore.rotate(presented))
                 .thenReturn(new RefreshRotation(RefreshRotationStatus.GRACE, 7L, null));
 
@@ -192,6 +195,7 @@ class AuthServiceTest {
     void refresh_reuse_rejected() {
         // given
         RefreshToken presented = RefreshToken.generate();
+        stubExistingUser(presented);
         when(refreshSessionStore.rotate(presented))
                 .thenReturn(new RefreshRotation(RefreshRotationStatus.REUSE_DETECTED, 7L, null));
 
@@ -203,13 +207,11 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("세션은 있지만 사용자가 삭제되었으면 세션을 폐기하고 거부한다")
+    @DisplayName("세션은 있지만 사용자가 삭제되었으면 회전하지 않고 세션을 폐기한 뒤 거부한다")
     void refresh_deletedUser_revokesSession() {
         // given
         RefreshToken presented = RefreshToken.generate();
-        RefreshToken rotated = presented.next();
-        when(refreshSessionStore.rotate(presented))
-                .thenReturn(new RefreshRotation(RefreshRotationStatus.ROTATED, 7L, rotated));
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
         when(userRepository.findById(7L)).thenReturn(java.util.Optional.empty());
 
         // when
@@ -217,7 +219,49 @@ class AuthServiceTest {
 
         // then
         assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.REJECTED);
-        verify(refreshSessionStore).revoke(rotated);
+        verify(refreshSessionStore).revoke(presented);
+        verify(refreshSessionStore, never()).rotate(any());
+    }
+
+    @Test
+    @DisplayName("세션이 없으면 DB를 조회하지 않고 거부한다")
+    void refresh_unknownSession_rejected() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.empty());
+
+        // when
+        TokenRefreshResult result = authService.refresh(presented);
+
+        // then
+        assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.REJECTED);
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("사용자 조회가 실패하면 세션을 회전하지 않아 다음 재발급이 재사용으로 판단되지 않는다")
+    void refresh_databaseFailure_keepsSession() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
+        when(userRepository.findById(7L)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        // when & then
+        assertThatThrownBy(() -> authService.refresh(presented))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+        verify(refreshSessionStore, never()).rotate(any());
+    }
+
+    /**
+     * 세션과 사용자가 모두 있는 상태를 만든다. 회전 결과만 다른 테스트에서 쓴다.
+     *
+     * @param presented 제출할 토큰
+     */
+    private void stubExistingUser(RefreshToken presented) {
+        User user = User.builder().email("a@example.com").password("p").name("A").role(Role.USER).build();
+        user.setId(7L);
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
+        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
     }
 
     @Test

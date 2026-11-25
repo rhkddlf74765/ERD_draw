@@ -2,6 +2,7 @@ package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
+import com.example.ERD_generator.auth.AuthStoreUnavailableException;
 import com.example.ERD_generator.auth.LoginRateLimitedException;
 import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthPayload;
@@ -97,14 +98,15 @@ public class AuthController {
      *
      * 실패 메시지는 서버 세션 없이 표시하도록 고정 문구를 쓰는 {@code ?error} 파라미터로 전달한다.
      * 연속 실패가 한도에 도달하면 redirect 대신 429와 {@code Retry-After}로 로그인 화면을 바로 보여 준다.
+     * 인증 저장소에 접근하지 못하면 503으로 로그인 화면을 보여 준다. 비밀번호 오류처럼 보이면 사용자가 계속 다시 입력하기 때문이다.
      * 성공하면 CSRF 토큰을 교체해, 로그인 전에 심어 둔 토큰을 로그인 후에 쓸 수 없게 한다.
      *
      * @param email    이메일
      * @param password 비밀번호
      * @param request  CSRF 토큰을 만들 요청
      * @param response 쿠키와 제한 응답 헤더를 담을 응답
-     * @param model    제한 시 남은 시간을 화면에 넘길 모델
-     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect, 제한되면 로그인 뷰
+     * @param model    제한 시 남은 시간이나 장애 안내를 화면에 넘길 모델
+     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect, 제한되거나 장애면 로그인 뷰
      */
     @PostMapping("/login")
     @Hidden
@@ -125,6 +127,10 @@ public class AuthController {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
             model.addAttribute("retryAfterMinutes", Math.ceilDiv(retryAfterSeconds, 60));
+            return "login";
+        } catch (AuthStoreUnavailableException exception) {
+            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+            model.addAttribute("authUnavailable", true);
             return "login";
         } catch (IllegalArgumentException exception) {
             return "redirect:/login?error";
@@ -148,6 +154,8 @@ public class AuthController {
      *
      * @param request  Refresh 쿠키를 읽을 요청
      * @param response 쿠키를 담을 응답
+     * 인증 저장소에 접근하지 못하면 공통 예외 처리에서 503으로 응답하고 쿠키를 건드리지 않는다.
+     *
      * @return 재발급하면 204, 동시 요청이면 409, 토큰이 유효하지 않으면 401
      */
     @PostMapping("/api/auth/refresh")
@@ -156,7 +164,8 @@ public class AuthController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Tokens refreshed"),
             @ApiResponse(responseCode = "401", description = "Refresh token is invalid, expired, or reused"),
-            @ApiResponse(responseCode = "409", description = "Another request has just refreshed the tokens")
+            @ApiResponse(responseCode = "409", description = "Another request has just refreshed the tokens"),
+            @ApiResponse(responseCode = "503", description = "Session store is temporarily unavailable. Cookies are kept")
     })
     public ResponseEntity<Void> refresh(HttpServletRequest request, HttpServletResponse response) {
         Optional<RefreshToken> presented = authCookieManager.readRefreshToken(request);
@@ -182,10 +191,12 @@ public class AuthController {
      * 이 기기만 로그아웃한다. 세션을 폐기하고 쿠키를 삭제하며 다른 기기는 유지된다.
      * CSRF 토큰도 교체해, 같은 브라우저의 다음 로그인과 토큰을 공유하지 않게 한다.
      * Access 토큰이 이미 만료된 상태에서도 호출할 수 있다.
+     * 세션을 폐기하지 못하면 503으로 응답하고 쿠키를 지우지 않는다. 쿠키만 지우면 화면은 로그아웃되지만
+     * 서버의 세션은 살아 있어, 복사된 Refresh 토큰을 계속 쓸 수 있기 때문이다. 사용자는 다시 시도할 수 있다.
      *
      * @param request  Refresh 쿠키를 읽을 요청
      * @param response 쿠키 삭제를 담을 응답
-     * @return 204
+     * @return 204. 세션 저장소 장애면 공통 예외 처리가 503으로 응답한다
      */
     @PostMapping("/api/auth/logout")
     @ResponseBody

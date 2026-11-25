@@ -1,9 +1,13 @@
 package com.example.ERD_generator.auth.session;
 
+import com.example.ERD_generator.auth.AuthStoreUnavailableException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
@@ -12,6 +16,7 @@ import org.springframework.stereotype.Component;
  * 기기별 Refresh 세션을 Redis에 저장한다.
  * 상태를 읽고 바꾸는 작업은 모두 Lua 스크립트로 실행해 동시 요청에서도 원자성을 보장하고,
  * 만료는 Redis TTL에 맡겨 별도의 정리 작업을 두지 않는다.
+ * Redis에 접근하지 못하면 {@link AuthStoreUnavailableException}을 던져 토큰이 틀린 경우와 구분한다.
  */
 @Component
 @SuppressWarnings("rawtypes")
@@ -56,10 +61,11 @@ public class RefreshSessionStore {
      *
      * @param userId 사용자 ID
      * @return 쿠키로 내려보낼 Refresh 토큰
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     public RefreshToken create(Long userId) {
         RefreshToken token = RefreshToken.generate();
-        redisTemplate.execute(
+        guard(() -> redisTemplate.execute(
                 CREATE_SCRIPT,
                 List.of(sessionKey(token.sessionId()), userKey(userId)),
                 token.sessionId(),
@@ -67,8 +73,24 @@ public class RefreshSessionStore {
                 token.hash(),
                 String.valueOf(idleTtl.toMillis()),
                 String.valueOf(absoluteTtl.toMillis())
-        );
+        ));
         return token;
+    }
+
+    /**
+     * 토큰이 속한 세션의 사용자 ID를 읽는다. 토큰을 검증하거나 회전하지 않는다.
+     * 재발급 전에 사용자를 먼저 확인해, DB 오류로 재발급이 중단되어도 세션이 회전되지 않게 하려고 쓴다.
+     *
+     * @param token 제출된 토큰
+     * @return 세션의 사용자 ID, 세션이 없으면 빈 값
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
+     */
+    public Optional<Long> findUserId(RefreshToken token) {
+        Object value = guard(() -> redisTemplate.opsForHash().get(sessionKey(token.sessionId()), "userId"));
+        if (value == null) {
+            return Optional.empty();
+        }
+        return Optional.of(Long.valueOf(value.toString()));
     }
 
     /**
@@ -77,11 +99,12 @@ public class RefreshSessionStore {
      *
      * @param presented 제출된 토큰
      * @return 판정 결과와, 회전했다면 새 토큰
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     @SuppressWarnings("unchecked")
     public RefreshRotation rotate(RefreshToken presented) {
         RefreshToken next = presented.next();
-        List<String> result = redisTemplate.execute(
+        List<String> result = guard(() -> redisTemplate.execute(
                 ROTATE_SCRIPT,
                 List.of(sessionKey(presented.sessionId())),
                 presented.sessionId(),
@@ -89,7 +112,7 @@ public class RefreshSessionStore {
                 next.hash(),
                 String.valueOf(idleTtl.toMillis()),
                 String.valueOf(gracePeriod.toMillis())
-        );
+        ));
 
         RefreshRotationStatus status = RefreshRotationStatus.valueOf(result.get(0));
         Long userId = parseUserId(result.get(1));
@@ -103,13 +126,14 @@ public class RefreshSessionStore {
      * 토큰이 속한 기기의 세션만 삭제한다. 다른 기기의 세션은 유지된다.
      *
      * @param token 폐기할 세션의 토큰
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     public void revoke(RefreshToken token) {
-        redisTemplate.execute(
+        guard(() -> redisTemplate.execute(
                 REVOKE_SCRIPT,
                 List.of(sessionKey(token.sessionId())),
                 token.sessionId()
-        );
+        ));
     }
 
     /**
@@ -117,9 +141,27 @@ public class RefreshSessionStore {
      *
      * @param userId 사용자 ID
      * @return 삭제한 세션 수
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
      */
     public long revokeAll(Long userId) {
-        return redisTemplate.execute(REVOKE_ALL_SCRIPT, List.of(userKey(userId)));
+        return guard(() -> redisTemplate.execute(REVOKE_ALL_SCRIPT, List.of(userKey(userId))));
+    }
+
+    /**
+     * Redis 작업을 실행하고, 접근 실패를 저장소 장애 예외로 바꾼다.
+     * 연결 실패, 명령 제한 시간 초과, 메모리 부족으로 쓰기 거부가 모두 {@link DataAccessException}으로 온다.
+     *
+     * @param action Redis 작업
+     * @param <T>    작업 결과 타입
+     * @return 작업 결과
+     * @throws AuthStoreUnavailableException Redis에 접근하지 못한 경우
+     */
+    private static <T> T guard(Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (DataAccessException exception) {
+            throw new AuthStoreUnavailableException(exception);
+        }
     }
 
     /**
