@@ -1,5 +1,6 @@
 package com.example.ERD_generator.exception;
 
+import com.example.ERD_generator.auth.AuthStoreUnavailableException;
 import java.text.ParseException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,21 @@ public class GlobalExceptionHandler {
         log.warn("BadRequest: {}", e.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new SimpleMessageResponse(e.getMessage()));
+    }
+
+    /**
+     * 인증 저장소(Redis) 장애를 503으로 응답한다.
+     * 401로 응답하면 프론트가 로그아웃으로 처리해 쿠키를 버리므로, 일시적인 장애임을 상태 코드로 구분한다.
+     * 장애 동안 요청마다 같은 원인이 반복되므로 스택 없이 원인 한 줄만 남긴다.
+     *
+     * @param e 저장소 접근 실패
+     * @return 503과 고정된 메시지
+     */
+    @ExceptionHandler(AuthStoreUnavailableException.class)
+    protected ResponseEntity<SimpleMessageResponse> handleAuthStoreUnavailable(AuthStoreUnavailableException e) {
+        log.error("AuthStoreUnavailable: {}", String.valueOf(e.getCause()));
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new SimpleMessageResponse("Authentication service is temporarily unavailable"));
     }
 
     /**

@@ -1,6 +1,8 @@
 package com.example.ERD_generator.auth;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.user.Role;
+import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
@@ -13,7 +15,13 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -55,9 +63,28 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).addFilters(securityFilterChain).build();
     }
 
+    /**
+     * 쓰기 요청에 같은 값의 CSRF 쿠키와 헤더를 붙인다. 브라우저의 httpClient가 하는 일과 같다.
+     *
+     * @return 요청 후처리기
+     */
+    static RequestPostProcessor csrf() {
+        return request -> {
+            Cookie[] existing = request.getCookies();
+            List<Cookie> cookies = new java.util.ArrayList<>();
+            if (existing != null) {
+                cookies.addAll(List.of(existing));
+            }
+            cookies.add(new Cookie("XSRF-TOKEN", "test-csrf-token"));
+            request.setCookies(cookies.toArray(Cookie[]::new));
+            request.addHeader("X-XSRF-TOKEN", "test-csrf-token");
+            return request;
+        };
+    }
+
     private String signup() throws Exception {
         String email = "user-" + UUID.randomUUID() + "@example.com";
-        int status = mockMvc.perform(post("/api/auth/signup")
+        int status = mockMvc.perform(post("/api/auth/signup").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Tester\",\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andReturn().getResponse().getStatus();
@@ -66,7 +93,7 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
     }
 
     private Tokens login(String email) throws Exception {
-        MockHttpServletResponse response = mockMvc.perform(post("/login")
+        MockHttpServletResponse response = mockMvc.perform(post("/login").with(csrf())
                         .param("email", email)
                         .param("password", PASSWORD))
                 .andReturn().getResponse();
@@ -79,7 +106,7 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
     }
 
     private MockHttpServletResponse refresh(String refreshToken) throws Exception {
-        return mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie(REFRESH, refreshToken)))
+        return mockMvc.perform(post("/api/auth/refresh").with(csrf()).cookie(new Cookie(REFRESH, refreshToken)))
                 .andReturn().getResponse();
     }
 
@@ -104,7 +131,7 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
             String email = signup();
 
             // when
-            MockHttpServletResponse response = mockMvc.perform(post("/login")
+            MockHttpServletResponse response = mockMvc.perform(post("/login").with(csrf())
                             .param("email", email)
                             .param("password", PASSWORD))
                     .andReturn().getResponse();
@@ -199,7 +226,7 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
         @DisplayName("Refresh 쿠키가 없으면 401이다")
         void missingCookieRejected() throws Exception {
             // when
-            int status = mockMvc.perform(post("/api/auth/refresh")).andReturn().getResponse().getStatus();
+            int status = mockMvc.perform(post("/api/auth/refresh").with(csrf())).andReturn().getResponse().getStatus();
 
             // then
             assertThat(status).isEqualTo(401);
@@ -247,7 +274,7 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
             Tokens deviceB = login(email);
 
             // when
-            MockHttpServletResponse response = mockMvc.perform(post("/api/auth/logout")
+            MockHttpServletResponse response = mockMvc.perform(post("/api/auth/logout").with(csrf())
                             .cookie(new Cookie(REFRESH, deviceA.refresh())))
                     .andReturn().getResponse();
 
@@ -263,7 +290,7 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
         @DisplayName("Access 토큰 없이도 로그아웃할 수 있다")
         void logoutWithoutAccessToken() throws Exception {
             // when
-            int status = mockMvc.perform(post("/api/auth/logout")).andReturn().getResponse().getStatus();
+            int status = mockMvc.perform(post("/api/auth/logout").with(csrf())).andReturn().getResponse().getStatus();
 
             // then
             assertThat(status).isEqualTo(204);
@@ -276,10 +303,105 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
             Tokens tokens = login(signup());
 
             // when
-            mockMvc.perform(post("/api/auth/logout").cookie(new Cookie(REFRESH, tokens.refresh())));
+            mockMvc.perform(post("/api/auth/logout").with(csrf()).cookie(new Cookie(REFRESH, tokens.refresh())));
 
             // then
             assertThat(meStatus(tokens.access())).isEqualTo(200);
+        }
+    }
+
+    @Nested
+    @DisplayName("무상태 인증")
+    class Stateless {
+
+        @Test
+        @DisplayName("로그인해도 서버 세션과 JSESSIONID를 만들지 않는다")
+        void loginCreatesNoSession() throws Exception {
+            // given
+            String email = signup();
+
+            // when
+            var result = mockMvc.perform(post("/login").with(csrf())
+                            .param("email", email)
+                            .param("password", PASSWORD))
+                    .andReturn();
+
+            // then
+            assertThat(result.getRequest().getSession(false)).isNull();
+            assertThat(result.getResponse().getCookie("JSESSIONID")).isNull();
+        }
+
+        @Test
+        @DisplayName("이전 방식의 세션에 인증 정보가 있어도 토큰이 없으면 401이다")
+        void legacySessionCannotAuthenticate() throws Exception {
+            // given
+            UserDetails principal = UserDetails.fromClaims(1L, Role.USER);
+            SecurityContext context = new SecurityContextImpl(new UsernamePasswordAuthenticationToken(
+                    principal, null, principal.getAuthorities()));
+            MockHttpSession legacySession = new MockHttpSession();
+            legacySession.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
+            // when
+            int status = mockMvc.perform(get("/api/auth/me").session(legacySession))
+                    .andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(401);
+        }
+
+        @Test
+        @DisplayName("로그인에 실패하면 세션 없이 오류 표시와 함께 로그인 화면으로 돌아간다")
+        void failedLoginShowsError() throws Exception {
+            // given
+            String email = signup();
+
+            // when
+            var failed = mockMvc.perform(post("/login").with(csrf())
+                            .param("email", email)
+                            .param("password", "wrong-password"))
+                    .andReturn();
+            String page = mockMvc.perform(get("/login").param("error", ""))
+                    .andReturn().getResponse().getContentAsString();
+
+            // then
+            assertThat(failed.getResponse().getRedirectedUrl()).isEqualTo("/login?error");
+            assertThat(failed.getRequest().getSession(false)).isNull();
+            assertThat(page).contains("invalid email or password");
+        }
+    }
+
+    @Nested
+    @DisplayName("화면 HTML 접근")
+    class PageShell {
+
+        @Test
+        @DisplayName("Access 토큰이 없어도 워크스페이스 선택 화면의 HTML을 받는다")
+        void workspaceSelectIsPublic() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/workspace/select")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(200);
+        }
+
+        @Test
+        @DisplayName("Access 토큰이 없어도 편집기 화면의 HTML을 받는다")
+        void editorIsPublic() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/index")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(200);
+        }
+
+        @Test
+        @DisplayName("화면이 공개여도 Access 토큰 없는 데이터 API는 401이다")
+        void dataApiStaysProtected() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/api/workspaces")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(401);
         }
     }
 }

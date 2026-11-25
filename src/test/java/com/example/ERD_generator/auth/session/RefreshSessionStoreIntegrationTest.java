@@ -341,4 +341,31 @@ class RefreshSessionStoreIntegrationTest extends AbstractIntegrationTest {
             assertThat(keysWithoutTtl).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("사용자 조회")
+    class FindUser {
+
+        @Test
+        @DisplayName("세션의 사용자 ID를 돌려주고 토큰을 회전하지 않는다")
+        void returnsUserIdWithoutRotating() {
+            // given
+            long userId = newUserId();
+            RefreshToken token = store.create(userId);
+
+            // when
+            var found = store.findUserId(token);
+
+            // then
+            assertThat(found).contains(userId);
+            assertThat(store.rotate(token).status()).isEqualTo(RefreshRotationStatus.ROTATED);
+        }
+
+        @Test
+        @DisplayName("세션이 없으면 빈 값을 돌려준다")
+        void emptyForUnknownSession() {
+            // when & then
+            assertThat(store.findUserId(RefreshToken.generate())).isEmpty();
+        }
+    }
 }

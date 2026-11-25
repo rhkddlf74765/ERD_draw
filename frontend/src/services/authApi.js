@@ -5,6 +5,7 @@ import {
   readStoredSession,
   storeSession,
 } from './adapters/sessionAdapter.js';
+import { showServiceNotice } from '../views/serviceNotice.js';
 
 export function getSession() {
   return readStoredSession();
@@ -34,8 +35,22 @@ export async function signup(request) {
   return normalizeSession(payload);
 }
 
+/**
+ * 로그인된 사용자를 확인한다. 로그인되지 않았으면 로그인 화면으로 보낸다.
+ * 서버 장애(503 등)나 네트워크 오류는 로그아웃이 아니므로 세션 정보와 쿠키를 그대로 두고 안내만 띄운다.
+ * 로그인 화면으로 보내면 Refresh 세션이 살아 있는데도 사용자가 비밀번호를 다시 입력하게 된다.
+ *
+ * @returns {Promise<object|null>} 세션. 로그인 화면으로 보내거나 장애 안내를 띄웠으면 null
+ */
 export async function requireSession() {
-  const session = await fetchCurrentSession();
+  let session;
+
+  try {
+    session = await fetchCurrentSession();
+  } catch {
+    showServiceNotice('The service is temporarily unavailable. Please reload in a moment.', { reload: true });
+    return null;
+  }
 
   if (!session) {
     window.location.href = '/login';
@@ -45,13 +60,23 @@ export async function requireSession() {
   return session;
 }
 
+/**
+ * 이 기기를 로그아웃한다. 서버가 세션을 폐기했을 때만 로그인 화면으로 보낸다.
+ * 실패를 성공처럼 처리하면 화면만 로그아웃되고 서버의 세션은 남는다.
+ *
+ * @returns {Promise<boolean>} 로그아웃했으면 true, 실패해 안내를 띄웠으면 false
+ */
 export async function logout() {
-  await requestJson('/api/auth/logout', {
-    method: 'POST',
-  }).catch(() => null);
+  try {
+    await requestJson('/api/auth/logout', { method: 'POST' });
+  } catch {
+    showServiceNotice('Could not log out. Please try again in a moment.');
+    return false;
+  }
 
   clearStoredSession();
   window.location.href = '/login';
+  return true;
 }
 
 function validateSignupRequest(request) {

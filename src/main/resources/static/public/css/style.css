@@ -1529,3 +1529,31 @@ button {
     padding-right: 0;
   }
 }
+
+/* 서버 장애 안내. 화면 내용을 지우지 않고 위에 띄운다 (serviceNotice.js) */
+.service-notice {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.service-notice-button {
+  flex-shrink: 0;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}

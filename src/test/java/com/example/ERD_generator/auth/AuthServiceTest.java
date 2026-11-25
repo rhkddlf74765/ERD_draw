@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,13 +24,17 @@ import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.UserRepository;
+import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,6 +55,9 @@ class AuthServiceTest {
 
     @Mock
     private RefreshSessionStore refreshSessionStore;
+
+    @Mock
+    private LoginAttemptLimiter loginAttemptLimiter;
 
     @InjectMocks
     private AuthService authService;
@@ -150,9 +159,10 @@ class AuthServiceTest {
         RefreshToken rotated = presented.next();
         User user = User.builder().email("a@example.com").password("p").name("A").role(Role.ADMIN).build();
         user.setId(7L);
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
+        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
         when(refreshSessionStore.rotate(presented))
                 .thenReturn(new RefreshRotation(RefreshRotationStatus.ROTATED, 7L, rotated));
-        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
         when(jwtProvider.createAccessToken(7L, Role.ADMIN)).thenReturn("new-access");
 
         // when
@@ -168,6 +178,7 @@ class AuthServiceTest {
     void refresh_grace_inProgress() {
         // given
         RefreshToken presented = RefreshToken.generate();
+        stubExistingUser(presented);
         when(refreshSessionStore.rotate(presented))
                 .thenReturn(new RefreshRotation(RefreshRotationStatus.GRACE, 7L, null));
 
@@ -184,6 +195,7 @@ class AuthServiceTest {
     void refresh_reuse_rejected() {
         // given
         RefreshToken presented = RefreshToken.generate();
+        stubExistingUser(presented);
         when(refreshSessionStore.rotate(presented))
                 .thenReturn(new RefreshRotation(RefreshRotationStatus.REUSE_DETECTED, 7L, null));
 
@@ -195,13 +207,11 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("세션은 있지만 사용자가 삭제되었으면 세션을 폐기하고 거부한다")
+    @DisplayName("세션은 있지만 사용자가 삭제되었으면 회전하지 않고 세션을 폐기한 뒤 거부한다")
     void refresh_deletedUser_revokesSession() {
         // given
         RefreshToken presented = RefreshToken.generate();
-        RefreshToken rotated = presented.next();
-        when(refreshSessionStore.rotate(presented))
-                .thenReturn(new RefreshRotation(RefreshRotationStatus.ROTATED, 7L, rotated));
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
         when(userRepository.findById(7L)).thenReturn(java.util.Optional.empty());
 
         // when
@@ -209,7 +219,49 @@ class AuthServiceTest {
 
         // then
         assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.REJECTED);
-        verify(refreshSessionStore).revoke(rotated);
+        verify(refreshSessionStore).revoke(presented);
+        verify(refreshSessionStore, never()).rotate(any());
+    }
+
+    @Test
+    @DisplayName("세션이 없으면 DB를 조회하지 않고 거부한다")
+    void refresh_unknownSession_rejected() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.empty());
+
+        // when
+        TokenRefreshResult result = authService.refresh(presented);
+
+        // then
+        assertThat(result.status()).isEqualTo(TokenRefreshResult.Status.REJECTED);
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("사용자 조회가 실패하면 세션을 회전하지 않아 다음 재발급이 재사용으로 판단되지 않는다")
+    void refresh_databaseFailure_keepsSession() {
+        // given
+        RefreshToken presented = RefreshToken.generate();
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
+        when(userRepository.findById(7L)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        // when & then
+        assertThatThrownBy(() -> authService.refresh(presented))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+        verify(refreshSessionStore, never()).rotate(any());
+    }
+
+    /**
+     * 세션과 사용자가 모두 있는 상태를 만든다. 회전 결과만 다른 테스트에서 쓴다.
+     *
+     * @param presented 제출할 토큰
+     */
+    private void stubExistingUser(RefreshToken presented) {
+        User user = User.builder().email("a@example.com").password("p").name("A").role(Role.USER).build();
+        user.setId(7L);
+        when(refreshSessionStore.findUserId(presented)).thenReturn(java.util.Optional.of(7L));
+        when(userRepository.findById(7L)).thenReturn(java.util.Optional.of(user));
     }
 
     @Test
@@ -256,5 +308,86 @@ class AuthServiceTest {
                 .hasMessageContaining("at least 8 characters");
 
         verify(userRepository, never()).existsByEmail(any());
+    }
+
+    @Nested
+    @DisplayName("로그인 시도 제한")
+    class LoginLimit {
+
+        /**
+         * ID가 있는 일반 사용자를 만든다.
+         *
+         * @return 사용자
+         */
+        private User alice() {
+            User user = User.builder()
+                    .email("alice@example.com")
+                    .password("encoded-password")
+                    .name("Alice")
+                    .role(Role.USER)
+                    .build();
+            user.setId(7L);
+            return user;
+        }
+
+        @Test
+        @DisplayName("한도에 도달하면 비밀번호를 확인하지 않고 거절한다")
+        void limited_skipsPasswordCheck() {
+            // given
+            doThrow(new LoginRateLimitedException(Duration.ofMinutes(3)))
+                    .when(loginAttemptLimiter).recordAttempt("alice@example.com");
+
+            // when & then
+            assertThatThrownBy(() -> authService.login(new AuthRequest("alice@example.com", "password123")))
+                    .isInstanceOf(LoginRateLimitedException.class);
+            verify(passwordEncoder, never()).matches(any(), any());
+            verify(refreshSessionStore, never()).create(any());
+        }
+
+        @Test
+        @DisplayName("가입하지 않은 이메일도 사용자를 찾기 전에 시도로 센다")
+        void unknownEmail_countsAttempt() {
+            // given
+            when(userRepository.findByEmail("ghost@example.com")).thenReturn(java.util.Optional.empty());
+
+            // when
+            assertThatThrownBy(() -> authService.login(new AuthRequest(" ghost@example.com ", "password123")))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            // then
+            InOrder order = inOrder(loginAttemptLimiter, userRepository);
+            order.verify(loginAttemptLimiter).recordAttempt("ghost@example.com");
+            order.verify(userRepository).findByEmail("ghost@example.com");
+        }
+
+        @Test
+        @DisplayName("로그인에 성공하면 시도 횟수를 지운다")
+        void success_resetsCount() {
+            // given
+            when(userRepository.findByEmail("alice@example.com")).thenReturn(java.util.Optional.of(alice()));
+            when(passwordEncoder.matches("password123", "encoded-password")).thenReturn(true);
+            when(refreshSessionStore.create(7L)).thenReturn(RefreshToken.generate());
+
+            // when
+            authService.login(new AuthRequest("alice@example.com", "password123"));
+
+            // then
+            verify(loginAttemptLimiter).reset("alice@example.com");
+        }
+
+        @Test
+        @DisplayName("비밀번호가 틀리면 시도 횟수를 지우지 않는다")
+        void wrongPassword_keepsCount() {
+            // given
+            when(userRepository.findByEmail("alice@example.com")).thenReturn(java.util.Optional.of(alice()));
+            when(passwordEncoder.matches("wrong-password", "encoded-password")).thenReturn(false);
+
+            // when
+            assertThatThrownBy(() -> authService.login(new AuthRequest("alice@example.com", "wrong-password")))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            // then
+            verify(loginAttemptLimiter, never()).reset(any());
+        }
     }
 }

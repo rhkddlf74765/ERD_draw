@@ -13,7 +13,11 @@
     <h1>Log in</h1>
     <p class="auth-description">Sign in to continue working on your ERD workspaces.</p>
 
-    <div class="auth-message visible error" th:if="${loginError}" th:text="${loginError}"></div>
+    <div class="auth-message visible error" th:if="${param.error != null}">invalid email or password</div>
+    <div class="auth-message visible error" th:if="${retryAfterMinutes != null}"
+         th:text="|too many failed attempts. try again in ${retryAfterMinutes} minute(s)|"></div>
+    <div class="auth-message visible error" th:if="${authUnavailable != null}">
+      login is temporarily unavailable. please try again in a moment</div>
 
     <form class="auth-form" method="post" th:action="@{/login}">
       <label class="auth-field">

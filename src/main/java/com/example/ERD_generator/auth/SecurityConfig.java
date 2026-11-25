@@ -1,7 +1,9 @@
 package com.example.ERD_generator.auth;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,6 +19,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 @Configuration
 @EnableMethodSecurity
@@ -46,28 +50,50 @@ public class SecurityConfig {
     }
 
     /**
-     * 요청 인증과 보안 헤더 규칙을 구성한다.
-     * 인증이 쿠키로 이루어지므로 Spring의 CSRF 토큰 대신 {@link CrossSiteRequestFilter}가
-     * 인증보다 먼저 다른 출처의 쓰기 요청을 막고, CSP로 허용되지 않은 스크립트와 외부 전송을 차단한다.
+     * CSRF 토큰을 쿠키({@code XSRF-TOKEN})에 저장하는 저장소를 만든다.
+     * JS가 읽어 헤더로 보내야 하므로 HttpOnly를 끈다. 토큰은 인증 정보가 아니어서 읽혀도 계정을 쓸 수 없다.
      *
-     * @param http Spring Security 설정 빌더
+     * @param secure HTTPS 요청에만 쿠키를 보낼지 여부. 인증 쿠키와 같은 설정을 쓴다
+     * @return 쿠키 기반 CSRF 토큰 저장소
+     */
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository(@Value("${app.auth.cookie-secure:true}") boolean secure) {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(cookie -> cookie.secure(secure).sameSite("Lax"));
+        return repository;
+    }
+
+    /**
+     * 요청 인증과 보안 헤더 규칙을 구성한다. 서버 세션 없이 요청마다 Access 토큰으로만 인증한다.
+     * 인증이 쿠키로 이루어지므로 쓰기 요청은 CSRF 토큰을 확인하고, {@link CrossSiteRequestFilter}가
+     * 다른 출처의 쓰기 요청을 한 번 더 막으며, CSP로 허용되지 않은 스크립트와 외부 전송을 차단한다.
+     *
+     * @param http                Spring Security 설정 빌더
+     * @param csrfTokenRepository CSRF 토큰 쿠키 저장소
      * @return 구성된 보안 필터 체인
      * @throws Exception 보안 설정 구성에 실패한 경우
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokenRepository)
+            throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
                 .cors(Customizer.withDefaults())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-                .sessionManagement(configurer -> configurer.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .sessionManagement(configurer -> configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(authorize -> authorize
+                        // 에러 디스패치에는 JWT 필터가 돌지 않는다. 막으면 쓰기 요청의 401, 405가 /login redirect로 바뀐다
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/login", "/signup", "/api/auth/signup").permitAll()
                         // Access 토큰이 만료된 상태에서도 재발급과 로그아웃을 할 수 있어야 한다
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        // 데이터 없는 화면 HTML. Access가 만료돼도 JS가 실행되어 재발급할 수 있어야 한다
+                        .requestMatchers(HttpMethod.GET, "/workspace/select", "/index").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/public/**", "/dist/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/error").permitAll()
