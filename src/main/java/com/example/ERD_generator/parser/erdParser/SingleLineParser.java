@@ -68,6 +68,14 @@ public class SingleLineParser implements Parser {
                 .build();
     }
 
+    /**
+     * 속성 줄을 파싱한다: 이름(복합 속성이면 {@code 부모.자식}), 데이터 타입, 다중값 표시({@code []}), 제약조건 순서다.
+     * {@code COMPOSITE 이름}은 복합 속성 선언으로 이름만 읽는다.
+     *
+     * @param stream 줄의 토큰. 첫 토큰이 Entity·Relation 키워드가 아닌 줄
+     * @return 파싱한 속성
+     * @throws ParseException 이름이 없거나, 데이터 타입이 없거나 지원하지 않는 타입이거나, 제약조건이 잘못된 경우
+     */
     private ParsedAttributeDTO parseAttribute(TokenStream stream) throws ParseException {
 
         // use builder pattern
@@ -93,12 +101,17 @@ public class SingleLineParser implements Parser {
             composite attribute
             부모 이름 및 자식 이름을 DTO에 저장한 후 kind를 설정
          */
+        String fullName = attrName;
         if (match(stream, TokenType.DOT)) {
             String childName = consume(stream, TokenType.IDENTIFIER).getLexeme();
             result.childName(childName);
+            fullName = attrName + "." + childName;
         }
 
         Token t = stream.next();
+        if (t.getType() == TokenType.EOF) {
+            throw new ParseException("데이터 타입이 없습니다: " + fullName, 0);
+        }
 
         if (match(stream, TokenType.ARRAY_BRACKET)) {
             kind = AttributeKind.MULTIVALUED;
@@ -129,6 +142,14 @@ public class SingleLineParser implements Parser {
         return result.build();
     }
 
+    /**
+     * 제약조건 하나를 파싱한다: {@code PK}, {@code UNIQUE}, {@code NOT NULL}, {@code DEFAULT 값}.
+     *
+     * @param stream 제약조건이 시작되는 위치의 토큰
+     * @param attrType 속성의 데이터 타입. DEFAULT 값이 이 타입에 맞는지 검증한다
+     * @return 파싱한 제약조건
+     * @throws ParseException 지원하지 않는 제약조건이거나, NOT 뒤에 NULL이 없거나, DEFAULT 값이 없거나 타입에 맞지 않는 경우
+     */
     private ParsedConstraintDTO parseConstraint(TokenStream stream, AttributeType attrType) throws ParseException {
         TokenType type = stream.peek().getType();
         switch(type){
@@ -143,6 +164,9 @@ public class SingleLineParser implements Parser {
                 consume(stream, TokenType.DEFAULT);
 
                 Token valueToken = stream.next();
+                if (valueToken.getType() == TokenType.EOF) {
+                    throw new ParseException("DEFAULT의 기본값이 없습니다", 0);
+                }
 
                 validateDefaultValue(attrType, valueToken);
 
