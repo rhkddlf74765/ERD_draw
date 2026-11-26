@@ -27,7 +27,10 @@ public class RelationshipType extends SchemaElement {
     private RelationMappingType mappingType;
 
     // 관계에 참여하는 엔티티들
+    // 참여자는 입력 순서대로 저장되어 id가 입력 순서와 같다. 다시 읽을 때도 입력 순서가 되도록 id로 정렬한다.
+    // 1:1 관계의 주인 결정, N항 관계의 PK 결정처럼 순서에 기대는 규칙이 있다.
     @OneToMany(mappedBy = "relationship", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private List<RelationshipParticipant> participants;
 
     /**
