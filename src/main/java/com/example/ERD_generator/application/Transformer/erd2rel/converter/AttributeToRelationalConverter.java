@@ -54,11 +54,11 @@ public class AttributeToRelationalConverter implements RelationalConverter<Attri
         else if (attr instanceof CompositeAttribute compAttr) {
             // Preorder Traversal
             compAttr.getChildAttributes().forEach(child -> {
-                fill(new AttributeConversionInput(ownerSchemaName, child, workspaceId), result);
+                fill(new AttributeConversionInput(ownerSchemaName, child, workspaceId, input.columnNamePrefix()), result);
             });
         }
         else if (attr instanceof SingleAttribute singleAttr) {
-            SchemaColumn col = new SchemaColumn(singleAttr.getName(), singleAttr.getDataType());
+            SchemaColumn col = new SchemaColumn(input.columnNameOf(singleAttr.getName()), singleAttr.getDataType());
 
             addConstraintToColumn(col, singleAttr.getConstraints());
 

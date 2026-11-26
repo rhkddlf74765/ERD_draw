@@ -307,6 +307,48 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
     }
 
     @Test
+    @DisplayName("1:N 관계의 속성은 관계 이름을 붙여 엔티티 테이블에 들어가므로 이름이 같아도 겹치지 않는다")
+    void oneToManyRelationshipAttributesAreNamedByRelationship() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Dept",
+                "did INT PK",
+                "Entity Employee",
+                "eid INT PK",
+                "since DATE",
+                "Relation WorksIn [Dept ONE PARTIAL] -- [Employee MANY TOTAL]",
+                "since DATE",
+                "Relation Manages [Dept ONE PARTIAL] -- [Employee MANY PARTIAL]",
+                "since DATE"
+        );
+
+        // then
+        SchemaTable employee = result.tablesByName().get("Employee");
+        assertThat(employee.getColumns())
+                .extracting(SchemaColumn::getName)
+                .contains("since", "WorksIn.since", "Manages.since");
+    }
+
+    @Test
+    @DisplayName("M:N 관계의 속성은 관계 자신의 테이블에 들어가므로 이름을 그대로 쓴다")
+    void manyToManyRelationshipAttributeKeepsName() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Student",
+                "sid INT PK",
+                "Entity Course",
+                "cid INT PK",
+                "Relation Enroll [Student MANY PARTIAL] -- [Course MANY PARTIAL]",
+                "grade VARCHAR"
+        );
+
+        // then
+        assertThat(result.tablesByName().get("Enroll").getColumns())
+                .extracting(SchemaColumn::getName)
+                .contains("grade");
+    }
+
+    @Test
     @DisplayName("M:N 재귀 관계는 연결 테이블에서 순번으로 FK를 구분한다")
     void manyToManyRecursiveRelationshipUsesOccurrenceNumbers() throws ParseException {
         // given & when

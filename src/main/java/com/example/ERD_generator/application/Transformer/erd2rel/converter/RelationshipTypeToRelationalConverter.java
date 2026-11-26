@@ -48,6 +48,8 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         RelationshipParticipant subordinate = source.getSubordinate();
         String subordinateName;
         Participation subordinateParticipation;
+        // 엔티티 테이블로 옮겨지는 관계 속성은 관계 이름을 붙여 엔티티 자신의 컬럼, 다른 관계의 속성과 구분한다
+        String attributeColumnPrefix;
 
         if (source.getMappingType().isNeedsJuctionTable()) {
             // junction table 생성을 위한 tableSpec 추가
@@ -55,16 +57,21 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
             result.addTableSpec(new SchemaTableSpec(junctionName, SchemaTableSpec.TableOrigin.JUNCTION));
             subordinateName = junctionName;
             subordinateParticipation = Participation.TOTAL;
+            attributeColumnPrefix = null;
         }
         else {
             subordinateName = subordinate.getEntity().getName();
             subordinateParticipation = subordinate.getParticipation();
+            attributeColumnPrefix = source.getName();
         }
 
         // Attribute 명세 생성
         // 생성된 column들은 subordinate 테이블에 추가된다.
         source.getAttributes().forEach(a -> {
-            attributeToRelationalConverter.fill(new AttributeConversionInput(subordinateName, a, workspaceId), result);
+            attributeToRelationalConverter.fill(
+                    new AttributeConversionInput(subordinateName, a, workspaceId, attributeColumnPrefix),
+                    result
+            );
         });
 
         // 관계 매핑 명세 생성
