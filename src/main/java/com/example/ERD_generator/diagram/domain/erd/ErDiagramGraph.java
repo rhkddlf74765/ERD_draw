@@ -363,13 +363,27 @@ public class ErDiagramGraph
         List<ErDiagramEdge> createdEdges =
                 new ArrayList<>();
 
+        Map<Long, Integer> totalByEntity = new HashMap<>();
         for (RelationshipParticipantSource participant
                 : source.participants()) {
+            totalByEntity.merge(participant.entityId(), 1, Integer::sum);
+        }
+        Map<Long, Integer> seenByEntity = new HashMap<>();
+
+        for (RelationshipParticipantSource participant
+                : source.participants()) {
+
+            int seen = seenByEntity.merge(participant.entityId(), 1, Integer::sum);
+            String occurrenceLabel = occurrenceLabel(
+                    totalByEntity.get(participant.entityId()),
+                    seen
+            );
 
             ErDiagramEdge edge =
                     createParticipantEdge(
                             relationshipNodeId,
-                            participant
+                            participant,
+                            occurrenceLabel
                     );
 
             addEdge(edge);
@@ -403,9 +417,34 @@ public class ErDiagramGraph
                 .toList();
     }
 
+    /**
+     * 같은 엔티티가 한 관계에 여러 번 참여할 때 연결선을 구분하는 순번 라벨을 정한다.
+     * 관계형 모델의 FK 이름({@code 엔티티_순번.PK})과 같은 번호라서, 화면의 선과 FK를 맞춰 볼 수 있다.
+     * 프론트는 이 라벨로 같은 두 노드를 잇는 선의 곡선 순서도 정한다.
+     *
+     * @param total 이 관계에서 같은 엔티티의 참여 횟수
+     * @param seen 지금 참여가 같은 엔티티 중 몇 번째인지 (1부터)
+     * @return 반복 참여면 순번 문자열, 아니면 빈 문자열
+     */
+    private String occurrenceLabel(int total, int seen) {
+        if (total == 1) {
+            return "";
+        }
+        return String.valueOf(seen);
+    }
+
+    /**
+     * 관계 노드와 참여 엔티티 노드를 잇는 연결선을 만든다.
+     *
+     * @param relationshipNodeId 관계 노드 id
+     * @param participant 참여자
+     * @param occurrenceLabel 가운데 라벨에 둘 반복 참여 순번. 반복이 아니면 빈 문자열
+     * @return 연결선
+     */
     private ErDiagramEdge createParticipantEdge(
             DiagramNodeId relationshipNodeId,
-            RelationshipParticipantSource participant
+            RelationshipParticipantSource participant,
+            String occurrenceLabel
     ) {
         Objects.requireNonNull(relationshipNodeId);
         Objects.requireNonNull(participant);
@@ -420,7 +459,7 @@ public class ErDiagramGraph
                 entityNodeId,
                 relationshipNodeId,
                 EdgeDirection.UNDIRECTED,
-                participantLabels(participant),
+                participantLabels(participant, occurrenceLabel),
                 participantEdgeStyle(participant),
                 DiagramEdgeEndpoint.of(
                         participant.cardinality().name(),
@@ -430,14 +469,22 @@ public class ErDiagramGraph
         );
     }
 
+    /**
+     * 참여 연결선의 라벨을 만든다: 시작 라벨은 카디널리티, 가운데 라벨은 반복 참여 순번이다.
+     *
+     * @param participant 참여자
+     * @param occurrenceLabel 반복 참여 순번. 반복이 아니면 빈 문자열
+     * @return 연결선 라벨
+     */
     private EdgeLabels participantLabels(
-            RelationshipParticipantSource participant
+            RelationshipParticipantSource participant,
+            String occurrenceLabel
     ) {
         return new EdgeLabels(
                 cardinalityLabel(
                         participant.cardinality()
                 ),
-                "",
+                occurrenceLabel,
                 ""
         );
     }
