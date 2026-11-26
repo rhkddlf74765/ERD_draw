@@ -9,6 +9,7 @@ import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.text.ParseException;
@@ -92,4 +93,51 @@ public class SingleLineParserSimpleTest {
         assertThrows(ParseException.class, () -> parser.parse(new ParserRequest(input, 1)));
     }
 
+    /**
+     * 줄이 문법의 중간에서 끝난 입력이다.
+     * 파싱 오류(ParseException)가 아닌 다른 예외가 나면 400이 아니라 500으로 응답되므로, 예외 종류까지 확인한다.
+     */
+    @Nested
+    @DisplayName("입력이 중간에 끝난 줄")
+    class IncompleteLine {
+
+        @Test
+        @DisplayName("속성 이름만 입력하면 데이터 타입이 없다는 파싱 오류가 난다")
+        void attributeNameOnly() {
+            // given
+            ParserRequest request = new ParserRequest("name", 1);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertTrue(e.getMessage().contains("데이터 타입이 없습니다"), e.getMessage());
+        }
+
+        @Test
+        @DisplayName("복합 속성의 하위 이름 뒤에 타입이 없으면 데이터 타입이 없다는 파싱 오류가 난다")
+        void compositeChildWithoutType() {
+            // given
+            ParserRequest request = new ParserRequest("Address.city", 1);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertTrue(e.getMessage().contains("데이터 타입이 없습니다: Address.city"), e.getMessage());
+        }
+
+        @Test
+        @DisplayName("DEFAULT 뒤에 값이 없으면 기본값이 없다는 파싱 오류가 난다")
+        void defaultWithoutValue() {
+            // given
+            ParserRequest request = new ParserRequest("zone TIMEZONE DEFAULT", 1);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertTrue(e.getMessage().contains("기본값이 없습니다"), e.getMessage());
+        }
+    }
 }
