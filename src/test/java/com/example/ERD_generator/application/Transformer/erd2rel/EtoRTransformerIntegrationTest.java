@@ -257,7 +257,7 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
                 .orElseThrow();
 
         assertThat(entity3Table.getColumns().stream().map(SchemaColumn::getName))
-                .contains("Entity_2.id");
+                .contains("Rel_1_to_N.Entity_2.id");
 
         assertThat(entity3Table.getForeignKeyColumnGroups()).hasSize(1);
 
@@ -265,10 +265,10 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
         assertThat(entity3FkGroup.getReferencedTable().getTableName()).isEqualTo("Entity_2");
         assertThat(entity3FkGroup.getMembers().stream()
                 .map(member -> member.getLocalColumn().getName()))
-                .containsExactly("Entity_2.id");
+                .containsExactly("Rel_1_to_N.Entity_2.id");
 
         // 1:N이므로 단일 FK 컬럼에 UNIQUE는 없어야 함
-        SchemaColumn entity3FkColumn = entity3Table.getColumnByName("Entity_2.id");
+        SchemaColumn entity3FkColumn = entity3Table.getColumnByName("Rel_1_to_N.Entity_2.id");
         assertThat(entity3FkColumn).isNotNull();
         assertThat(entity3FkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isFalse();
 
@@ -278,14 +278,14 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
                 .orElseThrow();
 
         assertThat(entity2Table.getColumns().stream().map(SchemaColumn::getName))
-                .contains("Entity_1.id");
+                .contains("Rel_1_to_1.Entity_1.id");
 
         assertThat(entity2Table.getForeignKeyColumnGroups()).hasSize(1);
 
         ForeignKeyColumnGroup entity2FkGroup = entity2Table.getForeignKeyColumnGroups().get(0);
         assertThat(entity2FkGroup.getReferencedTable().getTableName()).isEqualTo("Entity_1");
 
-        SchemaColumn entity2FkColumn = entity2Table.getColumnByName("Entity_1.id");
+        SchemaColumn entity2FkColumn = entity2Table.getColumnByName("Rel_1_to_1.Entity_1.id");
         assertThat(entity2FkColumn).isNotNull();
 
         // 1:1이면 단일 FK 컬럼에 UNIQUE가 붙는 현재 구조를 검증

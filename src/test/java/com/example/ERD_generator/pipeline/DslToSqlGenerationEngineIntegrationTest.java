@@ -147,10 +147,10 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
                 .contains("CREATE TABLE \"Post\"")
                 .contains("\"post_id\" INTEGER")
                 .contains("\"title\" VARCHAR")
-                .contains("\"User.id\" INTEGER")
+                .contains("\"Write.User.id\" INTEGER")
                 .contains("PRIMARY KEY (\"post_id\")")
                 .contains("ALTER TABLE \"Post\" ADD CONSTRAINT")
-                .contains("FOREIGN KEY (\"User.id\") REFERENCES \"User\" (\"id\")");
+                .contains("FOREIGN KEY (\"Write.User.id\") REFERENCES \"User\" (\"id\")");
     }
 
     private WorkSpace createWorkspace() {

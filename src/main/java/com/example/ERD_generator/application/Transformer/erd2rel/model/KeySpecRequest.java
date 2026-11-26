@@ -21,6 +21,10 @@ public record KeySpecRequest(
         /*
           사용자가 설정한 커스텀 Policy
          */
-        KeyIdentifyingPolicy keyIdentifyingPolicy
+        KeyIdentifyingPolicy keyIdentifyingPolicy,
+        /*
+          명세를 만든 관계의 이름. FK 컬럼 이름에 쓴다
+         */
+        String relationshipName
 ) {
 }

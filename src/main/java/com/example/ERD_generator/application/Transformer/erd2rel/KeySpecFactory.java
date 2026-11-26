@@ -41,7 +41,9 @@ public class KeySpecFactory {
                 keySpecRequest.subordinateTableName(),
                 keySpecRequest.mappingType(),
                 policy,
-                constraint
+                constraint,
+                List.of(),
+                keySpecRequest.relationshipName()
         );
     }
 

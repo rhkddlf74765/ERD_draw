@@ -22,19 +22,93 @@ import java.util.*;
 @Component
 public class RelationshipLinker {
 
+    /**
+     * subordinate 테이블에 dominant 테이블마다 FK 그룹을 만들고, 명세의 식별 정책에 따라 PK를 구성한다.
+     * 같은 테이블이 dominant로 여러 번 오면(재귀 관계, 반복 참여) 순번으로 FK 이름을 구분한다.
+     *
+     * @param subordinate FK를 받을 테이블
+     * @param dominants 참조할 테이블. 관계의 참여 순서와 같고, 같은 테이블이 여러 번 올 수 있다
+     * @param keySpec 관계 매핑 명세
+     */
     public void link(SchemaTable subordinate, List<SchemaTable> dominants, KeySpec keySpec) {
 
         // 새로 만들게 된 FK 컬럼 리스트
         List<SchemaColumn> newlyAddedFkColumns = new ArrayList<>();
 
+        Map<String, Integer> totalByTable = countByTableName(dominants);
+        Map<String, Integer> seenByTable = new HashMap<>();
+
         // 실제 fk 관련 컬럼 생성
         for (SchemaTable dominant : dominants) {
+            int occurrence = nextOccurrence(dominant, totalByTable, seenByTable);
+            String prefix = foreignKeyPrefix(dominant, keySpec, occurrence);
             List<SchemaColumn> fkColumnsForThisDominant =
-                    createAndAttachForeignKeyGroup(subordinate, dominant, keySpec.keySpecConstraint());
+                    createAndAttachForeignKeyGroup(subordinate, dominant, prefix, keySpec.keySpecConstraint());
             newlyAddedFkColumns.addAll(fkColumnsForThisDominant);
         }
 
         applyKeyPolicy(subordinate, newlyAddedFkColumns, keySpec);
+    }
+
+    /**
+     * dominant 테이블 이름별로 몇 번 나오는지 센다.
+     *
+     * @param dominants 참조할 테이블
+     * @return 테이블 이름별 등장 횟수
+     */
+    private Map<String, Integer> countByTableName(List<SchemaTable> dominants) {
+        Map<String, Integer> counts = new HashMap<>();
+        for (SchemaTable dominant : dominants) {
+            counts.merge(dominant.getTableName(), 1, Integer::sum);
+        }
+        return counts;
+    }
+
+    /**
+     * 이 dominant가 같은 테이블 중 몇 번째인지 돌려준다.
+     *
+     * @param dominant 현재 dominant 테이블
+     * @param totalByTable 테이블 이름별 전체 등장 횟수
+     * @param seenByTable 지금까지 처리한 테이블 이름별 횟수. 이 메서드가 갱신한다
+     * @return 한 번만 나오는 테이블이면 0, 여러 번 나오면 1부터 시작하는 순번
+     */
+    private int nextOccurrence(SchemaTable dominant, Map<String, Integer> totalByTable, Map<String, Integer> seenByTable) {
+        String name = dominant.getTableName();
+        int seen = seenByTable.merge(name, 1, Integer::sum);
+        if (totalByTable.get(name) == 1) {
+            return 0;
+        }
+        return seen;
+    }
+
+    /**
+     * FK 컬럼 이름과 FK 그룹 이름의 앞부분을 정한다.
+     * <ul>
+     *     <li>관계가 아닌 명세(다중값 속성): {@code 참조테이블}</li>
+     *     <li>연결 테이블(M:N, N항): {@code 참조테이블}, 같은 테이블이 반복되면 {@code 참조테이블_순번}</li>
+     *     <li>엔티티 테이블(1:N, 1:1): {@code 관계이름.참조테이블}. 같은 두 엔티티 사이의 여러 관계와 재귀 관계를 구분한다</li>
+     * </ul>
+     *
+     * @param dominant 참조할 테이블
+     * @param keySpec 관계 매핑 명세
+     * @param occurrence 같은 테이블 중 순번. 반복되지 않으면 0
+     * @return FK 이름의 앞부분
+     */
+    private String foreignKeyPrefix(SchemaTable dominant, KeySpec keySpec, int occurrence) {
+        String dominantName = dominant.getTableName();
+
+        if (keySpec.relationshipName() == null) {
+            return dominantName;
+        }
+
+        if (keySpec.mappingType().isNeedsJuctionTable()) {
+            if (occurrence == 0) {
+                return dominantName;
+            }
+            return dominantName + "_" + occurrence;
+        }
+
+        return keySpec.relationshipName() + "." + dominantName;
     }
 
     private void applyKeyPolicy(SchemaTable subordinate, List<SchemaColumn> newlyAddedFkColumns, KeySpec keySpec) {
@@ -57,14 +131,29 @@ public class RelationshipLinker {
         }
     }
 
-    private List<SchemaColumn> createAndAttachForeignKeyGroup(SchemaTable subordinate, SchemaTable dominant, KeySpecConstraint keySpecConstraint) {
+    /**
+     * dominant의 PK마다 FK 컬럼을 만들어 subordinate에 추가하고, 하나의 FK 그룹으로 묶는다.
+     *
+     * @param subordinate FK를 받을 테이블
+     * @param dominant 참조할 테이블
+     * @param prefix FK 컬럼·그룹 이름의 앞부분 ({@link #foreignKeyPrefix})
+     * @param keySpecConstraint FK 컬럼 제약
+     * @return 만든 FK 컬럼
+     * @throws IllegalStateException dominant에 PK가 없는 경우
+     */
+    private List<SchemaColumn> createAndAttachForeignKeyGroup(
+            SchemaTable subordinate,
+            SchemaTable dominant,
+            String prefix,
+            KeySpecConstraint keySpecConstraint
+    ) {
 
         if (!dominant.hasPrimaryKey()) {
                 throw new IllegalStateException("참조 대상 테이블에 PK가 없음: " + dominant.getTableName());
             }
 
         ForeignKeyColumnGroup fkGroup =
-                new ForeignKeyColumnGroup(createForeignKeyGroupName(subordinate, dominant), dominant);
+                new ForeignKeyColumnGroup(createForeignKeyGroupName(subordinate, prefix), dominant);
 
         subordinate.addForeignKeyColumnGroup(fkGroup);
 
@@ -72,7 +161,7 @@ public class RelationshipLinker {
 
         for (SchemaColumn pkColumn : dominant.getPrimaryKeys()) {
             // subordinate에 추가하기 위한 새로운 FK 컬럼 생성
-            SchemaColumn fkColumn = createFkColumn(dominant, pkColumn, keySpecConstraint);
+            SchemaColumn fkColumn = createFkColumn(prefix, pkColumn, keySpecConstraint);
 
             // 실제 컬럼을 테이블에 추가한다
             subordinate.addColumn(fkColumn);
@@ -84,8 +173,15 @@ public class RelationshipLinker {
         return createdColumns;
     }
 
-    private String createForeignKeyGroupName(SchemaTable subordinate, SchemaTable dominant) {
-        return "FK_"+subordinate.getTableName()+"_"+dominant.getTableName();
+    /**
+     * FK 그룹(제약) 이름을 만든다: {@code FK_테이블_앞부분}. 앞부분의 점은 밑줄로 바꾼다.
+     *
+     * @param subordinate FK를 받을 테이블
+     * @param prefix FK 이름의 앞부분
+     * @return FK 그룹 이름
+     */
+    private String createForeignKeyGroupName(SchemaTable subordinate, String prefix) {
+        return "FK_" + subordinate.getTableName() + "_" + prefix.replace('.', '_');
     }
 
     /**
@@ -226,13 +322,22 @@ public class RelationshipLinker {
         }
     }
 
-    private SchemaColumn createFkColumn(SchemaTable dominant, SchemaColumn referencedPkColumn, KeySpecConstraint constraint) {
+    /**
+     * 참조할 PK 컬럼 하나에 대한 FK 컬럼을 만든다. 이름은 {@code 앞부분.PK이름}이다.
+     *
+     * @param prefix FK 이름의 앞부분
+     * @param referencedPkColumn 참조할 PK 컬럼
+     * @param constraint FK 컬럼 제약
+     * @return 만든 FK 컬럼 (테이블에는 아직 추가하지 않음)
+     * @throws NullPointerException 참조할 PK 컬럼이 없는 경우
+     */
+    private SchemaColumn createFkColumn(String prefix, SchemaColumn referencedPkColumn, KeySpecConstraint constraint) {
         if (referencedPkColumn == null) {
             throw new NullPointerException("column not found");
         }
 
         // FK 컬럼의 이름을 설정한 후 컬럼 객체를 생성한다.
-        String fkName = fkNameCreator(dominant.getTableName(), referencedPkColumn.getName());
+        String fkName = fkNameCreator(prefix, referencedPkColumn.getName());
         SchemaColumn fk = new SchemaColumn(fkName, referencedPkColumn.getType());
 
         if (constraint.needNotNull()) {

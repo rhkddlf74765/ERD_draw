@@ -115,7 +115,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
         SchemaTable profile = result.tablesByName().get("Profile");
         assertThat(profile.getColumns())
                 .extracting(SchemaColumn::getName)
-                .containsExactly("profile_id", "bio", "Account.tenant_id", "Account.account_id");
+                .containsExactly("profile_id", "bio", "HasProfile.Account.tenant_id", "HasProfile.Account.account_id");
 
         assertThat(profile.getPrimaryKeys())
                 .extracting(SchemaColumn::getName)
@@ -123,24 +123,24 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
 
         assertThat(profile.getForeignKeyColumnGroups()).hasSize(1);
         ForeignKeyColumnGroup fkGroup = profile.getForeignKeyColumnGroups().get(0);
-        assertThat(fkGroup.getGroupName()).isEqualTo("FK_Profile_Account");
+        assertThat(fkGroup.getGroupName()).isEqualTo("FK_Profile_HasProfile_Account");
         assertThat(fkGroup.getMembers())
                 .extracting(member -> member.getLocalColumn().getName())
-                .containsExactly("Account.tenant_id", "Account.account_id");
+                .containsExactly("HasProfile.Account.tenant_id", "HasProfile.Account.account_id");
         assertThat(fkGroup.getMembers())
                 .extracting(member -> member.getReferencedColumn().getName())
                 .containsExactly("tenant_id", "account_id");
 
-        assertThat(profile.getColumnByName("Account.tenant_id").hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
-        assertThat(profile.getColumnByName("Account.account_id").hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+        assertThat(profile.getColumnByName("HasProfile.Account.tenant_id").hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+        assertThat(profile.getColumnByName("HasProfile.Account.account_id").hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
 
         assertThat(profile.getCompositeColumnGroups()).hasSize(1);
         CompositeColumnGroup uqGroup = profile.getCompositeColumnGroups().get(0);
         assertThat(uqGroup.getGroupName())
-                .isEqualTo("UQ_Profile_Account.tenant_id_Account.account_id");
+                .isEqualTo("UQ_Profile_HasProfile.Account.tenant_id_HasProfile.Account.account_id");
         assertThat(uqGroup.getMembers())
                 .extracting(member -> member.getColumn().getName())
-                .containsExactly("Account.tenant_id", "Account.account_id");
+                .containsExactly("HasProfile.Account.tenant_id", "HasProfile.Account.account_id");
 
     }
 
@@ -281,6 +281,66 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
                 List.of("user_id")
         );
 
+    }
+
+    @Test
+    @DisplayName("같은 두 엔티티 사이의 1:N 관계 두 개는 관계 이름으로 FK를 구분한다")
+    void twoOneToManyRelationshipsBetweenSamePairUseRelationshipNames() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Dept",
+                "did INT PK",
+                "Entity Employee",
+                "eid INT PK",
+                "Relation WorksIn [Dept ONE PARTIAL] -- [Employee MANY TOTAL]",
+                "Relation Manages [Dept ONE PARTIAL] -- [Employee MANY PARTIAL]"
+        );
+
+        // then
+        SchemaTable employee = result.tablesByName().get("Employee");
+        assertThat(employee.getColumns())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("eid", "WorksIn.Dept.did", "Manages.Dept.did");
+        assertThat(employee.getForeignKeyColumnGroups())
+                .extracting(ForeignKeyColumnGroup::getGroupName)
+                .containsExactly("FK_Employee_WorksIn_Dept", "FK_Employee_Manages_Dept");
+    }
+
+    @Test
+    @DisplayName("M:N 재귀 관계는 연결 테이블에서 순번으로 FK를 구분한다")
+    void manyToManyRecursiveRelationshipUsesOccurrenceNumbers() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Course",
+                "cid INT PK",
+                "Relation Prereq [Course MANY PARTIAL] -- [Course MANY PARTIAL]"
+        );
+
+        // then
+        SchemaTable prereq = result.tablesByName().get("Prereq");
+        assertThat(prereq.getPrimaryKeys())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("Course_1.cid", "Course_2.cid");
+        assertThat(prereq.getForeignKeyColumnGroups())
+                .extracting(ForeignKeyColumnGroup::getGroupName)
+                .containsExactly("FK_Prereq_Course_1", "FK_Prereq_Course_2");
+    }
+
+    @Test
+    @DisplayName("1:N 재귀 관계의 FK에는 관계 이름이 붙는다")
+    void oneToManyRecursiveRelationshipUsesRelationshipName() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Employee",
+                "eid INT PK",
+                "Relation Manages [Employee ONE PARTIAL] -- [Employee MANY PARTIAL]"
+        );
+
+        // then
+        SchemaTable employee = result.tablesByName().get("Employee");
+        assertThat(employee.getColumns())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("eid", "Manages.Employee.eid");
     }
 
     private PipelineResult runPipeline(String... inputs) throws ParseException {

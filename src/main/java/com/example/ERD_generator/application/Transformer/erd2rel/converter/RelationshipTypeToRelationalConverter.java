@@ -74,6 +74,7 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
                 .subordinateTableName(subordinateName)
                 .subordinateparti(subordinateParticipation)
                 .keyIdentifyingPolicy(DefaultMappingPolicy.createStandard().getFor(source.getMappingType()))
+                .relationshipName(source.getName())
                 .build();
 
         result.addKeySpec(KeySpecFactory.createForRelationshipType(keySpecRequest));
