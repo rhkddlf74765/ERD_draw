@@ -17,7 +17,11 @@ public record KeySpec(
             이 명세를 만든 관계의 이름. 관계가 아닌 명세(다중값 속성)는 null이다.
             관계 FK의 컬럼 이름을 다른 관계·반복 참여와 구분하는 데 쓴다.
          */
-        String relationshipName
+        String relationshipName,
+        /*
+            연결 테이블(M:N, N항)의 PK·UNIQUE 구성. null이면 모든 FK가 PK가 된다.
+         */
+        JunctionKeyLayout junctionKeyLayout
 ) {
 
     public KeySpec(
@@ -26,7 +30,7 @@ public record KeySpec(
             RelationMappingType mappingType,
             KeySpecConstraint keySpecConstraint
     ) {
-        this(dominantTableName, subordinateTableName, mappingType, KeyIdentifyingPolicy.IDENTIFY, keySpecConstraint, List.of(), null);
+        this(dominantTableName, subordinateTableName, mappingType, KeyIdentifyingPolicy.IDENTIFY, keySpecConstraint, List.of(), null, null);
     }
 
     public KeySpec(
@@ -36,7 +40,7 @@ public record KeySpec(
             KeyIdentifyingPolicy keyIdentifyingPolicy,
             KeySpecConstraint keySpecConstraint
     ) {
-        this(dominantTableName, subordinateTableName, mappingType, keyIdentifyingPolicy, keySpecConstraint, List.of(), null);
+        this(dominantTableName, subordinateTableName, mappingType, keyIdentifyingPolicy, keySpecConstraint, List.of(), null, null);
     }
 
     /**
@@ -58,7 +62,7 @@ public record KeySpec(
             List<String> subordinatePrimaryKeyColumnNames
     ) {
         this(dominantTableName, subordinateTableName, mappingType, keyIdentifyingPolicy, keySpecConstraint,
-                subordinatePrimaryKeyColumnNames, null);
+                subordinatePrimaryKeyColumnNames, null, null);
     }
 
     public KeySpec {

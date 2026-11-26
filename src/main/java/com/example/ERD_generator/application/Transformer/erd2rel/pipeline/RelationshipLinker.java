@@ -2,6 +2,7 @@ package com.example.ERD_generator.application.Transformer.erd2rel.pipeline;
 
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.JunctionKeyLayout;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.KeyIdentifyingPolicy;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpec;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecConstraint;
@@ -25,6 +26,7 @@ public class RelationshipLinker {
     /**
      * subordinate 테이블에 dominant 테이블마다 FK 그룹을 만들고, 명세의 식별 정책에 따라 PK를 구성한다.
      * 같은 테이블이 dominant로 여러 번 오면(재귀 관계, 반복 참여) 순번으로 FK 이름을 구분한다.
+     * 명세에 연결 테이블 키 구성이 있으면 그 위치의 FK만 PK로 쓰고, 나머지 키 조합은 UNIQUE로 묶는다.
      *
      * @param subordinate FK를 받을 테이블
      * @param dominants 참조할 테이블. 관계의 참여 순서와 같고, 같은 테이블이 여러 번 올 수 있다
@@ -32,8 +34,8 @@ public class RelationshipLinker {
      */
     public void link(SchemaTable subordinate, List<SchemaTable> dominants, KeySpec keySpec) {
 
-        // 새로 만들게 된 FK 컬럼 리스트
-        List<SchemaColumn> newlyAddedFkColumns = new ArrayList<>();
+        // dominant마다 새로 만든 FK 컬럼. 위치는 dominants와 같다
+        List<List<SchemaColumn>> fkColumnsByDominant = new ArrayList<>();
 
         Map<String, Integer> totalByTable = countByTableName(dominants);
         Map<String, Integer> seenByTable = new HashMap<>();
@@ -42,12 +44,48 @@ public class RelationshipLinker {
         for (SchemaTable dominant : dominants) {
             int occurrence = nextOccurrence(dominant, totalByTable, seenByTable);
             String prefix = foreignKeyPrefix(dominant, keySpec, occurrence);
-            List<SchemaColumn> fkColumnsForThisDominant =
-                    createAndAttachForeignKeyGroup(subordinate, dominant, prefix, keySpec.keySpecConstraint());
-            newlyAddedFkColumns.addAll(fkColumnsForThisDominant);
+            fkColumnsByDominant.add(
+                    createAndAttachForeignKeyGroup(subordinate, dominant, prefix, keySpec.keySpecConstraint())
+            );
         }
 
-        applyKeyPolicy(subordinate, newlyAddedFkColumns, keySpec);
+        JunctionKeyLayout layout = keySpec.junctionKeyLayout();
+        if (layout == null) {
+            applyKeyPolicy(subordinate, flatten(fkColumnsByDominant), keySpec);
+            return;
+        }
+
+        applyKeyPolicy(subordinate, columnsAt(fkColumnsByDominant, layout.primaryKeyIndexes()), keySpec);
+        for (List<Integer> uniqueKey : layout.uniqueKeyIndexes()) {
+            applyUniquePolicy(subordinate, columnsAt(fkColumnsByDominant, uniqueKey));
+        }
+    }
+
+    /**
+     * dominant별 FK 컬럼을 참여 순서대로 하나의 목록으로 합친다.
+     *
+     * @param fkColumnsByDominant dominant별 FK 컬럼
+     * @return 모든 FK 컬럼
+     */
+    private List<SchemaColumn> flatten(List<List<SchemaColumn>> fkColumnsByDominant) {
+        List<SchemaColumn> columns = new ArrayList<>();
+        fkColumnsByDominant.forEach(columns::addAll);
+        return columns;
+    }
+
+    /**
+     * 주어진 위치의 dominant FK 컬럼만 순서대로 모은다.
+     *
+     * @param fkColumnsByDominant dominant별 FK 컬럼
+     * @param indexes dominant 위치(0부터)
+     * @return 해당 위치의 FK 컬럼
+     */
+    private List<SchemaColumn> columnsAt(List<List<SchemaColumn>> fkColumnsByDominant, List<Integer> indexes) {
+        List<SchemaColumn> columns = new ArrayList<>();
+        for (int index : indexes) {
+            columns.addAll(fkColumnsByDominant.get(index));
+        }
+        return columns;
     }
 
     /**

@@ -248,8 +248,9 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
         assertThat(nAryTable.getForeignKeyColumnGroups()).hasSize(3);
         assertThat(nAryTable.hasPrimaryKey()).isTrue();
 
+        // Entity_2가 ONE이므로 (Entity_1, Entity_3) 조합마다 Entity_2는 하나다. Entity_2의 FK는 PK에서 빠진다
         assertThat(nAryTable.getPrimaryKeys().stream().map(SchemaColumn::getName))
-                .contains("Entity_1.id", "Entity_2.id", "Entity_3.id");
+                .containsExactly("Entity_1.id", "Entity_3.id");
 
         // (4) 1:N 관계 검증 - Entity_3에 Entity_2.id FK 추가
         SchemaTable entity3Table = schemaTableRepository

@@ -249,6 +249,72 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
     }
 
     @Test
+    @DisplayName("3항 관계에서 ONE인 참여 엔티티의 FK는 PK에서 빠지고 NOT NULL 일반 컬럼이 된다")
+    void ternaryRelationshipExcludesOneParticipantFromPrimaryKey() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Student",
+                "sid INT PK",
+                "Entity Course",
+                "cid INT PK",
+                "Entity Professor",
+                "pid INT PK",
+                "Relation Teach [Student MANY TOTAL] -- [Course MANY PARTIAL] -- [Professor ONE PARTIAL]"
+        );
+
+        // then
+        SchemaTable teach = result.tablesByName().get("Teach");
+        assertThat(teach.getPrimaryKeys())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("Student.sid", "Course.cid");
+        assertThat(teach.getColumnByName("Professor.pid").hasConstraint(ConstraintType.NOT_NULL)).isTrue();
+        assertThat(teach.getCompositeColumnGroups()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("3항 관계에서 ONE이 여럿이면 마지막 ONE만 PK에서 빠지고 나머지 ONE은 복합 UNIQUE를 만든다")
+    void ternaryRelationshipWithSeveralOnesAddsCompositeUnique() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity A",
+                "aid INT PK",
+                "Entity B",
+                "bid INT PK",
+                "Entity C",
+                "cid INT PK",
+                "Relation R [A MANY PARTIAL] -- [B ONE PARTIAL] -- [C ONE PARTIAL]"
+        );
+
+        // then
+        SchemaTable relation = result.tablesByName().get("R");
+        assertThat(relation.getPrimaryKeys())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("A.aid", "B.bid");
+        assertThat(relation.getCompositeColumnGroups()).hasSize(1);
+        assertThat(relation.getCompositeColumnGroups().get(0).getMembers())
+                .extracting(member -> member.getColumn().getName())
+                .containsExactly("A.aid", "C.cid");
+    }
+
+    @Test
+    @DisplayName("같은 엔티티가 반복 참여한 3항 관계도 순번으로 FK를 구분해 변환된다")
+    void ternaryRelationshipWithRepeatedEntity() throws ParseException {
+        // given & when
+        PipelineResult result = runPipeline(
+                "Entity Doctor",
+                "did INT PK",
+                "Entity Patient",
+                "pid INT PK",
+                "Relation Referral [Doctor MANY PARTIAL] -- [Doctor MANY PARTIAL] -- [Patient MANY PARTIAL]"
+        );
+
+        // then
+        assertThat(result.tablesByName().get("Referral").getPrimaryKeys())
+                .extracting(SchemaColumn::getName)
+                .containsExactly("Doctor_1.did", "Doctor_2.did", "Patient.pid");
+    }
+
+    @Test
     @DisplayName("multivalued attribute maps to separate owner table with owner foreign key")
     void multivaluedAttributeMapsToSeparateOwnerTableWithOwnerForeignKey() throws ParseException {
         PipelineResult result = runPipeline(

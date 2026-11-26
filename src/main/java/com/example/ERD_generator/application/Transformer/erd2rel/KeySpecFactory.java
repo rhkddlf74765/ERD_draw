@@ -43,7 +43,8 @@ public class KeySpecFactory {
                 policy,
                 constraint,
                 List.of(),
-                keySpecRequest.relationshipName()
+                keySpecRequest.relationshipName(),
+                keySpecRequest.junctionKeyLayout()
         );
     }
 
