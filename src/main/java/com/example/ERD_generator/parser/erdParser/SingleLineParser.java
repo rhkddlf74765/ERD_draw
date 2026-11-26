@@ -213,34 +213,31 @@ public class SingleLineParser implements Parser {
         }
     }
 
-    /*
-    ***************************************************************
-    ***************************************************************
-    ***************************************************************
-        N_Ary 입력 문법 고려해야 함
-        1. [A]+[B] → [C] : A와 B의 id가 묶이고 C의 id는 별도로 존재
-        2. [A]+[B]+[C] : 모든 관계가 동등하게 참여
-        3. [A]+[B] -> [C] + [D] : A와 B의 id가 묶이고 C와 D의 id가 묶여서 별도로 존재
-        3. [A]+[B] -> [C] + [D] -> [E] + [F] + [G] .....
-    ***************************************************************
-    ***************************************************************
-    ***************************************************************
+    /**
+     * 관계 줄을 파싱한다: {@code Relation 이름 [참여] -- [참여] (-- [참여])*}.
+     * 참여 엔티티가 2개면 이항, 3개 이상이면 N항 관계다.
+     * {@code --}는 참여 엔티티를 나누는 구분 기호일 뿐이고, 키는 엔진이 카디널리티로 정한다.
+     * {@code +}는 나중 확장을 위해 남겨 둔 예약 기호라 지금은 쓸 수 없다.
+     *
+     * @param stream {@code Relation} 키워드 다음 위치의 토큰
+     * @return 이름과 입력 순서대로의 참여 엔티티
+     * @throws ParseException 이름이나 참여 엔티티가 없거나, {@code +}를 썼거나, 참여 엔티티 뒤에 다른 단어가 있는 경우
      */
     private ParsedRelationshipDTO parseRelationship(TokenStream stream) throws ParseException {
-        // Set Name
         String name = consume(stream, TokenType.IDENTIFIER).getLexeme();
 
-        // Parsing LHS
         List<ParsedParticipantDTO> participants = new ArrayList<>();
-        do {
-            participants.add(parseParticipant(stream));
-        }   // For N_Ary
-        while (match(stream, TokenType.PLUS));
+        participants.add(parseParticipant(stream));
+        rejectReservedPlus(stream);
 
         consume(stream, TokenType.CONNECTION);
-
-        // Parsing RHS
         participants.add(parseParticipant(stream));
+        rejectReservedPlus(stream);
+
+        while (match(stream, TokenType.CONNECTION)) {
+            participants.add(parseParticipant(stream));
+            rejectReservedPlus(stream);
+        }
 
         consume(stream, TokenType.EOF);
 
@@ -248,6 +245,19 @@ public class SingleLineParser implements Parser {
                                     .name(name)
                                     .participantDTOS(participants)
                                     .build();
+    }
+
+    /**
+     * 다음 토큰이 예약 기호 {@code +}이면 파싱 오류를 낸다.
+     * 예전 문법은 {@code +}로 참여 엔티티를 이었지만, 지금은 {@code --}만 쓰고 {@code +}는 확장을 위해 남겨 둔다.
+     *
+     * @param stream 참여 엔티티 하나를 읽은 다음 위치의 토큰
+     * @throws ParseException 다음 토큰이 {@code +}인 경우
+     */
+    private void rejectReservedPlus(TokenStream stream) throws ParseException {
+        if (stream.peek().getType() == TokenType.PLUS) {
+            throw new ParseException("참여 엔티티는 '--'로만 연결할 수 있습니다: +", 0);
+        }
     }
 
     private ParsedParticipantDTO parseParticipant(TokenStream stream) throws ParseException {

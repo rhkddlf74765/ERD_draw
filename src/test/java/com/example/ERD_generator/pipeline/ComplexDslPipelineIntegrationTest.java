@@ -206,7 +206,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
                 "part_id INT PK",
                 "Entity Project",
                 "project_id INT PK",
-                "Relation Supply [Supplier MANY TOTAL] + [Part MANY TOTAL] -- [Project MANY TOTAL]",
+                "Relation Supply [Supplier MANY TOTAL] -- [Part MANY TOTAL] -- [Project MANY TOTAL]",
                 "quantity INT NOT NULL"
         );
 

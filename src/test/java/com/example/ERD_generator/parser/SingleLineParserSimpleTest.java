@@ -140,4 +140,90 @@ public class SingleLineParserSimpleTest {
             assertTrue(e.getMessage().contains("기본값이 없습니다"), e.getMessage());
         }
     }
+
+    @Nested
+    @DisplayName("관계 참여 엔티티 연결")
+    class RelationshipConnection {
+
+        @Test
+        @DisplayName("참여 엔티티를 --로 세 개 이어 쓰면 입력 순서대로 3항 관계로 파싱한다")
+        void ternaryWithConnections() throws ParseException {
+            // given
+            ParserRequest request = new ParserRequest(
+                    "Relation Teach [Student MANY TOTAL] -- [Course MANY PARTIAL] -- [Professor ONE PARTIAL]", 1);
+
+            // when
+            ParsedRelationshipDTO rel = (ParsedRelationshipDTO) parser.parse(request);
+
+            // then
+            assertEquals(java.util.List.of("Student", "Course", "Professor"),
+                    rel.getParticipantDTOS().stream().map(p -> p.getEntityName()).toList());
+        }
+
+        @Test
+        @DisplayName("참여 엔티티를 --로 네 개 이어 쓰면 4항 관계로 파싱한다")
+        void quaternaryWithConnections() throws ParseException {
+            // given
+            ParserRequest request = new ParserRequest(
+                    "Relation R [A MANY TOTAL] -- [B MANY TOTAL] -- [C ONE PARTIAL] -- [D MANY PARTIAL]", 1);
+
+            // when
+            ParsedRelationshipDTO rel = (ParsedRelationshipDTO) parser.parse(request);
+
+            // then
+            assertEquals(4, rel.getParticipantDTOS().size());
+        }
+
+        @Test
+        @DisplayName("같은 엔티티가 여러 번 참여해도 각각의 참여로 파싱한다")
+        void repeatedEntity() throws ParseException {
+            // given
+            ParserRequest request = new ParserRequest(
+                    "Relation Prereq [Course MANY PARTIAL] -- [Course MANY PARTIAL]", 1);
+
+            // when
+            ParsedRelationshipDTO rel = (ParsedRelationshipDTO) parser.parse(request);
+
+            // then
+            assertEquals(2, rel.getParticipantDTOS().size());
+        }
+
+        @Test
+        @DisplayName("참여 엔티티를 +로 이으면 예약 기호라는 파싱 오류가 난다")
+        void plusIsReserved() {
+            // given
+            ParserRequest request = new ParserRequest(
+                    "Relation Supply [A MANY TOTAL] + [B MANY TOTAL] -- [C MANY TOTAL]", 1);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertTrue(e.getMessage().contains("'--'로만 연결할 수 있습니다"), e.getMessage());
+        }
+
+        @Test
+        @DisplayName("마지막 참여 엔티티 뒤에 +를 써도 예약 기호라는 파싱 오류가 난다")
+        void trailingPlusIsReserved() {
+            // given
+            ParserRequest request = new ParserRequest(
+                    "Relation R [A ONE TOTAL] -- [B MANY PARTIAL] + [C ONE TOTAL]", 1);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertTrue(e.getMessage().contains("'--'로만 연결할 수 있습니다"), e.getMessage());
+        }
+
+        @Test
+        @DisplayName("참여 엔티티가 하나뿐이면 파싱 오류가 난다")
+        void singleParticipantIsRejected() {
+            // given
+            ParserRequest request = new ParserRequest("Relation R [A ONE TOTAL]", 1);
+
+            // when & then
+            assertThrows(ParseException.class, () -> parser.parse(request));
+        }
+    }
 }
