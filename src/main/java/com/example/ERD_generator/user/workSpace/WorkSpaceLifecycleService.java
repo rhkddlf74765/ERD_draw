@@ -8,6 +8,9 @@ import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
 import com.example.ERD_generator.diagram.application.port.out.ErDiagramRepository;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagramFactory;
+import com.example.ERD_generator.exception.UnsupportedSqlDialectException;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
+import com.example.ERD_generator.sql.domain.dialect.SqlDialectGeneratorResolver;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
@@ -28,6 +31,7 @@ public class WorkSpaceLifecycleService {
     private final WorkSpaceLineEditor workSpaceLineEditor;
     private final ErDiagramFactory erDiagramFactory;
     private final ErDiagramRepository erDiagramRepository;
+    private final SqlDialectGeneratorResolver sqlDialectGeneratorResolver;
 
     /**
      * 사용자가 소유한 워크스페이스 요약 목록을 조회한다.
@@ -46,9 +50,11 @@ public class WorkSpaceLifecycleService {
      * @param userId 인증된 사용자 id
      * @param request 워크스페이스 이름과 SQL 방언
      * @return 생성된 워크스페이스 응답
+     * @throws UnsupportedSqlDialectException 생성기가 구현되지 않은 SQL 방언을 지정한 경우
      */
     @Transactional
     public WorkspaceCreatedResponse createWorkspace(Long userId, WorkspaceCreateRequest request) {
+        requireSupportedDialect(request.sqlDialect());
         User user = getRequiredUser(userId);
 
         WorkSpace workSpace = WorkSpace.create(request);
@@ -67,9 +73,11 @@ public class WorkSpaceLifecycleService {
      * @param workspaceId 수정할 워크스페이스 id
      * @param request 변경할 메타데이터
      * @return 수정된 워크스페이스 응답
+     * @throws UnsupportedSqlDialectException 생성기가 구현되지 않은 SQL 방언으로 바꾸려는 경우
      */
     @Transactional
     public WorkspaceUpdatedResponse updateWorkspaceMeta(Long userId, Long workspaceId, WorkspaceUpdateRequest request) {
+        requireSupportedDialect(request.sqlDialect());
         WorkSpace workSpace = getRequiredWorkspace(workspaceId, userId);
 
         workSpace.update(request);
@@ -118,5 +126,18 @@ public class WorkSpaceLifecycleService {
     public WorkSpace getRequiredWorkspace(Long workspaceId, Long userId) {
         return workSpaceRepository.findByIdAndOwnerId(workspaceId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
+    }
+
+    /**
+     * 지정한 SQL 방언으로 SQL을 만들 수 있는지 확인한다. 방언을 지정하지 않았으면(null) 확인하지 않는다.
+     * 화면은 지원 목록에서만 고르지만, API를 직접 호출해 구현되지 않은 방언을 저장하는 것도 막는다.
+     *
+     * @param dialect 요청한 방언
+     * @throws UnsupportedSqlDialectException 생성기가 구현되지 않은 방언인 경우
+     */
+    private void requireSupportedDialect(SqlDialect dialect) {
+        if (dialect != null && !sqlDialectGeneratorResolver.supports(dialect)) {
+            throw new UnsupportedSqlDialectException(dialect);
+        }
     }
 }

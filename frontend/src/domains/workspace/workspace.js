@@ -1,5 +1,6 @@
 const DEFAULT_WORKSPACE_NAME = 'Untitled Workspace';
-const DEFAULT_SQL_DIALECT = 'MYSQL';
+// 방언 기본값은 서버가 정한다. 값이 없으면 비워 두고 화면에서 지어내지 않는다
+const DEFAULT_SQL_DIALECT = '';
 
 export function createWorkspace(raw = {}) {
   const source = raw && typeof raw === 'object' ? raw : {};
@@ -81,6 +82,27 @@ export function changeDialect(workspace, sqlDialect) {
     editorState: workspace.editorState,
     erdState: workspace.erdState,
   };
+}
+
+/**
+ * 설정 메뉴의 방언 선택지를 만든다. 고를 수 있는 방언은 서버가 준 목록뿐이다.
+ * 저장된 방언이 그 목록에 없으면(예: 생성기가 구현되기 전에 저장된 MYSQL) 선택할 수 없는 항목으로 앞에 보여 주어,
+ * 사용자가 현재 값을 확인하고 지원하는 방언으로 바꿀 수 있게 한다.
+ *
+ * @param {string[]} supportedDialects 서버가 준 지원 방언 목록
+ * @param {string} currentDialect 작업 공간에 저장된 방언
+ * @returns {{ value: string, label: string, disabled: boolean }[]} 선택지
+ */
+export function resolveDialectChoices(supportedDialects, currentDialect) {
+  const supported = Array.isArray(supportedDialects) ? supportedDialects.map(String) : [];
+  const choices = supported.map((dialect) => ({ value: dialect, label: dialect, disabled: false }));
+  const current = String(currentDialect ?? '').trim();
+
+  if (current && !supported.includes(current)) {
+    choices.unshift({ value: current, label: `${current} (지원 안 함)`, disabled: true });
+  }
+
+  return choices;
 }
 
 export function updateSettings(workspace, nextSettings) {

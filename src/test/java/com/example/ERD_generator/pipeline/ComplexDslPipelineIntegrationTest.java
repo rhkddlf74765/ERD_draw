@@ -2,6 +2,7 @@ package com.example.ERD_generator.pipeline;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.ERDEngine.Domain.SchemaElement;
+import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.ERDEngine.Domain.attribute.Attribute;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.Transformer.erd2rel.EtoRTransformer;
@@ -449,6 +450,36 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
         assertThat(employee.getColumns())
                 .extracting(SchemaColumn::getName)
                 .containsExactly("eid", "Manages.Employee.eid");
+    }
+
+    @Test
+    @DisplayName("저장된 관계 줄에 참여 엔티티를 추가해 고쳐도 오류 없이 새 참여 목록이 반영된다")
+    void editingSavedRelationshipLineReplacesParticipants() throws ParseException {
+        // given
+        String[] lines = {
+                "Entity Student", "sid INT PK",
+                "Entity Course", "cid INT PK",
+                "Entity Professor", "pid INT PK",
+                "Relation Teach [Student MANY TOTAL] -- [Course MANY PARTIAL]"
+        };
+        for (int i = 0; i < lines.length; i++) {
+            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i + 1, lines[i]));
+        }
+        em.flush();
+        em.clear();
+
+        // when
+        schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(7,
+                "Relation Teach [Student MANY TOTAL] -- [Course MANY PARTIAL] -- [Professor ONE PARTIAL]"));
+        em.flush();
+        em.clear();
+
+        // then
+        Long relationshipId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, 7).getSchemaElementId();
+        RelationshipType teach = (RelationshipType) schemaElementRepository.findById(relationshipId).orElseThrow();
+        assertThat(teach.getParticipants())
+                .extracting(participant -> participant.getEntity().getName())
+                .containsExactly("Student", "Course", "Professor");
     }
 
     private PipelineResult runPipeline(String... inputs) throws ParseException {

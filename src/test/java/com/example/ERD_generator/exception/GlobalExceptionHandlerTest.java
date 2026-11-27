@@ -67,6 +67,22 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("구현되지 않은 SQL 방언이면 400과 D001, 어떤 방언인지 담은 메시지로 응답한다")
+    void unsupportedSqlDialectRespondsBadRequest() {
+        // given
+        UnsupportedSqlDialectException exception =
+                new UnsupportedSqlDialectException(com.example.ERD_generator.sql.domain.dialect.SqlDialect.MYSQL);
+
+        // when
+        ResponseEntity<ErrorResponse> response = handler.handleBusinessException(exception);
+
+        // then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getCode()).isEqualTo("D001");
+        assertThat(response.getBody().getMessage()).isEqualTo("지원하지 않는 SQL 방언입니다: MYSQL");
+    }
+
+    @Test
     @DisplayName("예상하지 못한 예외는 500으로 응답하고 예외 메시지를 돌려주지 않는다")
     void respondsInternalServerErrorWithoutLeakingMessage() {
         // given

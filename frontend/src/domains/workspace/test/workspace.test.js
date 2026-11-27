@@ -3,6 +3,7 @@ import {
   changeDialect,
   createWorkspace,
   loadDetails,
+  resolveDialectChoices,
   toggleSelect,
   updateSettings,
 } from '../workspace.js';
@@ -254,5 +255,28 @@ describe('workspace domain', () => {
     expect(result.settings).not.toBe(workspace.settings);
     expect(result.editorState).toBe(workspace.editorState);
     expect(result.erdState).toBe(workspace.erdState);
+  });
+});
+
+describe('dialect choices', () => {
+  it('offers only the dialects the server supports', () => {
+    const choices = resolveDialectChoices(['POSTGRESQL'], 'POSTGRESQL');
+
+    expect(choices).toEqual([{ value: 'POSTGRESQL', label: 'POSTGRESQL', disabled: false }]);
+  });
+
+  it('shows a stored dialect the server does not support as a disabled choice', () => {
+    const choices = resolveDialectChoices(['POSTGRESQL'], 'MYSQL');
+
+    expect(choices).toEqual([
+      { value: 'MYSQL', label: 'MYSQL (지원 안 함)', disabled: true },
+      { value: 'POSTGRESQL', label: 'POSTGRESQL', disabled: false },
+    ]);
+  });
+
+  it('does not invent a dialect when the workspace has none', () => {
+    const choices = resolveDialectChoices(['POSTGRESQL'], '');
+
+    expect(choices.map((choice) => choice.value)).toEqual(['POSTGRESQL']);
   });
 });

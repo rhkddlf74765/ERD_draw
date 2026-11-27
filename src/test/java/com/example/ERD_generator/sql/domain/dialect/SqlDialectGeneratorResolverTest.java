@@ -121,9 +121,24 @@ class SqlDialectGeneratorResolverTest {
 
         // when & then
         assertThrows(
-                IllegalArgumentException.class,
+                com.example.ERD_generator.exception.UnsupportedSqlDialectException.class,
                 () -> resolver.resolve(SqlDialect.MYSQL)
         );
+    }
+
+    @Test
+    @DisplayName("지원 방언 목록에는 생성기가 등록된 방언만 나온다")
+    void supportedDialectsAreRegisteredOnes() {
+        // given
+        SqlDialectGeneratorResolver resolver =
+                new SqlDialectGeneratorResolver(
+                        List.of(new StubSqlDialectGenerator(SqlDialect.POSTGRESQL))
+                );
+
+        // when & then
+        org.assertj.core.api.Assertions.assertThat(resolver.supportedDialects())
+                .containsExactly(SqlDialect.POSTGRESQL);
+        org.assertj.core.api.Assertions.assertThat(resolver.supports(SqlDialect.MYSQL)).isFalse();
     }
 
     private static final class StubSqlDialectGenerator

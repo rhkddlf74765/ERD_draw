@@ -1,3 +1,5 @@
+import { resolveDialectChoices } from '../../../domains/workspace/workspace.js';
+
 export function SettingsMenu({
   open,
   sqlDialect,
@@ -25,9 +27,11 @@ export function SettingsMenu({
           {dialects.length === 0 ? (
             <option value={sqlDialect}>{loading ? 'Loading...' : sqlDialect}</option>
           ) : null}
-          {dialects.map((dialect) => (
-            <option key={dialect} value={dialect}>{dialect}</option>
-          ))}
+          {dialects.length > 0
+            ? resolveDialectChoices(dialects, sqlDialect).map((choice) => (
+              <option key={choice.value} value={choice.value} disabled={choice.disabled}>{choice.label}</option>
+            ))
+            : null}
         </select>
       </label>
       <button

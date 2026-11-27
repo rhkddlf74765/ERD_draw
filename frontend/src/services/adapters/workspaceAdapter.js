@@ -7,7 +7,7 @@ export function normalizeWorkspace(rawWorkspace) {
     id: source.id,
     name: String(source.name ?? 'Untitled Workspace'),
     selected: source.selected === true,
-    sqlDialect: String(source.sqlDialect ?? 'MYSQL'),
+    sqlDialect: String(source.sqlDialect ?? ''),
     createdAt: source.createdAt ?? null,
     updatedAt: source.updatedAt ?? null,
     lines: normalizeLinesDto(source.lines),

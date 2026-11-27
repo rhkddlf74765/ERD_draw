@@ -1,6 +1,6 @@
 export function createEmptySqlDocument() {
   return {
-    dialect: 'MYSQL',
+    dialect: '',
     statements: [],
     text: '',
   };
@@ -12,7 +12,7 @@ export function normalizeSqlDocument(document) {
   }
 
   const statements = normalizeStatements(document.statements);
-  const dialect = String(document.sqlDialect ?? document.dialect ?? 'MYSQL');
+  const dialect = String(document.sqlDialect ?? document.dialect ?? '');
 
   return {
     dialect,

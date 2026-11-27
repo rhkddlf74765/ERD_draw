@@ -179,6 +179,27 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
                 .contains("UNIQUE (\"A.aid\", \"C.cid\")");
     }
 
+    @Test
+    @DisplayName("줄을 입력한 뒤 관계 모델 다이어그램을 열지 않고 바로 SQL을 만들어도 현재 스키마가 반영된다")
+    void sqlReflectsSchemaWithoutOpeningRelationalDiagram() throws ParseException {
+        // given
+        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
+        String[] inputs = {"Entity Member", "mid INT PK", "nick VARCHAR"};
+        for (int i = 0; i < inputs.length; i++) {
+            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i + 1, inputs[i]));
+        }
+
+        // when
+        String generatedSql = String.join("\n",
+                sqlGenerationApplicationService.generateSql(mockedUserId, workspaceId).statements());
+
+        // then
+        assertThat(generatedSql)
+                .contains("CREATE TABLE \"Member\"")
+                .contains("\"nick\" VARCHAR");
+    }
+
     /**
      * DSL 줄을 차례로 입력하고, 만들어진 엔티티와 관계를 관계형 모델로 변환해 저장한다.
      *

@@ -18,7 +18,7 @@ import { Toast } from './components/Toast.jsx';
 export function WorkspaceView({
   workspaceId,
   workspaceName = 'Workspace',
-  sqlDialect = 'MYSQL',
+  sqlDialect = '',
   initialLines = [],
   initialErdData,
   workspaces = [],
