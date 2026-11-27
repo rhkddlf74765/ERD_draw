@@ -54,7 +54,7 @@ public class WorkSpace {
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "sql_dialect", nullable = false, length = 20)
-    private SqlDialect sqlDialect = SqlDialect.MYSQL;
+    private SqlDialect sqlDialect = SqlDialect.POSTGRESQL;
 
     /**
      * 워크스페이스가 처음 저장된 시각이다.
@@ -78,7 +78,8 @@ public class WorkSpace {
     /**
      * 워크스페이스 생성 요청으로 새 워크스페이스 엔티티를 생성한다.
      * <p>
-     * 이름이 null이거나 blank이면 예외를 던지고, SQL 방언이 비어 있으면 MySQL을 기본값으로 사용한다.
+     * 이름이 null이거나 blank이면 예외를 던지고, SQL 방언이 비어 있으면 PostgreSQL을 기본값으로 사용한다.
+     * PostgreSQL은 지금 생성기가 구현된 유일한 방언이다.
      *
      * @param request 워크스페이스 생성 요청
      * @return 생성된 워크스페이스
@@ -89,7 +90,7 @@ public class WorkSpace {
         }
 
         String name = requireName(request.name());
-        SqlDialect sqlDialect = request.sqlDialect() == null ? SqlDialect.MYSQL : request.sqlDialect();
+        SqlDialect sqlDialect = request.sqlDialect() == null ? SqlDialect.POSTGRESQL : request.sqlDialect();
         return new WorkSpace(name, sqlDialect);
     }
 
@@ -99,7 +100,7 @@ public class WorkSpace {
         }
 
         String name = requireName(request.name());
-        SqlDialect sqlDialect = request.sqlDialect() == null ? SqlDialect.MYSQL : request.sqlDialect();
+        SqlDialect sqlDialect = request.sqlDialect() == null ? SqlDialect.POSTGRESQL : request.sqlDialect();
         return new WorkSpace(name, sqlDialect);
     }
 

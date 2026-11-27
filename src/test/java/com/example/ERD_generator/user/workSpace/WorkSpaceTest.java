@@ -16,12 +16,12 @@ import org.junit.jupiter.api.Test;
 class WorkSpaceTest {
 
     @Test
-    @DisplayName("create validates name and defaults SQL dialect to MYSQL")
+    @DisplayName("이름 앞뒤 공백을 지우고, 방언을 지정하지 않으면 구현된 PostgreSQL을 쓴다")
     void create_validatesNameAndDefaultsSqlDialect() {
         WorkSpace workSpace = WorkSpace.create(request(" Workspace A ", null));
 
         assertThat(workSpace.getName()).isEqualTo("Workspace A");
-        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.MYSQL);
+        assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.POSTGRESQL);
     }
 
     @Test

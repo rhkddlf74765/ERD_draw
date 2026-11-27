@@ -54,4 +54,14 @@ class SqlGenerationConfigurationTest {
                 generator
         );
     }
+
+    @Test
+    @DisplayName("실제 설정에서 고를 수 있는 방언은 생성기가 구현된 PostgreSQL뿐이다")
+    void supportedDialectsAreOnlyImplementedOnes() {
+        // when
+        var dialects = resolver.supportedDialects();
+
+        // then
+        org.assertj.core.api.Assertions.assertThat(dialects).containsExactly(SqlDialect.POSTGRESQL);
+    }
 }

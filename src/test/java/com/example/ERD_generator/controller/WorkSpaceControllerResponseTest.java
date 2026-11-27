@@ -29,6 +29,6 @@ class WorkSpaceControllerResponseTest {
         assertThat(response.name()).isEqualTo("Workspace A");
         assertThat(response.lines()).isEmpty();
         assertThat(response.selected()).isTrue();
-        assertThat(response.sqlDialect()).isEqualTo("MYSQL");
+        assertThat(response.sqlDialect()).isEqualTo("POSTGRESQL");
     }
 }
