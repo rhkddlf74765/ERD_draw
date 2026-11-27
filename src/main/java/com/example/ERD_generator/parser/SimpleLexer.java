@@ -150,7 +150,7 @@ public class SimpleLexer implements Lexer {
             }
 
             // 7️⃣ Unknown
-            throw new ParseException("Unrecognize letter: "+ c,i);
+            throw new ParseException("'" + c + "': 쓸 수 없는 문자입니다", i);
         }
 
         tokens.add(new Token(TokenType.EOF, ""));

@@ -11,8 +11,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.text.ParseException;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -124,7 +128,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().contains("데이터 타입이 없습니다: Address.city"), e.getMessage());
+            assertTrue(e.getMessage().contains("속성 'Address.city'의 데이터 타입이 없습니다"), e.getMessage());
         }
 
         @Test
@@ -237,6 +241,72 @@ public class SingleLineParserSimpleTest {
 
             // when & then
             assertThrows(ParseException.class, () -> parser.parse(request));
+        }
+    }
+
+    @Nested
+    @DisplayName("파싱 오류 메시지")
+    class ErrorMessage {
+
+        /**
+         * 문법 오류 정리의 ID, 입력, 기대 메시지(줄 번호 포함)를 돌려준다. 줄 번호는 7번째 줄로 고정한다.
+         *
+         * @return 오류 ID, 입력, 기대 메시지
+         */
+        static Stream<Arguments> errors() {
+            return Stream.of(
+                    Arguments.of("LEX-01", "Entity #User", "[7번째 줄] '#': 쓸 수 없는 문자입니다"),
+                    Arguments.of("ENT-01", "Entity", "[7번째 줄] 엔티티 이름이 없습니다"),
+                    Arguments.of("ENT-02", "Entity A B", "[7번째 줄] 'B': 엔티티 선언은 이름 하나로 끝나야 합니다"),
+                    Arguments.of("ATT-01", "name", "[7번째 줄] 속성 'name'의 데이터 타입이 없습니다"),
+                    Arguments.of("ATT-02", "name INVALID_TYPE",
+                            "[7번째 줄] 'INVALID_TYPE': 속성 'name'의 타입으로 읽었지만 지원하지 않는 데이터 타입입니다"),
+                    Arguments.of("ATT-06", "COMPOSITE Address extra",
+                            "[7번째 줄] 'extra': 복합 속성 선언은 이름 하나로 끝나야 합니다"),
+                    Arguments.of("CON-01", "name VARCHAR PK UNIQUEE", "[7번째 줄] 'UNIQUEE': 지원하지 않는 제약조건입니다"),
+                    Arguments.of("CON-01 (NOT NUL)", "name VARCHAR NOT NUL", "[7번째 줄] 'NUL': 지원하지 않는 제약조건입니다"),
+                    Arguments.of("CON-02", "name VARCHAR NOT", "[7번째 줄] NOT 다음에 NULL이 없습니다"),
+                    Arguments.of("DEF-01", "a INT DEFAULT", "[7번째 줄] DEFAULT 다음에 기본값이 없습니다"),
+                    Arguments.of("REL-05", "Relation R [A ONE TOTAL] -- [B MANYY PARTIAL]",
+                            "[7번째 줄] 'MANYY': 카디널리티는 ONE 또는 MANY여야 합니다"),
+                    Arguments.of("REL-06", "Relation R [A ONE TOTAL] -- [B PARTIAL]",
+                            "[7번째 줄] 참여 엔티티 'B'의 카디널리티(ONE 또는 MANY)가 없습니다"),
+                    Arguments.of("REL-07", "Relation R [A ONE TOTAL] -- [B MANY PARTIALL]",
+                            "[7번째 줄] 'PARTIALL': 참여 방식은 TOTAL 또는 PARTIAL이어야 합니다"),
+                    Arguments.of("REL-08", "Relation R [A ONE TOTAL] -- [B MANY]",
+                            "[7번째 줄] 참여 엔티티 'B'의 참여 방식(TOTAL 또는 PARTIAL)이 없습니다"),
+                    Arguments.of("REL-14", "Relation R [A ONE TOTAL] -- [B MANY PARTIAL] extra",
+                            "[7번째 줄] 'extra': 관계 선언은 마지막 참여 엔티티의 ']'로 끝나야 합니다"),
+                    Arguments.of("REL-15", "Relation R [A ONE TOTAL] + [B MANY PARTIAL] -- [C ONE TOTAL]",
+                            "[7번째 줄] '+': 참여 엔티티는 '--'로만 연결할 수 있습니다")
+            );
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @MethodSource("errors")
+        @DisplayName("문법 오류마다 줄 번호, 문제 단어, 이유를 담은 메시지를 낸다")
+        void reportsLineWordAndReason(String id, String input, String expected) {
+            // given
+            ParserRequest request = new ParserRequest(input, 7);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertEquals(expected, e.getMessage(), id);
+        }
+
+        @Test
+        @DisplayName("문구를 바꾸지 않은 오류에도 줄 번호가 붙는다")
+        void unchangedMessagesAlsoGetLineNumber() {
+            // given
+            ParserRequest request = new ParserRequest("Relation", 3);
+
+            // when
+            ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+            // then
+            assertTrue(e.getMessage().startsWith("[3번째 줄] "), e.getMessage());
         }
     }
 }
