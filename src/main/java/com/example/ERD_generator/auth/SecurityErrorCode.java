@@ -12,5 +12,13 @@ public enum SecurityErrorCode {
     /** 쓰기 요청의 CSRF 토큰이 없거나 맞지 않음 */
     CSRF_REJECTED,
     /** 다른 출처에서 시작된 쓰기 요청 (Sec-Fetch-Site) */
-    CROSS_SITE_BLOCKED
+    CROSS_SITE_BLOCKED,
+    /** 로그인 실패 (이메일 또는 비밀번호가 맞지 않음) */
+    LOGIN_FAILED,
+    /** 연속 로그인 실패로 시도가 제한됨 (429) */
+    LOGIN_RATE_LIMITED,
+    /** 로그인 시도 기록 저장소(Redis)에 접근하지 못함 (503). 보안 이벤트가 아니라 장애라 ERROR로 남긴다 */
+    AUTH_STORE_UNAVAILABLE,
+    /** Refresh 토큰이 거부됨 (재사용, 폐기, 위조). 쿠키가 없는 경우는 정상 흐름이라 기록하지 않는다 */
+    REFRESH_REJECTED
 }

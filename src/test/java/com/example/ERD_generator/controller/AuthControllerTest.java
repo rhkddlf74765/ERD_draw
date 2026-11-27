@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
+import com.example.ERD_generator.auth.SecurityErrorHandler;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +41,8 @@ class AuthControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService,
-                new AuthCookieManager(true, 900_000, Duration.ofDays(30)), new CookieCsrfTokenRepository())).build();
+                new AuthCookieManager(true, 900_000, Duration.ofDays(30)), new CookieCsrfTokenRepository(),
+                new SecurityErrorHandler())).build();
     }
 
     @Test

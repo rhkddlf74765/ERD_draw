@@ -10,7 +10,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -223,6 +226,23 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
         }
 
         @Test
+        @ExtendWith(OutputCaptureExtension.class)
+        @DisplayName("과거 토큰을 다시 보내면 REFRESH_REJECTED로 기록한다")
+        void reuseIsRecorded(CapturedOutput output) throws Exception {
+            // given
+            Tokens first = login(signup());
+            Tokens second = tokensFrom(refresh(first.refresh()));
+            refresh(second.refresh());
+
+            // when
+            refresh(first.refresh());
+
+            // then
+            assertThat(output).contains(
+                    "SecurityError code=REFRESH_REJECTED status=401 method=POST path=/api/auth/refresh");
+        }
+
+        @Test
         @DisplayName("Refresh 쿠키가 없으면 401이다")
         void missingCookieRejected() throws Exception {
             // when
@@ -367,6 +387,25 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
             assertThat(failed.getResponse().getRedirectedUrl()).isEqualTo("/login?error");
             assertThat(failed.getRequest().getSession(false)).isNull();
             assertThat(page).contains("invalid email or password");
+        }
+
+        @Test
+        @ExtendWith(OutputCaptureExtension.class)
+        @DisplayName("로그인에 실패하면 이메일 없이 계정 해시와 함께 LOGIN_FAILED로 기록한다")
+        void failedLoginIsRecorded(CapturedOutput output) throws Exception {
+            // given
+            String email = signup();
+
+            // when
+            mockMvc.perform(post("/login").with(csrf())
+                    .param("email", email)
+                    .param("password", "wrong-password"));
+
+            // then
+            assertThat(output)
+                    .contains("SecurityError code=LOGIN_FAILED status=302 method=POST path=/login account="
+                            + LoginAttemptLimiter.accountFingerprint(email))
+                    .doesNotContain(email);
         }
     }
 

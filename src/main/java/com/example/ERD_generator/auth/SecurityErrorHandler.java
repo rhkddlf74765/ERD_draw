@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 /**
  * 보안 필터에서 끝나는 요청(인증 실패, 접근 거부, CSRF 거부, 다른 출처 차단)의 응답과 로그를 한곳에서 맡는다.
  * 이 요청들은 컨트롤러에 닿지 않아 {@code GlobalExceptionHandler}를 거치지 않으므로, 따로 모으지 않으면 로그가 남지 않는다.
+ * 로그인 실패와 Refresh 거부처럼 컨트롤러가 직접 응답하는 보안 오류도 같은 형식으로 남기도록 기록 메서드를 연다.
  * 로그에는 메서드와 경로만 남기고 쿼리 문자열, 쿠키, 토큰, 본문은 남기지 않는다.
  */
 @Slf4j
@@ -100,6 +101,30 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
     }
 
     /**
+     * 컨트롤러가 직접 응답하는 보안 오류(Refresh 거부 등)를 같은 형식으로 기록한다.
+     *
+     * @param code    오류 코드
+     * @param status  응답 상태 코드
+     * @param request 오류가 난 요청
+     */
+    public void record(SecurityErrorCode code, int status, HttpServletRequest request) {
+        write(code, status, request, "");
+    }
+
+    /**
+     * 로그인 실패·제한·장애를 계정 식별값과 함께 기록한다.
+     * 이메일 원문 대신 {@link LoginAttemptLimiter#accountFingerprint(String)}를 남겨, 같은 계정에 대한 반복 시도를 셀 수 있게 한다.
+     *
+     * @param code    오류 코드
+     * @param status  응답 상태 코드
+     * @param request 로그인 요청
+     * @param email   제출된 이메일
+     */
+    public void recordLoginFailure(SecurityErrorCode code, int status, HttpServletRequest request, String email) {
+        write(code, status, request, " account=" + LoginAttemptLimiter.accountFingerprint(email));
+    }
+
+    /**
      * 접근 거부 원인에 맞는 코드를 고른다.
      *
      * @param accessDeniedException 거부 원인
@@ -115,13 +140,21 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
     /**
      * 보안 오류 한 건을 고정 형식의 한 줄로 남긴다.
      * 경로는 {@link HttpServletRequest#getRequestURI()}라 쿼리 문자열이 들어가지 않는다.
+     * 인증 저장소 장애는 공격이 아니라 장애이므로 ERROR로, 나머지는 WARN으로 남긴다.
      *
      * @param code    오류 코드
      * @param status  응답 상태 코드
      * @param request 오류가 난 요청
+     * @param suffix  줄 끝에 붙일 추가 항목(예: {@code " account=1a2b3c4d"}). 없으면 빈 문자열
      */
-    private void record(SecurityErrorCode code, int status, HttpServletRequest request) {
-        log.warn("SecurityError code={} status={} method={} path={}",
-                code, status, request.getMethod(), request.getRequestURI());
+    private void write(SecurityErrorCode code, int status, HttpServletRequest request, String suffix) {
+        if (code == SecurityErrorCode.AUTH_STORE_UNAVAILABLE) {
+            log.error("SecurityError code={} status={} method={} path={}{}",
+                    code, status, request.getMethod(), request.getRequestURI(), suffix);
+            return;
+        }
+
+        log.warn("SecurityError code={} status={} method={} path={}{}",
+                code, status, request.getMethod(), request.getRequestURI(), suffix);
     }
 }

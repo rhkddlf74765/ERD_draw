@@ -162,6 +162,52 @@ class SecurityErrorHandlerTest {
         }
     }
 
+    @Nested
+    @DisplayName("로그인 실패")
+    class LoginFailure {
+
+        @Test
+        @DisplayName("이메일 원문 없이 계정 해시 앞 8자리와 함께 기록한다")
+        void recordsAccountFingerprintInsteadOfEmail(CapturedOutput output) {
+            // given
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login");
+            String email = "someone@example.com";
+
+            // when
+            handler.recordLoginFailure(SecurityErrorCode.LOGIN_FAILED, 302, request, email);
+
+            // then
+            assertThat(output)
+                    .contains("SecurityError code=LOGIN_FAILED status=302 method=POST path=/login account="
+                            + LoginAttemptLimiter.accountFingerprint(email))
+                    .doesNotContain(email);
+        }
+
+        @Test
+        @DisplayName("대소문자와 앞뒤 공백만 다른 이메일은 같은 계정 해시가 된다")
+        void sameFingerprintForNormalizedEmail() {
+            // when
+            String original = LoginAttemptLimiter.accountFingerprint("someone@example.com");
+            String variant = LoginAttemptLimiter.accountFingerprint("  SomeOne@Example.com ");
+
+            // then
+            assertThat(variant).isEqualTo(original).hasSize(8);
+        }
+
+        @Test
+        @DisplayName("인증 저장소 장애는 ERROR로 기록한다")
+        void authStoreOutageIsError(CapturedOutput output) {
+            // given
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login");
+
+            // when
+            handler.recordLoginFailure(SecurityErrorCode.AUTH_STORE_UNAVAILABLE, 503, request, "someone@example.com");
+
+            // then
+            assertThat(output).containsPattern("ERROR.*SecurityError code=AUTH_STORE_UNAVAILABLE status=503");
+        }
+    }
+
     /**
      * JWT 필터가 토큰 검증 실패 이유를 남긴 상태의 요청을 만든다.
      *

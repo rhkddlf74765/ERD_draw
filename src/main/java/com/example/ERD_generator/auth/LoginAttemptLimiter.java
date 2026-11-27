@@ -98,8 +98,29 @@ public class LoginAttemptLimiter {
      * @return Redis 키
      */
     private String key(String email) {
-        String normalized = email.trim().toLowerCase(Locale.ROOT);
-        return KEY_PREFIX + sha256(normalized);
+        return KEY_PREFIX + sha256(normalize(email));
+    }
+
+    /**
+     * 로그에 남길 계정 식별값을 만든다. 시도 제한 키와 같은 해시의 앞 8자리다.
+     * 이메일 원문 없이 같은 계정에 대한 반복 시도를 셀 수 있게 하고, 시도 제한과 같은 정규화를 거쳐
+     * 대소문자만 바꾼 입력도 같은 계정으로 묶는다.
+     *
+     * @param email 제출된 이메일
+     * @return 정규화한 이메일의 SHA-256 16진수 앞 8자리
+     */
+    public static String accountFingerprint(String email) {
+        return sha256(normalize(email)).substring(0, 8);
+    }
+
+    /**
+     * 대소문자와 앞뒤 공백을 바꿔 한도를 우회하지 못하게 이메일을 정규화한다.
+     *
+     * @param email 제출된 이메일
+     * @return 앞뒤 공백을 지우고 소문자로 바꾼 이메일
+     */
+    private static String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     /**
