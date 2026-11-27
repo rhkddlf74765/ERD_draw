@@ -1,6 +1,7 @@
 package com.example.ERD_generator.parser;
 
 import org.springframework.stereotype.Component;
+import com.example.ERD_generator.parser.error.DslSyntaxErrors;
 
 import java.text.ParseException;
 import java.util.ArrayList;
@@ -150,7 +151,7 @@ public class SimpleLexer implements Lexer {
             }
 
             // 7️⃣ Unknown
-            throw new ParseException("Unrecognize letter: "+ c,i);
+            throw DslSyntaxErrors.unrecognizedLetter(c, i);
         }
 
         tokens.add(new Token(TokenType.EOF, ""));

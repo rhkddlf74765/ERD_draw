@@ -134,4 +134,43 @@ class SchemaNameDuplicationIntegrationTest extends AbstractIntegrationTest {
                 new UpsertLineRequest(5, "Relation X [A ONE TOTAL] -- [B MANY PARTIAL]")))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    @DisplayName("엔티티 이름을 다른 관계의 이름으로 바꿀 수 없다")
+    void entityRenameCannotReuseRelationshipName() throws ParseException {
+        // given
+        input("Entity A", "a INT PK", "Entity B", "b INT PK", "Relation R [A ONE TOTAL] -- [B MANY PARTIAL]");
+
+        // when & then
+        assertThatThrownBy(() -> orchestrator.upsertLine(workspaceId, new UpsertLineRequest(3, "Entity R")))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> org.assertj.core.api.Assertions.assertThat(e.getErrorCode())
+                                .isEqualTo(ErrorCode.DUPLICATE_ENTITYTYPE_NAME));
+    }
+
+    @Test
+    @DisplayName("관계 이름을 다른 엔티티의 이름으로 바꿀 수 없다")
+    void relationshipRenameCannotReuseEntityName() throws ParseException {
+        // given
+        input("Entity A", "a INT PK", "Entity B", "b INT PK", "Relation R [A ONE TOTAL] -- [B MANY PARTIAL]");
+
+        // when & then
+        assertThatThrownBy(() -> orchestrator.upsertLine(workspaceId,
+                new UpsertLineRequest(5, "Relation A [A ONE TOTAL] -- [B MANY PARTIAL]")))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> org.assertj.core.api.Assertions.assertThat(e.getErrorCode())
+                                .isEqualTo(ErrorCode.DUPLICATE_RELATIONSHIPTYPE_NAME));
+    }
+
+    @Test
+    @DisplayName("이름을 그대로 두고 관계 줄을 고치면 자기 자신과 충돌하지 않는다")
+    void editingWithoutRenameDoesNotConflictWithItself() throws ParseException {
+        // given
+        input("Entity A", "a INT PK", "Entity B", "b INT PK", "Relation R [A ONE TOTAL] -- [B MANY PARTIAL]");
+
+        // when & then
+        assertThatCode(() -> orchestrator.upsertLine(workspaceId,
+                new UpsertLineRequest(5, "Relation R [A MANY TOTAL] -- [B MANY PARTIAL]")))
+                .doesNotThrowAnyException();
+    }
 }

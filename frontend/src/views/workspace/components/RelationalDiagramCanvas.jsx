@@ -55,11 +55,23 @@ export const RelationalDiagramCanvas = memo(function RelationalDiagramCanvas({
     }, 350);
   }, [commitViewportPatch]);
 
+  // 서버가 준 화면 위치 값이 실제로 바뀔 때만 화면을 맞춘다.
+  // viewport 객체가 새로 만들어졌다는 이유만으로 되돌리면, 사용자가 옮겨 둔 화면이 저장된 위치로 튄다
+  const viewportX = diagram?.viewport?.x;
+  const viewportY = diagram?.viewport?.y;
+  const viewportWidth = diagram?.viewport?.width;
+  const viewportHeight = diagram?.viewport?.height;
+
   useEffect(() => {
-    const nextViewBox = resolveViewport(diagram?.viewport);
+    const nextViewBox = resolveViewport({
+      x: viewportX,
+      y: viewportY,
+      width: viewportWidth,
+      height: viewportHeight,
+    });
     viewBoxRef.current = nextViewBox;
     setViewBoxState(nextViewBox);
-  }, [diagram?.viewport]);
+  }, [viewportX, viewportY, viewportWidth, viewportHeight]);
 
   useEffect(() => () => {
     window.clearTimeout(wheelCommitTimerRef.current);
