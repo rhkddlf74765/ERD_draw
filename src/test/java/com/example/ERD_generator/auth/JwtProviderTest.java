@@ -84,6 +84,49 @@ class JwtProviderTest {
     }
 
     @Test
+    @DisplayName("유효한 토큰은 인증 정보와 함께 VALID로 판별한다")
+    void verifiesValidToken() {
+        // given
+        String token = provider.createAccessToken(7L, Role.USER);
+
+        // when
+        AccessTokenVerification verification = provider.verifyAccessToken(token);
+
+        // then
+        assertThat(verification).isEqualTo(AccessTokenVerification.valid(new AccessTokenClaims(7L, Role.USER)));
+    }
+
+    @Test
+    @DisplayName("이 서버의 키로 서명된 만료 토큰은 EXPIRED로 판별한다")
+    void verifiesExpiredToken() {
+        // given
+        String token = new JwtProvider(SECRET, -ONE_MINUTE).createAccessToken(7L, Role.USER);
+
+        // when
+        AccessTokenVerification verification = provider.verifyAccessToken(token);
+
+        // then
+        assertThat(verification.status()).isEqualTo(AccessTokenVerification.Status.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("다른 키로 서명한 만료 토큰은 만료가 아니라 INVALID로 판별한다")
+    void verifiesExpiredTokenSignedWithOtherKeyAsInvalid() {
+        // given
+        Key otherKey = Keys.hmacShaKeyFor("another-test-key-with-at-least-32-bytes!".getBytes(StandardCharsets.UTF_8));
+        String token = validBuilder()
+                .setExpiration(new Date(System.currentTimeMillis() - ONE_MINUTE))
+                .signWith(otherKey, SignatureAlgorithm.HS256)
+                .compact();
+
+        // when
+        AccessTokenVerification verification = provider.verifyAccessToken(token);
+
+        // then
+        assertThat(verification.status()).isEqualTo(AccessTokenVerification.Status.INVALID);
+    }
+
+    @Test
     @DisplayName("서명 없는 토큰은 거부한다")
     void rejectsUnsignedToken() {
         // given

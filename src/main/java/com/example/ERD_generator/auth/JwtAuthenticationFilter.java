@@ -20,11 +20,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String AUTH_COOKIE_NAME = "AUTH_TOKEN";
 
+    /** 검증에 실패한 토큰의 상태(EXPIRED, INVALID)를 담는 요청 속성. {@link SecurityErrorHandler}가 기록 여부를 정할 때 읽는다 */
+    static final String TOKEN_FAILURE_ATTRIBUTE = JwtAuthenticationFilter.class.getName() + ".tokenFailure";
+
     private final JwtProvider jwtProvider;
 
     /**
      * Access 토큰이 유효하면 요청을 인증한다. 토큰 값만 검증하고 DB를 조회하지 않는다.
      * 토큰이 없거나 유효하지 않으면 인증 없이 다음 필터로 넘겨, 보호된 경로에서 401이 되게 한다.
+     * 검증에 실패했으면 실패 이유를 요청 속성에 남긴다. 응답은 같고, 로그에 남길지만 달라진다.
      *
      * @param request     요청
      * @param response    응답
@@ -38,7 +42,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
 
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            jwtProvider.parseAccessToken(token).ifPresent(claims -> authenticate(request, claims));
+            AccessTokenVerification verification = jwtProvider.verifyAccessToken(token);
+
+            if (verification.status() == AccessTokenVerification.Status.VALID) {
+                authenticate(request, verification.claims());
+            } else {
+                request.setAttribute(TOKEN_FAILURE_ATTRIBUTE, verification.status());
+            }
         }
 
         filterChain.doFilter(request, response);

@@ -27,10 +27,11 @@ class SecurityErrorHandlerTest {
     class Unauthenticated {
 
         @Test
-        @DisplayName("API 요청은 401로 응답하고 UNAUTHENTICATED로 기록한다")
-        void apiRequestGets401(CapturedOutput output) throws Exception {
+        @DisplayName("위조되거나 깨진 토큰의 API 요청은 401로 응답하고 TOKEN_INVALID로 기록한다")
+        void invalidTokenIsRecorded(CapturedOutput output) throws Exception {
             // given
-            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/workspaces/3/lines");
+            MockHttpServletRequest request = requestWithTokenFailure("POST", "/api/workspaces/3/lines",
+                    AccessTokenVerification.Status.INVALID);
             MockHttpServletResponse response = new MockHttpServletResponse();
 
             // when
@@ -39,12 +40,43 @@ class SecurityErrorHandlerTest {
             // then
             assertThat(response.getStatus()).isEqualTo(401);
             assertThat(output).contains(
-                    "SecurityError code=UNAUTHENTICATED status=401 method=POST path=/api/workspaces/3/lines");
+                    "SecurityError code=TOKEN_INVALID status=401 method=POST path=/api/workspaces/3/lines");
         }
 
         @Test
-        @DisplayName("화면 요청은 로그인 화면으로 보내고 기록한다")
-        void pageRequestRedirectsToLogin(CapturedOutput output) throws Exception {
+        @DisplayName("만료된 토큰의 API 요청은 401로 응답하지만 기록하지 않는다")
+        void expiredTokenIsNotRecorded(CapturedOutput output) throws Exception {
+            // given
+            MockHttpServletRequest request = requestWithTokenFailure("POST", "/api/workspaces/3/lines",
+                    AccessTokenVerification.Status.EXPIRED);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            // when
+            handler.commence(request, response, new InsufficientAuthenticationException("no token"));
+
+            // then
+            assertThat(response.getStatus()).isEqualTo(401);
+            assertThat(output).doesNotContain("SecurityError");
+        }
+
+        @Test
+        @DisplayName("토큰 없는 API 요청은 401로 응답하지만 기록하지 않는다")
+        void missingTokenIsNotRecorded(CapturedOutput output) throws Exception {
+            // given
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            // when
+            handler.commence(request, response, new InsufficientAuthenticationException("no token"));
+
+            // then
+            assertThat(response.getStatus()).isEqualTo(401);
+            assertThat(output).doesNotContain("SecurityError");
+        }
+
+        @Test
+        @DisplayName("화면 요청은 로그인 화면으로 보낸다")
+        void pageRequestRedirectsToLogin() throws Exception {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/workspace/3");
             MockHttpServletResponse response = new MockHttpServletResponse();
@@ -54,14 +86,14 @@ class SecurityErrorHandlerTest {
 
             // then
             assertThat(response.getRedirectedUrl()).isEqualTo("/login");
-            assertThat(output).contains("SecurityError code=UNAUTHENTICATED status=302 method=GET path=/workspace/3");
         }
 
         @Test
         @DisplayName("로그에 쿼리 문자열을 남기지 않는다")
         void doesNotLogQueryString(CapturedOutput output) throws Exception {
             // given
-            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
+            MockHttpServletRequest request = requestWithTokenFailure("GET", "/api/auth/me",
+                    AccessTokenVerification.Status.INVALID);
             request.setQueryString("token=secret-value");
             MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -128,5 +160,20 @@ class SecurityErrorHandlerTest {
             assertThat(output).contains(
                     "SecurityError code=CROSS_SITE_BLOCKED status=403 method=POST path=/api/auth/logout");
         }
+    }
+
+    /**
+     * JWT 필터가 토큰 검증 실패 이유를 남긴 상태의 요청을 만든다.
+     *
+     * @param method  HTTP 메서드
+     * @param path    요청 경로
+     * @param failure 토큰 검증 실패 이유
+     * @return 테스트 요청
+     */
+    private MockHttpServletRequest requestWithTokenFailure(String method, String path,
+                                                           AccessTokenVerification.Status failure) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, path);
+        request.setAttribute(JwtAuthenticationFilter.TOKEN_FAILURE_ATTRIBUTE, failure);
+        return request;
     }
 }
