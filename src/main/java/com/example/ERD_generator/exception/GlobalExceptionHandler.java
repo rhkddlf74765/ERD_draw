@@ -1,6 +1,7 @@
 package com.example.ERD_generator.exception;
 
 import com.example.ERD_generator.auth.AuthStoreUnavailableException;
+import com.example.ERD_generator.parser.error.DslSyntaxException;
 import java.text.ParseException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class GlobalExceptionHandler {
 
     private static final String INTERNAL_SERVER_ERROR_MESSAGE = "Internal server error";
+    private static final String UNCLASSIFIED_SYNTAX_ERROR_ID = "UNCLASSIFIED";
 
     @ExceptionHandler(BusinessException.class)
     protected ResponseEntity<ErrorResponse> handleBusinessException(BusinessException e) {
@@ -26,7 +28,35 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, errorCode.getStatus());
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, ParseException.class})
+    /**
+     * DSL 문법 오류를 400으로 응답하고, 어떤 오류가 자주 나는지 셀 수 있도록 오류 ID를 로그에 남긴다.
+     * 로그 형식은 {@code DslSyntaxError id=REL-06 | 메시지}로 고정한다. 배포 후 {@code grep -o 'DslSyntaxError id=[A-Z0-9-]*'}로 센다.
+     * 아직 {@link DslSyntaxException}으로 옮기지 않은 오류는 ID 대신 {@code UNCLASSIFIED}로 남긴다.
+     *
+     * @param e 파싱 오류
+     * @return 400과 파싱 오류 메시지
+     */
+    @ExceptionHandler(ParseException.class)
+    protected ResponseEntity<SimpleMessageResponse> handleSyntaxError(ParseException e) {
+        log.warn("DslSyntaxError id={} | {}", syntaxErrorIdOf(e), e.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new SimpleMessageResponse(e.getMessage()));
+    }
+
+    /**
+     * 파싱 오류의 문법 오류 정리 ID를 돌려준다.
+     *
+     * @param e 파싱 오류
+     * @return 오류 ID. 아직 ID가 없는 오류면 {@code UNCLASSIFIED}
+     */
+    private String syntaxErrorIdOf(ParseException e) {
+        if (e instanceof DslSyntaxException syntaxException) {
+            return syntaxException.getErrorId();
+        }
+        return UNCLASSIFIED_SYNTAX_ERROR_ID;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
     protected ResponseEntity<SimpleMessageResponse> handleBadRequest(Exception e) {
         log.warn("BadRequest: {}", e.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

@@ -1,9 +1,14 @@
 package com.example.ERD_generator.exception;
 
 import com.example.ERD_generator.exception.GlobalExceptionHandler.SimpleMessageResponse;
+import com.example.ERD_generator.parser.error.DslSyntaxErrors;
 import com.example.ERD_generator.support.UnitTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +17,7 @@ import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.text.ParseException;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -123,5 +129,52 @@ class GlobalExceptionHandlerTest {
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getBody().getMessage()).isEqualTo("EntityType with name Customer already exists");
+    }
+
+    @Nested
+    @DisplayName("DSL 문법 오류")
+    @ExtendWith(OutputCaptureExtension.class)
+    class SyntaxError {
+
+        @Test
+        @DisplayName("문법 오류는 메시지를 그대로 담아 400으로 응답한다")
+        void respondsBadRequestWithMessage() {
+            // given
+            ParseException exception = DslSyntaxErrors.missingCardinality("B").withLineNumber(3);
+
+            // when
+            ResponseEntity<SimpleMessageResponse> response = handler.handleSyntaxError(exception);
+
+            // then
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getBody().message())
+                    .isEqualTo("[3번째 줄] 참여 엔티티 'B'의 카디널리티(ONE 또는 MANY)가 없습니다");
+        }
+
+        @Test
+        @DisplayName("오류 ID가 있는 문법 오류는 셀 수 있는 형식으로 ID를 로그에 남긴다")
+        void logsErrorId(CapturedOutput output) {
+            // given
+            ParseException exception = DslSyntaxErrors.missingCardinality("B").withLineNumber(3);
+
+            // when
+            handler.handleSyntaxError(exception);
+
+            // then
+            assertThat(output.getOut()).contains("DslSyntaxError id=REL-06 | ");
+        }
+
+        @Test
+        @DisplayName("아직 오류 ID가 없는 파싱 오류는 UNCLASSIFIED로 로그에 남긴다")
+        void logsUnclassifiedWithoutErrorId(CapturedOutput output) {
+            // given
+            ParseException exception = new ParseException("[1번째 줄] Invalid token type IDENTIFIER", 0);
+
+            // when
+            handler.handleSyntaxError(exception);
+
+            // then
+            assertThat(output.getOut()).contains("DslSyntaxError id=UNCLASSIFIED | ");
+        }
     }
 }
