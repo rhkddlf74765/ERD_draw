@@ -1,6 +1,7 @@
 package com.example.ERD_generator.diagram.application.service;
 
 import com.example.ERD_generator.support.UnitTest;
+import com.example.ERD_generator.applicationLayer.RelationalModelFreshnessService;
 import com.example.ERD_generator.applicationLayer.WorkspaceRelationalModelGenerationService;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.diagram.application.port.in.result.DiagramViewportChanged;
@@ -62,9 +63,11 @@ class RelationalDiagramServiceTest {
 
         service = new RelationalDiagramService(
                 workspaceAccessService,
-                schemaModelStateService,
-                relationalModelStateService,
-                generationService,
+                new RelationalModelFreshnessService(
+                        schemaModelStateService,
+                        relationalModelStateService,
+                        generationService
+                ),
                 projectionService,
                 new RelationalDiagramViewAssembler(),
                 repository

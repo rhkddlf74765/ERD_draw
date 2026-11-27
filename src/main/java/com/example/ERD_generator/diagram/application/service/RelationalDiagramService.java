@@ -1,6 +1,6 @@
 package com.example.ERD_generator.diagram.application.service;
 
-import com.example.ERD_generator.applicationLayer.WorkspaceRelationalModelGenerationService;
+import com.example.ERD_generator.applicationLayer.RelationalModelFreshnessService;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
 import com.example.ERD_generator.diagram.application.port.in.RelationalDiagramUseCase;
 import com.example.ERD_generator.diagram.application.port.in.result.DiagramViewportChanged;
@@ -13,8 +13,6 @@ import com.example.ERD_generator.diagram.domain.relational.RelationalDiagram;
 import com.example.ERD_generator.diagram.domain.relational.change.RelationalNodeStyleChange;
 import com.example.ERD_generator.diagram.domain.relational.view.RelationalDiagramView;
 import com.example.ERD_generator.relationalModel.state.RelationalModelState;
-import com.example.ERD_generator.relationalModel.state.RelationalModelStateService;
-import com.example.ERD_generator.relationalModel.state.SchemaModelStateService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,9 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RelationalDiagramService implements RelationalDiagramUseCase {
 
     private final WorkspaceAccessService workspaceAccessService;
-    private final SchemaModelStateService schemaModelStateService;
-    private final RelationalModelStateService relationalModelStateService;
-    private final WorkspaceRelationalModelGenerationService relationalModelGenerationService;
+    private final RelationalModelFreshnessService relationalModelFreshnessService;
     private final RelationalModelDiagramProjectionService projectionService;
     private final RelationalDiagramViewAssembler viewAssembler;
     private final RelationalDiagramRepository relationalDiagramRepository;
@@ -36,13 +32,7 @@ public class RelationalDiagramService implements RelationalDiagramUseCase {
     public RelationalDiagramView generateDiagram(Long userId, Long workspaceId) {
         workspaceAccessService.ensureWorkspaceOwner(userId, workspaceId);
 
-        long schemaVersion = schemaModelStateService.currentVersion(workspaceId);
-        RelationalModelState modelState = relationalModelStateService.getOrCreate(workspaceId);
-
-        if (!modelState.isMappedFrom(schemaVersion)) {
-            relationalModelGenerationService.regenerate(workspaceId);
-            modelState.markRegeneratedFrom(schemaVersion);
-        }
+        RelationalModelState modelState = relationalModelFreshnessService.ensureCurrent(workspaceId);
 
         return relationalDiagramRepository
                 .findByWorkspaceIdAndSourceVersion(
