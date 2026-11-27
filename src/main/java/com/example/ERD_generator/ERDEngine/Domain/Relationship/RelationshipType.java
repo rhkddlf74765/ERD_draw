@@ -165,64 +165,6 @@ public class RelationshipType extends SchemaElement {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * 연결 테이블(M:N, N항)의 PK에 들어갈 참여자의 위치를 돌려준다.
-     * Chen 표기에서 ONE인 참여자 E는 "E를 뺀 나머지 참여자 조합이 E를 하나로 정한다"는 뜻이다.
-     * 그래서 ONE이 있으면 마지막에 쓴 ONE 참여자를 PK에서 뺀다. 두 개 이상을 함께 빼면 남은 조합이 행을 하나로 정하지 못하므로 하나만 뺀다.
-     *
-     * @return 참여 순서 기준 위치(0부터). ONE이 없으면 모든 참여자
-     */
-    public List<Integer> getKeyParticipantIndexes() {
-        int excluded = lastOneParticipantIndex();
-        List<Integer> indexes = new ArrayList<>();
-        for (int i = 0; i < participants.size(); i++) {
-            if (i != excluded) {
-                indexes.add(i);
-            }
-        }
-        return indexes;
-    }
-
-    /**
-     * 연결 테이블에서 PK 말고 UNIQUE로 묶을 참여자 조합을 돌려준다.
-     * PK에서 뺀 마지막 ONE을 제외한 나머지 ONE 참여자마다, 그 참여자를 뺀 나머지 전부가 하나의 UNIQUE 조합이 된다.
-     *
-     * @return 조합마다 참여 순서 기준 위치(0부터). ONE이 하나 이하면 빈 목록
-     */
-    public List<List<Integer>> getAlternateKeyParticipantIndexes() {
-        int excluded = lastOneParticipantIndex();
-        List<List<Integer>> alternateKeys = new ArrayList<>();
-
-        for (int one = 0; one < participants.size(); one++) {
-            if (one == excluded || participants.get(one).getCardinality() != Cardinality.ONE) {
-                continue;
-            }
-
-            List<Integer> key = new ArrayList<>();
-            for (int i = 0; i < participants.size(); i++) {
-                if (i != one) {
-                    key.add(i);
-                }
-            }
-            alternateKeys.add(key);
-        }
-        return alternateKeys;
-    }
-
-    /**
-     * 마지막에 쓴 ONE 참여자의 위치를 찾는다.
-     *
-     * @return 위치(0부터). ONE이 없으면 -1
-     */
-    private int lastOneParticipantIndex() {
-        for (int i = participants.size() - 1; i >= 0; i--) {
-            if (participants.get(i).getCardinality() == Cardinality.ONE) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     public RelationshipParticipant getSubordinate(){
 
         return participants.stream()

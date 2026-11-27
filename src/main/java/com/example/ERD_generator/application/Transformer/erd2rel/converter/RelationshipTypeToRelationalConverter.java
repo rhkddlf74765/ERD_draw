@@ -41,7 +41,8 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         Long workspaceId = request.workspaceId();
 
         // Dominant 이름 추출
-        List<String> dominantNames = source.getDominants().stream()
+        List<RelationshipParticipant> dominants = source.getDominants();
+        List<String> dominantNames = dominants.stream()
                 .map(d -> d.getEntity().getName())
                 .toList();
 
@@ -51,7 +52,7 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         Participation subordinateParticipation;
         // 엔티티 테이블로 옮겨지는 관계 속성은 관계 이름을 붙여 엔티티 자신의 컬럼, 다른 관계의 속성과 구분한다
         String attributeColumnPrefix;
-        // 연결 테이블의 PK·UNIQUE는 카디널리티로 정한다. 연결 테이블은 모든 참여자가 dominant라 위치가 참여 순서와 같다
+        // 연결 테이블의 PK·UNIQUE는 dominant의 카디널리티로 정한다. dominantNames와 같은 목록에서 읽어 위치가 맞는다
         JunctionKeyLayout junctionKeyLayout;
 
         if (source.getMappingType().isNeedsJuctionTable()) {
@@ -61,9 +62,8 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
             subordinateName = junctionName;
             subordinateParticipation = Participation.TOTAL;
             attributeColumnPrefix = null;
-            junctionKeyLayout = new JunctionKeyLayout(
-                    source.getKeyParticipantIndexes(),
-                    source.getAlternateKeyParticipantIndexes()
+            junctionKeyLayout = JunctionKeyLayout.fromCardinalities(
+                    dominants.stream().map(RelationshipParticipant::getCardinality).toList()
             );
         }
         else {
