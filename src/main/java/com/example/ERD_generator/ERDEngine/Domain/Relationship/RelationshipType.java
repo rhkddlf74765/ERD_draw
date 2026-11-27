@@ -146,10 +146,23 @@ public class RelationshipType extends SchemaElement {
     //
     // 참여자 관련 메서드
     //
+    /**
+     * 관계의 참여자를 새 목록으로 바꾸고 매핑 타입을 다시 정한다.
+     * 참여자 컬렉션은 orphanRemoval이라 컬렉션 객체를 새로 갈아 끼우면 Hibernate가 저장된 관계에서 예외를 낸다.
+     * 그래서 처음 정할 때만 컬렉션을 만들고, 그 뒤에는 기존 컬렉션을 비우고 다시 채운다(빠진 참여자는 고아로 지워진다).
+     *
+     * @param participants 참여 순서대로의 새 참여자
+     * @throws IllegalArgumentException 참여자가 2명보다 적은 경우
+     */
     public void setParticipants(List<RelationshipParticipant> participants) {
 
-        this.participants = participants;
+        if (this.participants == null) {
+            this.participants = new ArrayList<>();
+        } else {
+            this.participants.clear();
+        }
         participants.forEach(p -> p.setRelationship(this));
+        this.participants.addAll(participants);
         // 모든 데이터 세팅이 끝난 후 단 한 번만 호출
         updateMappingType();
     }
