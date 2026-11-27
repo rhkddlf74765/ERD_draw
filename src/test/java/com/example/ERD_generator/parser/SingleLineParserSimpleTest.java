@@ -141,6 +141,19 @@ public class SingleLineParserSimpleTest {
         }
     }
 
+    @Test
+    @DisplayName("COMPOSITE 이름 뒤에 단어가 더 있으면 파싱 오류가 난다")
+    void compositeWithExtraWordIsRejected() {
+        // given
+        ParserRequest request = new ParserRequest("COMPOSITE Address extra", 1);
+
+        // when
+        ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
+
+        // then
+        assertTrue(e.getMessage().contains("'extra': 복합 속성 선언은 이름 하나로 끝나야 합니다"), e.getMessage());
+    }
+
     @Nested
     @DisplayName("관계 참여 엔티티 연결")
     class RelationshipConnection {

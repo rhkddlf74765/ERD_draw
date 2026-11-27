@@ -85,6 +85,12 @@ public class SingleLineParser implements Parser {
         if (match(stream, TokenType.COMPOSITE)) {
             String name = consume(stream, TokenType.IDENTIFIER).getLexeme();
 
+            // COMPOSITE 선언은 이름 하나로 끝난다. 확인하지 않으면 뒤의 단어를 조용히 버렸다 (ATT-06)
+            Token extra = stream.peek();
+            if (extra.getType() != TokenType.EOF) {
+                throw new ParseException("'" + extra.getLexeme() + "': 복합 속성 선언은 이름 하나로 끝나야 합니다", 0);
+            }
+
             result.attributeKind(AttributeKind.COMPOSITE);
             result.name(name);
             return result.build();
