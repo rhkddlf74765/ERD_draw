@@ -121,7 +121,7 @@ class SqlDialectGeneratorResolverTest {
 
         // when & then
         assertThrows(
-                IllegalArgumentException.class,
+                com.example.ERD_generator.exception.UnsupportedSqlDialectException.class,
                 () -> resolver.resolve(SqlDialect.MYSQL)
         );
     }

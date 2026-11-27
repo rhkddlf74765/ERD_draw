@@ -4,6 +4,8 @@ import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
 import com.example.ERD_generator.diagram.application.port.out.ErDiagramRepository;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagramFactory;
+import com.example.ERD_generator.exception.ErrorCode;
+import com.example.ERD_generator.exception.UnsupportedSqlDialectException;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialectGenerator;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialectGeneratorResolver;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -61,8 +64,10 @@ class WorkSpaceLifecycleServiceTest {
     void createRejectsUnsupportedDialect() {
         // when & then
         assertThatThrownBy(() -> service.createWorkspace(1L, new WorkspaceCreateRequest("ws", SqlDialect.MYSQL)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("MYSQL");
+                .isInstanceOfSatisfying(UnsupportedSqlDialectException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(ErrorCode.UNSUPPORTED_SQL_DIALECT);
+                    assertThat(e.getDialect()).isEqualTo(SqlDialect.MYSQL);
+                });
         verifyNoInteractions(userRepository, workSpaceRepository);
     }
 
@@ -71,8 +76,8 @@ class WorkSpaceLifecycleServiceTest {
     void updateRejectsUnsupportedDialect() {
         // when & then
         assertThatThrownBy(() -> service.updateWorkspaceMeta(1L, 2L, new WorkspaceUpdateRequest("ws", SqlDialect.MARIADB)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("MARIADB");
+                .isInstanceOfSatisfying(UnsupportedSqlDialectException.class, e ->
+                        assertThat(e.getDialect()).isEqualTo(SqlDialect.MARIADB));
         verifyNoInteractions(workSpaceRepository);
     }
 }

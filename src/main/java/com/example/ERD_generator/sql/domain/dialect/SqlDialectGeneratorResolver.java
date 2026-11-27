@@ -1,5 +1,6 @@
 package com.example.ERD_generator.sql.domain.dialect;
 
+import com.example.ERD_generator.exception.UnsupportedSqlDialectException;
 import java.util.*;
 
 public final class SqlDialectGeneratorResolver {
@@ -40,11 +41,18 @@ public final class SqlDialectGeneratorResolver {
         return generators.containsKey(dialect);
     }
 
+    /**
+     * 방언에 맞는 SQL 생성기를 돌려준다.
+     *
+     * @param dialect 방언
+     * @return 생성기
+     * @throws UnsupportedSqlDialectException 생성기가 구현되지 않은 방언인 경우(예: 지원 전에 저장된 MYSQL 작업 공간)
+     */
     public SqlDialectGenerator resolve(SqlDialect dialect) {
         SqlDialectGenerator generator = generators.get(dialect);
 
         if (generator == null) {
-            throw new IllegalArgumentException(dialect + " is not supported");
+            throw new UnsupportedSqlDialectException(dialect);
         }
 
         return generator;
