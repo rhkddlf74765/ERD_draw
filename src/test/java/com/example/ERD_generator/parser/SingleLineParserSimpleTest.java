@@ -7,6 +7,7 @@ import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedEnti
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedRelationshipDTO;
 import com.example.ERD_generator.common.type.Cardinality;
 import com.example.ERD_generator.parser.erdParser.SingleLineParser;
+import com.example.ERD_generator.parser.error.DslSyntaxException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -264,7 +265,7 @@ public class SingleLineParserSimpleTest {
                     Arguments.of("ATT-06", "COMPOSITE Address extra",
                             "[7번째 줄] 'extra': 복합 속성 선언은 이름 하나로 끝나야 합니다"),
                     Arguments.of("CON-01", "name VARCHAR PK UNIQUEE", "[7번째 줄] 'UNIQUEE': 지원하지 않는 제약조건입니다"),
-                    Arguments.of("CON-01 (NOT NUL)", "name VARCHAR NOT NUL", "[7번째 줄] 'NUL': 지원하지 않는 제약조건입니다"),
+                    Arguments.of("CON-01", "name VARCHAR NOT NUL", "[7번째 줄] 'NUL': 지원하지 않는 제약조건입니다"),
                     Arguments.of("CON-02", "name VARCHAR NOT", "[7번째 줄] NOT 다음에 NULL이 없습니다"),
                     Arguments.of("DEF-01", "a INT DEFAULT", "[7번째 줄] DEFAULT 다음에 기본값이 없습니다"),
                     Arguments.of("REL-05", "Relation R [A ONE TOTAL] -- [B MANYY PARTIAL]",
@@ -294,6 +295,20 @@ public class SingleLineParserSimpleTest {
 
             // then
             assertEquals(expected, e.getMessage(), id);
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @MethodSource("errors")
+        @DisplayName("줄 번호를 붙인 뒤에도 문법 오류 정리의 오류 ID를 담고 있다")
+        void keepsErrorIdAfterLineNumber(String id, String input, String expected) {
+            // given
+            ParserRequest request = new ParserRequest(input, 7);
+
+            // when
+            DslSyntaxException e = assertThrows(DslSyntaxException.class, () -> parser.parse(request));
+
+            // then
+            assertEquals(id, e.getErrorId());
         }
 
         @Test

@@ -1,6 +1,8 @@
 package com.example.ERD_generator.parser.erdParser;
 
 import com.example.ERD_generator.ERDEngine.Domain.attribute.AttributeKind;
+import com.example.ERD_generator.parser.error.DslSyntaxErrors;
+import com.example.ERD_generator.parser.error.DslSyntaxException;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.*;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedConstraintDTO;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.parsedConstraintDTO.ParsedDefaultConstraintDTO;
@@ -39,6 +41,8 @@ public class SingleLineParser implements Parser {
     public ParsedDTO parse(ParserRequest request) throws ParseException {
         try {
             return parseLine(request);
+        } catch (DslSyntaxException e) {
+            throw e.withLineNumber(request.lineNum());
         } catch (ParseException e) {
             throw new ParseException("[" + request.lineNum() + "번째 줄] " + e.getMessage(), e.getErrorOffset());
         }
@@ -91,13 +95,13 @@ public class SingleLineParser implements Parser {
      */
     private ParsedEntityDTO parseEntity(TokenStream stream) throws ParseException {
         if (stream.peek().getType() == TokenType.EOF) {
-            throw new ParseException("엔티티 이름이 없습니다", 0);
+            throw DslSyntaxErrors.missingEntityName();
         }
         String name = consume(stream, TokenType.IDENTIFIER).getLexeme();
 
         Token extra = stream.peek();
         if (extra.getType() != TokenType.EOF) {
-            throw new ParseException("'" + extra.getLexeme() + "': 엔티티 선언은 이름 하나로 끝나야 합니다", 0);
+            throw DslSyntaxErrors.extraAfterEntityName(extra.getLexeme());
         }
         return ParsedEntityDTO.builder()
                 .name(name)
@@ -124,7 +128,7 @@ public class SingleLineParser implements Parser {
             // COMPOSITE 선언은 이름 하나로 끝난다. 확인하지 않으면 뒤의 단어를 조용히 버렸다 (ATT-06)
             Token extra = stream.peek();
             if (extra.getType() != TokenType.EOF) {
-                throw new ParseException("'" + extra.getLexeme() + "': 복합 속성 선언은 이름 하나로 끝나야 합니다", 0);
+                throw DslSyntaxErrors.extraAfterCompositeName(extra.getLexeme());
             }
 
             result.attributeKind(AttributeKind.COMPOSITE);
@@ -152,7 +156,7 @@ public class SingleLineParser implements Parser {
 
         Token t = stream.next();
         if (t.getType() == TokenType.EOF) {
-            throw new ParseException("속성 '" + fullName + "'의 데이터 타입이 없습니다", 0);
+            throw DslSyntaxErrors.missingDataType(fullName);
         }
 
         if (match(stream, TokenType.ARRAY_BRACKET)) {
@@ -167,8 +171,7 @@ public class SingleLineParser implements Parser {
             type = AttributeType.valueOf(t.getLexeme().toUpperCase());
             result.attributeType(type);
         } catch (IllegalArgumentException e) {
-            throw new ParseException("'" + t.getLexeme() + "': 속성 '" + fullName
-                    + "'의 타입으로 읽었지만 지원하지 않는 데이터 타입입니다", 0);
+            throw DslSyntaxErrors.unsupportedDataType(t.getLexeme(), fullName);
         }
 
         // set constraints
@@ -202,11 +205,11 @@ public class SingleLineParser implements Parser {
                 consume(stream, TokenType.NOT);
                 Token afterNot = stream.peek();
                 if (afterNot.getType() == TokenType.EOF) {
-                    throw new ParseException("NOT 다음에 NULL이 없습니다", 0);
+                    throw DslSyntaxErrors.missingNullAfterNot();
                 }
                 // NOT NUL 같은 오타는 "NULL이 와야 한다"고 따로 안내하지 않고 지원하지 않는 제약조건으로 본다 (CON-01)
                 if (afterNot.getType() != TokenType.NULL) {
-                    throw unsupportedConstraint(afterNot);
+                    throw DslSyntaxErrors.unsupportedConstraint(afterNot.getLexeme());
                 }
                 consume(stream, TokenType.NULL);
                 return new ParsedFlagConstraintDTO(ConstraintType.NOT_NULL);
@@ -216,14 +219,14 @@ public class SingleLineParser implements Parser {
 
                 Token valueToken = stream.next();
                 if (valueToken.getType() == TokenType.EOF) {
-                    throw new ParseException("DEFAULT 다음에 기본값이 없습니다", 0);
+                    throw DslSyntaxErrors.missingDefaultValue();
                 }
 
                 validateDefaultValue(attrType, valueToken);
 
                 return new ParsedDefaultConstraintDTO(valueToken.getLexeme());
             }
-            default -> throw unsupportedConstraint(stream.peek());
+            default -> throw DslSyntaxErrors.unsupportedConstraint(stream.peek().getLexeme());
         }
     }
 
@@ -292,7 +295,7 @@ public class SingleLineParser implements Parser {
 
         Token extra = stream.peek();
         if (extra.getType() != TokenType.EOF) {
-            throw new ParseException("'" + extra.getLexeme() + "': 관계 선언은 마지막 참여 엔티티의 ']'로 끝나야 합니다", 0);
+            throw DslSyntaxErrors.extraAfterRelationship(extra.getLexeme());
         }
 
         return ParsedRelationshipDTO.builder()
@@ -310,7 +313,7 @@ public class SingleLineParser implements Parser {
      */
     private void rejectReservedPlus(TokenStream stream) throws ParseException {
         if (stream.peek().getType() == TokenType.PLUS) {
-            throw new ParseException("'+': 참여 엔티티는 '--'로만 연결할 수 있습니다", 0);
+            throw DslSyntaxErrors.reservedPlus();
         }
     }
 
@@ -354,16 +357,6 @@ public class SingleLineParser implements Parser {
     }
 
     /**
-     * 제약조건 자리에 온 단어를 지원하지 않는 제약조건 오류로 만든다 (CON-01).
-     *
-     * @param token 제약조건 자리에 온 토큰
-     * @return 던질 파싱 오류
-     */
-    private ParseException unsupportedConstraint(Token token) {
-        return new ParseException("'" + token.getLexeme() + "': 지원하지 않는 제약조건입니다", 0);
-    }
-
-    /**
      * 카디널리티 자리의 토큰으로 오류를 만든다. 참여 방식, ']', 줄 끝이 오면 카디널리티를 빠뜨린 것으로 보고(REL-06),
      * 그 밖의 단어는 틀린 카디널리티로 본다(REL-05).
      *
@@ -371,14 +364,14 @@ public class SingleLineParser implements Parser {
      * @param token 카디널리티 자리에 온 토큰
      * @return 던질 파싱 오류
      */
-    private ParseException invalidCardinality(String entityName, Token token) {
+    private DslSyntaxException invalidCardinality(String entityName, Token token) {
         TokenType type = token.getType();
         boolean missing = type == TokenType.TOTAL || type == TokenType.PARTIAL
                 || type == TokenType.RBRACKET || type == TokenType.EOF;
         if (missing) {
-            return new ParseException("참여 엔티티 '" + entityName + "'의 카디널리티(ONE 또는 MANY)가 없습니다", 0);
+            return DslSyntaxErrors.missingCardinality(entityName);
         }
-        return new ParseException("'" + token.getLexeme() + "': 카디널리티는 ONE 또는 MANY여야 합니다", 0);
+        return DslSyntaxErrors.invalidCardinality(token.getLexeme());
     }
 
     /**
@@ -389,12 +382,12 @@ public class SingleLineParser implements Parser {
      * @param token 참여 방식 자리에 온 토큰
      * @return 던질 파싱 오류
      */
-    private ParseException invalidParticipation(String entityName, Token token) {
+    private DslSyntaxException invalidParticipation(String entityName, Token token) {
         TokenType type = token.getType();
         if (type == TokenType.RBRACKET || type == TokenType.EOF) {
-            return new ParseException("참여 엔티티 '" + entityName + "'의 참여 방식(TOTAL 또는 PARTIAL)이 없습니다", 0);
+            return DslSyntaxErrors.missingParticipation(entityName);
         }
-        return new ParseException("'" + token.getLexeme() + "': 참여 방식은 TOTAL 또는 PARTIAL이어야 합니다", 0);
+        return DslSyntaxErrors.invalidParticipation(token.getLexeme());
     }
 
     private Token consume(TokenStream stream, TokenType type) throws ParseException {
