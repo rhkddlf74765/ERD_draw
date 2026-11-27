@@ -64,6 +64,9 @@ export function updateRelationalNodePosition(diagram, nodeId, newX, newY) {
 
   return {
     ...normalized,
+    // 화면 위치(viewport)는 노드 이동과 관계없으므로 원래 객체를 그대로 둔다.
+    // 정규화하며 새 객체를 만들면 캔버스가 화면 위치를 저장된 값으로 되돌려, 클릭할 때 화면이 튀었다
+    viewport: diagram?.viewport ?? normalized.viewport,
     nodes: normalized.nodes.map((node, index) => (
       index === targetIndex
         ? { ...node, x, y }
