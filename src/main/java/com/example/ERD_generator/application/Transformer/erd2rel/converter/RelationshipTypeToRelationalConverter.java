@@ -5,6 +5,7 @@ import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
 import com.example.ERD_generator.application.Transformer.erd2rel.KeySpecFactory;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.RelationalMappingBlueprint;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.AttributeConversionInput;
+import com.example.ERD_generator.application.Transformer.erd2rel.model.JunctionKeyLayout;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.KeySpecRequest;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.MappingRequest;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.SchemaTableSpec;
@@ -40,7 +41,8 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         Long workspaceId = request.workspaceId();
 
         // Dominant 이름 추출
-        List<String> dominantNames = source.getDominants().stream()
+        List<RelationshipParticipant> dominants = source.getDominants();
+        List<String> dominantNames = dominants.stream()
                 .map(d -> d.getEntity().getName())
                 .toList();
 
@@ -48,6 +50,10 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
         RelationshipParticipant subordinate = source.getSubordinate();
         String subordinateName;
         Participation subordinateParticipation;
+        // 엔티티 테이블로 옮겨지는 관계 속성은 관계 이름을 붙여 엔티티 자신의 컬럼, 다른 관계의 속성과 구분한다
+        String attributeColumnPrefix;
+        // 연결 테이블의 PK·UNIQUE는 dominant의 카디널리티로 정한다. dominantNames와 같은 목록에서 읽어 위치가 맞는다
+        JunctionKeyLayout junctionKeyLayout;
 
         if (source.getMappingType().isNeedsJuctionTable()) {
             // junction table 생성을 위한 tableSpec 추가
@@ -55,16 +61,25 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
             result.addTableSpec(new SchemaTableSpec(junctionName, SchemaTableSpec.TableOrigin.JUNCTION));
             subordinateName = junctionName;
             subordinateParticipation = Participation.TOTAL;
+            attributeColumnPrefix = null;
+            junctionKeyLayout = JunctionKeyLayout.fromCardinalities(
+                    dominants.stream().map(RelationshipParticipant::getCardinality).toList()
+            );
         }
         else {
             subordinateName = subordinate.getEntity().getName();
             subordinateParticipation = subordinate.getParticipation();
+            attributeColumnPrefix = source.getName();
+            junctionKeyLayout = null;
         }
 
         // Attribute 명세 생성
         // 생성된 column들은 subordinate 테이블에 추가된다.
         source.getAttributes().forEach(a -> {
-            attributeToRelationalConverter.fill(new AttributeConversionInput(subordinateName, a, workspaceId), result);
+            attributeToRelationalConverter.fill(
+                    new AttributeConversionInput(subordinateName, a, workspaceId, attributeColumnPrefix),
+                    result
+            );
         });
 
         // 관계 매핑 명세 생성
@@ -74,6 +89,8 @@ public class RelationshipTypeToRelationalConverter implements RelationalConverte
                 .subordinateTableName(subordinateName)
                 .subordinateparti(subordinateParticipation)
                 .keyIdentifyingPolicy(DefaultMappingPolicy.createStandard().getFor(source.getMappingType()))
+                .relationshipName(source.getName())
+                .junctionKeyLayout(junctionKeyLayout)
                 .build();
 
         result.addKeySpec(KeySpecFactory.createForRelationshipType(keySpecRequest));

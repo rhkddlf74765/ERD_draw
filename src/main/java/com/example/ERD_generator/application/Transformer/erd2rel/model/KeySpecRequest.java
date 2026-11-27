@@ -21,6 +21,14 @@ public record KeySpecRequest(
         /*
           사용자가 설정한 커스텀 Policy
          */
-        KeyIdentifyingPolicy keyIdentifyingPolicy
+        KeyIdentifyingPolicy keyIdentifyingPolicy,
+        /*
+          명세를 만든 관계의 이름. FK 컬럼 이름에 쓴다
+         */
+        String relationshipName,
+        /*
+          연결 테이블의 PK·UNIQUE 구성. 연결 테이블이 아니면 null
+         */
+        JunctionKeyLayout junctionKeyLayout
 ) {
 }

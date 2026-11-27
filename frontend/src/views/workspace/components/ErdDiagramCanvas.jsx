@@ -1,6 +1,11 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  curvePath,
+  pointOnCurve,
+  resolveCurveControlPoint,
+  resolveEdgeCurveOffsets,
   resolveEdgeRendering,
+  resolveParallelCurves,
   resolveParallelLines,
 } from './erdEdgeRendering.js';
 
@@ -32,6 +37,7 @@ export const ErdDiagramCanvas = memo(function ErdDiagramCanvas({
   const nodes = Array.isArray(diagram?.nodes) ? diagram.nodes : [];
   const edges = Array.isArray(diagram?.edges) ? diagram.edges : [];
   const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+  const edgeCurveOffsets = resolveEdgeCurveOffsets(edges);
 
   const setViewBox = useCallback((nextValue) => {
     setViewBoxState((current) => {
@@ -249,7 +255,7 @@ export const ErdDiagramCanvas = memo(function ErdDiagramCanvas({
           height={viewBox.height}
           fill="transparent"
         />
-        {edges.map((edge) => renderEdge(edge, nodeMap))}
+        {edges.map((edge) => renderEdge(edge, nodeMap, edgeCurveOffsets.get(edge.id) ?? 0))}
         {nodes.map((node) => (
           <g
             key={node.id}
@@ -266,7 +272,7 @@ export const ErdDiagramCanvas = memo(function ErdDiagramCanvas({
   );
 }, arePropsEquivalent);
 
-function renderEdge(edge, nodeMap) {
+function renderEdge(edge, nodeMap, curveOffset) {
   const fromNode = nodeMap.get(edge.from);
   const toNode = nodeMap.get(edge.to);
 
@@ -274,14 +280,23 @@ function renderEdge(edge, nodeMap) {
     return null;
   }
 
-  const line = resolveEdgeLine(fromNode, toNode);
   const rendering = resolveEdgeRendering(
     edge?.sourceEndpoint,
     edge?.targetEndpoint,
   );
 
+  if (curveOffset !== 0) {
+    return renderCurvedEdge(edge, resolveEdgeCurve(fromNode, toNode, curveOffset), rendering);
+  }
+
+  const line = resolveEdgeLine(fromNode, toNode);
+  const middleLabel = renderMiddleLabel(edge, {
+    x: (line.x1 + line.x2) / 2,
+    y: (line.y1 + line.y2) / 2,
+  });
+
   if (rendering.doubleLine) {
-    return renderDoubleEdge(edge, line, rendering);
+    return renderDoubleEdge(edge, line, rendering, middleLabel);
   }
 
   return (
@@ -290,11 +305,12 @@ function renderEdge(edge, nodeMap) {
         markerStart: rendering.markerStart,
         markerEnd: rendering.markerEnd,
       })}
+      {middleLabel}
     </g>
   );
 }
 
-function renderDoubleEdge(edge, line, rendering) {
+function renderDoubleEdge(edge, line, rendering, middleLabel) {
   const [firstLine, secondLine] = resolveParallelLines(line);
 
   return (
@@ -302,8 +318,102 @@ function renderDoubleEdge(edge, line, rendering) {
       {renderDiagramLine(firstLine)}
       {renderDiagramLine(secondLine)}
       {renderMarkerCarrier(line, rendering)}
+      {middleLabel}
     </g>
   );
+}
+
+/**
+ * 같은 두 노드를 잇는 선이 여러 개일 때 곡선으로 그린다. TOTAL 참여면 곡선 두 개로 이중선을 그린다.
+ */
+function renderCurvedEdge(edge, curve, rendering) {
+  const middleLabel = renderMiddleLabel(edge, pointOnCurve(curve, 0.5));
+  const markers = {
+    markerStart: rendering.markerStart,
+    markerEnd: rendering.markerEnd,
+  };
+
+  if (!rendering.doubleLine) {
+    return (
+      <g key={edge.id}>
+        {renderDiagramCurve(curve, markers)}
+        {middleLabel}
+      </g>
+    );
+  }
+
+  const [firstCurve, secondCurve] = resolveParallelCurves(curve);
+
+  return (
+    <g key={edge.id}>
+      {renderDiagramCurve(firstCurve)}
+      {renderDiagramCurve(secondCurve)}
+      {markers.markerStart || markers.markerEnd
+        ? renderDiagramCurve(curve, markers, 'transparent')
+        : null}
+      {middleLabel}
+    </g>
+  );
+}
+
+function renderDiagramCurve(curve, markers = {}, stroke = '#64748b') {
+  return (
+    <path
+      d={curvePath(curve)}
+      fill="none"
+      stroke={stroke}
+      strokeWidth="2"
+      pointerEvents={stroke === 'transparent' ? 'none' : undefined}
+      markerStart={resolveMarker(markers.markerStart)}
+      markerEnd={resolveMarker(markers.markerEnd)}
+    />
+  );
+}
+
+/**
+ * 연결선 가운데 라벨(반복 참여 순번)을 그린다. 라벨이 비어 있으면 그리지 않는다.
+ */
+function renderMiddleLabel(edge, point) {
+  const label = String(edge?.label?.middle ?? '').trim();
+
+  if (!label) {
+    return null;
+  }
+
+  return (
+    <text
+      x={point.x}
+      y={point.y - 6}
+      fill="#475569"
+      fontSize="11"
+      textAnchor="middle"
+      pointerEvents="none"
+    >
+      {label}
+    </text>
+  );
+}
+
+/**
+ * 두 노드의 중심을 잇는 곡선을 만들고, 양 끝을 제어점 쪽 노드 경계에 맞춘다.
+ */
+function resolveEdgeCurve(fromNode, toNode, curveOffset) {
+  const control = resolveCurveControlPoint(
+    resolveNodeCenter(fromNode),
+    resolveNodeCenter(toNode),
+    curveOffset,
+  );
+  const sourcePoint = resolveBoundaryPoint(fromNode, control);
+  const targetPoint = resolveBoundaryPoint(toNode, control);
+
+  return {
+    x1: sourcePoint.x,
+    y1: sourcePoint.y,
+    cx: control.x,
+    cy: control.y,
+    x2: targetPoint.x,
+    y2: targetPoint.y,
+  };
 }
 
 function renderDiagramLine(line, markers = {}) {

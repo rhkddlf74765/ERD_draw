@@ -332,6 +332,50 @@ public class ErDiagramAggregateTest {
                     assertThat(edge.sourceEndpoint().participation())
                             .isEqualTo(ParticipationSource.PARTIAL.name());
                 });
+
+        assertThat(changed.connectedEdges())
+                .extracting(edge -> edge.label().middle())
+                .containsOnly("");
+    }
+
+    @Test
+    @DisplayName("같은 엔티티가 반복 참여하면 그 연결선의 가운데 라벨에 참여 순번이 붙는다")
+    void shouldLabelRepeatedParticipantEdgesWithOccurrence() {
+        // given
+        createEntity(
+                100L,
+                "Course"
+        );
+
+        createEntity(
+                200L,
+                "Term"
+        );
+
+        RelationshipSource relationship =
+                new RelationshipSource(
+                        300L,
+                        "Offer",
+                        List.of(
+                                new RelationshipParticipantSource(100L, "Course", CardinalitySource.MANY, ParticipationSource.PARTIAL),
+                                new RelationshipParticipantSource(100L, "Course", CardinalitySource.MANY, ParticipationSource.PARTIAL),
+                                new RelationshipParticipantSource(200L, "Term", CardinalitySource.MANY, ParticipationSource.PARTIAL)
+                        )
+                );
+
+        // when
+        DiagramStructureChanged changed =
+                diagram.syncWithSchemaMutation(
+                        new SchemaMutationResult.SchemaCreateResult(
+                                relationship.id(),
+                                relationship
+                        )
+                );
+
+        // then
+        assertThat(changed.connectedEdges())
+                .extracting(edge -> edge.label().middle())
+                .containsExactly("1", "2", "");
     }
 
     @Test

@@ -147,10 +147,62 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
                 .contains("CREATE TABLE \"Post\"")
                 .contains("\"post_id\" INTEGER")
                 .contains("\"title\" VARCHAR")
-                .contains("\"User.id\" INTEGER")
+                .contains("\"Write.User.id\" INTEGER")
                 .contains("PRIMARY KEY (\"post_id\")")
                 .contains("ALTER TABLE \"Post\" ADD CONSTRAINT")
-                .contains("FOREIGN KEY (\"User.id\") REFERENCES \"User\" (\"id\")");
+                .contains("FOREIGN KEY (\"Write.User.id\") REFERENCES \"User\" (\"id\")");
+    }
+
+    @Test
+    @DisplayName("3항 관계에서 ONE이 여럿이면 생성 SQL에 나머지 ONE의 복합 UNIQUE 제약이 나온다")
+    void ternaryRelationshipWithSeveralOnesGeneratesCompositeUnique() throws ParseException {
+        // given
+        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
+        transformAll(
+                "Entity A",
+                "aid INT PK",
+                "Entity B",
+                "bid INT PK",
+                "Entity C",
+                "cid INT PK",
+                "Relation R [A MANY PARTIAL] -- [B ONE PARTIAL] -- [C ONE PARTIAL]"
+        );
+
+        // when
+        String generatedSql = String.join("\n",
+                sqlGenerationApplicationService.generateSql(mockedUserId, workspaceId).statements());
+
+        // then
+        assertThat(generatedSql)
+                .contains("PRIMARY KEY (\"A.aid\", \"B.bid\")")
+                .contains("UNIQUE (\"A.aid\", \"C.cid\")");
+    }
+
+    /**
+     * DSL 줄을 차례로 입력하고, 만들어진 엔티티와 관계를 관계형 모델로 변환해 저장한다.
+     *
+     * @param inputs 입력할 DSL 줄
+     * @throws ParseException 파싱 실패 시
+     */
+    private void transformAll(String... inputs) throws ParseException {
+        List<SchemaElement> createdElements = new ArrayList<>();
+        for (int i = 0; i < inputs.length; i++) {
+            int lineNumber = i + 1;
+            schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(lineNumber, inputs[i]));
+            Long elementId = workSpaceLineQueryService.findLineByDisplayNumber(workspaceId, lineNumber).getSchemaElementId();
+            SchemaElement element = schemaElementRepository.findById(elementId).orElseThrow();
+            if (!(element instanceof Attribute)) {
+                createdElements.add(element);
+            }
+        }
+
+        for (SchemaElement element : createdElements) {
+            etoRTransformer.transform(element);
+        }
+
+        em.flush();
+        em.clear();
     }
 
     private WorkSpace createWorkspace() {

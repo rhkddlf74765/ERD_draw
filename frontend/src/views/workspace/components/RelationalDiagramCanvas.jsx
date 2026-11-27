@@ -1,4 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  curvePath,
+  pointOnCurve,
+  resolveCurveControlPoint,
+  resolveEdgeCurveOffsets,
+} from './erdEdgeRendering.js';
 
 const INITIAL_VIEW_BOX = {
   x: 0,
@@ -25,6 +31,7 @@ export const RelationalDiagramCanvas = memo(function RelationalDiagramCanvas({
   const nodes = Array.isArray(diagram?.nodes) ? diagram.nodes : [];
   const edges = Array.isArray(diagram?.edges) ? diagram.edges : [];
   const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+  const edgeCurveOffsets = resolveEdgeCurveOffsets(edges);
 
   const setViewBox = useCallback((nextValue) => {
     setViewBoxState((current) => {
@@ -229,14 +236,14 @@ export const RelationalDiagramCanvas = memo(function RelationalDiagramCanvas({
           height={viewBox.height}
           fill="transparent"
         />
-        {edges.map((edge) => renderEdge(edge, nodeMap))}
+        {edges.map((edge) => renderEdge(edge, nodeMap, edgeCurveOffsets.get(edge.id) ?? 0))}
         {nodes.map((node) => renderNode(node, handleNodePointerDown))}
       </svg>
     </div>
   );
 }, arePropsEquivalent);
 
-function renderEdge(edge, nodeMap) {
+function renderEdge(edge, nodeMap, curveOffset) {
   const fromNode = nodeMap.get(edge.from);
   const toNode = nodeMap.get(edge.to);
 
@@ -248,20 +255,25 @@ function renderEdge(edge, nodeMap) {
   const toHeight = resolveNodeHeight(toNode);
   const label = resolveEdgeLabel(edge);
 
+  const start = { x: resolveX(fromNode) + fromWidth, y: resolveY(fromNode) + fromHeight / 2 };
+  const end = { x: resolveX(toNode), y: resolveY(toNode) + toHeight / 2 };
+  // 같은 두 테이블을 잇는 FK가 여러 개면(재귀 관계, 반복 참여) 곡선으로 벌려 겹치지 않게 한다
+  const control = resolveCurveControlPoint(start, end, curveOffset);
+  const curve = { x1: start.x, y1: start.y, cx: control.x, cy: control.y, x2: end.x, y2: end.y };
+  const labelPoint = pointOnCurve(curve, 0.5);
+
   return (
     <g key={edge.id}>
-      <line
-        x1={resolveX(fromNode) + fromWidth}
-        y1={resolveY(fromNode) + fromHeight / 2}
-        x2={resolveX(toNode)}
-        y2={resolveY(toNode) + toHeight / 2}
+      <path
+        d={curvePath(curve)}
+        fill="none"
         stroke="#0f766e"
         strokeWidth="2"
       />
       {label ? (
         <text
-          x={(resolveX(fromNode) + fromWidth + resolveX(toNode)) / 2}
-          y={(resolveY(fromNode) + fromHeight / 2 + resolveY(toNode) + toHeight / 2) / 2 - 8}
+          x={labelPoint.x}
+          y={labelPoint.y - 8}
           fill="#0f766e"
           fontSize="11"
           textAnchor="middle"
