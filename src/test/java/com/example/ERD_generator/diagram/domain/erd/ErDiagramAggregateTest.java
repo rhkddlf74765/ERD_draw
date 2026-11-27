@@ -378,6 +378,109 @@ public class ErDiagramAggregateTest {
                 .containsExactly("1", "2", "");
     }
 
+    /**
+     * 관계 원본을 만든다.
+     *
+     * @param id 관계 id
+     * @param name 관계 이름
+     * @param participants 참여 순서대로의 참여자
+     * @return 관계 원본
+     */
+    private RelationshipSource relationshipSource(Long id, String name, RelationshipParticipantSource... participants) {
+        return new RelationshipSource(id, name, List.of(participants));
+    }
+
+    /**
+     * 참여 방식이 PARTIAL인 참여자를 만든다.
+     *
+     * @param entityId 엔티티 id
+     * @param entityName 엔티티 이름
+     * @param cardinality 카디널리티
+     * @return 참여자
+     */
+    private RelationshipParticipantSource participant(Long entityId, String entityName, CardinalitySource cardinality) {
+        return new RelationshipParticipantSource(entityId, entityName, cardinality, ParticipationSource.PARTIAL);
+    }
+
+    /**
+     * 다이어그램에서 노드를 찾는다.
+     *
+     * @param nodeId 노드 id
+     * @return 노드
+     */
+    private ErDiagramNode nodeOf(DiagramNodeId nodeId) {
+        return diagram.nodes().stream()
+                .filter(node -> node.getId().equals(nodeId))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /**
+     * 관계를 제자리 수정한 결과를 다이어그램에 반영한다.
+     *
+     * @param source 수정된 관계
+     * @return 다이어그램 변경 결과
+     */
+    private DiagramStructureChanged updateInPlace(RelationshipSource source) {
+        return diagram.syncWithSchemaMutation(
+                new SchemaMutationResult.SchemaUpdateResult(false, List.of(), source.id(), source)
+        );
+    }
+
+    @Test
+    @DisplayName("관계에 참여 엔티티를 추가하면 참여 연결선이 새 참여 목록대로 바뀐다")
+    void shouldRebuildParticipantEdgesWhenRelationshipIsUpdatedInPlace() {
+        // given
+        createEntity(100L, "Student");
+        createEntity(200L, "Course");
+        createEntity(300L, "Professor");
+        diagram.syncWithSchemaMutation(new SchemaMutationResult.SchemaCreateResult(400L, relationshipSource(400L, "Teach",
+                participant(100L, "Student", CardinalitySource.MANY),
+                participant(200L, "Course", CardinalitySource.MANY))));
+        DiagramNodeId relationshipNodeId = diagram.bindingMappings().get(400L);
+
+        // when
+        DiagramStructureChanged changed = updateInPlace(relationshipSource(400L, "Teach",
+                participant(100L, "Student", CardinalitySource.MANY),
+                participant(200L, "Course", CardinalitySource.MANY),
+                participant(300L, "Professor", CardinalitySource.ONE)));
+
+        // then
+        assertThat(changed.disconnectedEdgeIds()).hasSize(2);
+        assertThat(changed.connectedEdges()).hasSize(3);
+        assertThat(diagram.edges())
+                .filteredOn(edge -> edge.getTargetNodeId().equals(relationshipNodeId))
+                .extracting(edge -> edge.getLabels().source())
+                .containsExactly("N", "N", "1");
+    }
+
+    @Test
+    @DisplayName("관계를 제자리 수정해도 관계 노드 위치와 관계 속성의 연결선은 그대로다")
+    void shouldKeepPositionAndAttributeEdgesWhenRelationshipIsUpdatedInPlace() {
+        // given
+        createEntity(100L, "Student");
+        createEntity(200L, "Course");
+        diagram.syncWithSchemaMutation(new SchemaMutationResult.SchemaCreateResult(400L, relationshipSource(400L, "Enroll",
+                participant(100L, "Student", CardinalitySource.MANY),
+                participant(200L, "Course", CardinalitySource.MANY))));
+        diagram.syncWithSchemaMutation(new SchemaMutationResult.SchemaCreateResult(500L,
+                new AttributeSource(500L, "grade", AttributeSourceType.SINGLE, 400L, EntryType.RELATIONSHIP)));
+        DiagramNodeId relationshipNodeId = diagram.bindingMappings().get(400L);
+        DiagramNodeId attributeNodeId = diagram.bindingMappings().get(500L);
+        DiagramPosition positionBefore = nodeOf(relationshipNodeId).getPosition();
+
+        // when
+        updateInPlace(relationshipSource(400L, "Enroll",
+                participant(100L, "Student", CardinalitySource.ONE),
+                participant(200L, "Course", CardinalitySource.MANY)));
+
+        // then
+        assertThat(nodeOf(relationshipNodeId).getPosition()).isEqualTo(positionBefore);
+        assertThat(diagram.edges())
+                .anyMatch(edge -> edge.getSourceNodeId().equals(relationshipNodeId)
+                        && edge.getTargetNodeId().equals(attributeNodeId));
+    }
+
     @Test
     @DisplayName("참여 엔티티 중 하나라도 없으면 관계를 생성할 수 없고 다이어그램은 바뀌지 않는다")
     void shouldRejectRelationshipCreationWithoutModifyingGraphWhenParticipantIsMissing() {

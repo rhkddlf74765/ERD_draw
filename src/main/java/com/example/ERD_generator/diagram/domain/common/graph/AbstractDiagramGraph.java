@@ -7,6 +7,7 @@ import com.example.ERD_generator.diagram.domain.common.layout.*;
 import com.example.ERD_generator.diagram.domain.common.node.AbstractDiagramNode;
 import com.example.ERD_generator.diagram.domain.common.DiagramType;
 import com.example.ERD_generator.diagram.domain.common.edge.AbstractDiagramEdge;
+import com.example.ERD_generator.diagram.domain.common.edge.DiagramEdgeId;
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.style.EdgeStyle;
 import com.example.ERD_generator.diagram.domain.common.style.NodeShape;
@@ -285,6 +286,28 @@ public abstract class AbstractDiagramGraph<
         }
 
         edges.add(edge);
+    }
+
+    /**
+     * 연결선 하나를 지운다. 노드는 그대로 둔다.
+     *
+     * @param edgeId 지울 연결선 id
+     * @throws IllegalArgumentException 그런 연결선이 없는 경우
+     */
+    protected final void removeEdge(
+            DiagramEdgeId edgeId
+    ) {
+        Objects.requireNonNull(edgeId);
+
+        boolean removed = edges.removeIf(edge ->
+                edge.getId().equals(edgeId)
+        );
+
+        if (!removed) {
+            throw new IllegalArgumentException(
+                    "Edge not found: " + edgeId
+            );
+        }
     }
 
     protected final void removeNode(

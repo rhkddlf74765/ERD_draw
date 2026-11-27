@@ -168,11 +168,78 @@ public class ErDiagramGraph
             );
         }
 
-        return DiagramStructureChanged.changed(
-                List.of(
-                        DiagramNodeView.from(node)
-                ),
-                List.of()
+        DiagramStructureChanged renamed =
+                DiagramStructureChanged.changed(
+                        List.of(
+                                DiagramNodeView.from(node)
+                        ),
+                        List.of()
+                );
+
+        if (source instanceof RelationshipSource relationship) {
+            return renamed.merge(
+                    replaceParticipantEdges(
+                            nodeId,
+                            relationship
+                    )
+            );
+        }
+
+        return renamed;
+    }
+
+    /**
+     * 제자리 수정된 관계의 참여 연결선을 새 참여 목록대로 다시 만든다.
+     * 참여 엔티티 추가·삭제, 카디널리티·참여 방식 변경, 반복 참여 순번이 모두 반영된다.
+     * 관계 노드의 위치와 관계 속성의 연결선(관계 노드 → 속성 노드)은 그대로 둔다.
+     *
+     * @param relationshipNodeId 관계 노드 id
+     * @param source 수정된 관계
+     * @return 지운 연결선과 새로 만든 연결선
+     * @throws IllegalArgumentException 새 참여 엔티티가 다이어그램에 없는 경우. 이때 다이어그램은 바뀌지 않는다
+     */
+    private DiagramStructureChanged replaceParticipantEdges(
+            DiagramNodeId relationshipNodeId,
+            RelationshipSource source
+    ) {
+        // 새 참여 엔티티가 모두 있는지 먼저 확인해, 연결선만 지워지고 다시 만들지 못하는 부분 변경을 막는다
+        for (RelationshipParticipantSource participant
+                : source.participants()) {
+
+            binding.requireNodeId(
+                    participant.entityId()
+            );
+        }
+
+        // 참여 연결선은 엔티티 → 관계 노드, 관계 속성 연결선은 관계 노드 → 속성 노드 방향이다
+        List<DiagramEdgeId> participantEdgeIds =
+                edges.stream()
+                        .filter(edge ->
+                                edge.getTargetNodeId().equals(relationshipNodeId)
+                        )
+                        .map(ErDiagramEdge::getId)
+                        .toList();
+
+        participantEdgeIds.forEach(this::removeEdge);
+
+        List<ErDiagramEdge> createdEdges =
+                connectParticipants(
+                        relationshipNodeId,
+                        source
+                );
+
+        return DiagramStructureChanged.removed(
+                List.of(),
+                participantEdgeIds.stream()
+                        .map(DiagramEdgeId::value)
+                        .toList()
+        ).merge(
+                DiagramStructureChanged.created(
+                        List.of(),
+                        createdEdges.stream()
+                                .map(DiagramEdgeView::from)
+                                .toList()
+                )
         );
     }
 
@@ -361,6 +428,36 @@ public class ErDiagramGraph
         );
 
         List<ErDiagramEdge> createdEdges =
+                connectParticipants(
+                        relationshipNodeId,
+                        source
+                );
+
+        return DiagramStructureChanged.created(
+                List.of(
+                        DiagramNodeView.from(
+                                relationshipNode
+                        )
+                ),
+                createdEdges.stream()
+                        .map(DiagramEdgeView::from)
+                        .toList()
+        );
+    }
+
+    /**
+     * 관계의 참여자마다 엔티티 노드와 관계 노드를 잇는 연결선을 만들어 그래프에 추가한다.
+     * 같은 엔티티가 반복 참여하면 가운데 라벨에 참여 순번을 붙인다.
+     *
+     * @param relationshipNodeId 관계 노드 id
+     * @param source 관계
+     * @return 만든 연결선 (참여 순서대로)
+     */
+    private List<ErDiagramEdge> connectParticipants(
+            DiagramNodeId relationshipNodeId,
+            RelationshipSource source
+    ) {
+        List<ErDiagramEdge> createdEdges =
                 new ArrayList<>();
 
         Map<Long, Integer> totalByEntity = new HashMap<>();
@@ -390,16 +487,7 @@ public class ErDiagramGraph
             createdEdges.add(edge);
         }
 
-        return DiagramStructureChanged.created(
-                List.of(
-                        DiagramNodeView.from(
-                                relationshipNode
-                        )
-                ),
-                createdEdges.stream()
-                        .map(DiagramEdgeView::from)
-                        .toList()
-        );
+        return createdEdges;
     }
 
     private List<ErDiagramNode> participantNodesOf(
