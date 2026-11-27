@@ -119,7 +119,7 @@ export function WorkspaceModal({
                     <>
                       <div className="project-row-title">{workspace.name}</div>
                       <div className="project-row-meta">
-                        {workspace.sqlDialect ?? 'MYSQL'}{active ? ' · Active' : ''}
+                        {workspace.sqlDialect ?? ''}{active ? ' · Active' : ''}
                       </div>
                     </>
                   )}

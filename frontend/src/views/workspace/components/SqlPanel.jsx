@@ -12,7 +12,7 @@ export function SqlPanel({
       <div className="section-topline">
         <div>
           <div className="section-title">SQL</div>
-          <div className="section-meta">{document?.dialect ?? 'MYSQL'}</div>
+          <div className="section-meta">{document?.dialect ?? ''}</div>
         </div>
         <div className="section-actions">
           <button className="toolbar-btn section-action-btn" type="button" disabled={loading} onClick={onGenerate}>
