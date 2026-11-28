@@ -4,6 +4,8 @@ import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
 import com.example.ERD_generator.auth.AuthStoreUnavailableException;
 import com.example.ERD_generator.auth.LoginRateLimitedException;
+import com.example.ERD_generator.auth.SecurityErrorCode;
+import com.example.ERD_generator.auth.SecurityErrorHandler;
 import com.example.ERD_generator.auth.dto.AuthRequest;
 import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
@@ -45,6 +47,7 @@ public class AuthController {
     private final AuthService authService;
     private final AuthCookieManager authCookieManager;
     private final CsrfTokenRepository csrfTokenRepository;
+    private final SecurityErrorHandler securityErrorHandler;
 
     @GetMapping("/login")
     @Hidden
@@ -100,6 +103,7 @@ public class AuthController {
      * 연속 실패가 한도에 도달하면 redirect 대신 429와 {@code Retry-After}로 로그인 화면을 바로 보여 준다.
      * 인증 저장소에 접근하지 못하면 503으로 로그인 화면을 보여 준다. 비밀번호 오류처럼 보이면 사용자가 계속 다시 입력하기 때문이다.
      * 성공하면 CSRF 토큰을 교체해, 로그인 전에 심어 둔 토큰을 로그인 후에 쓸 수 없게 한다.
+     * 실패·제한·장애는 이메일 원문 없이 계정 해시 앞 8자리와 함께 로그에 남긴다(무차별 대입 확인용).
      *
      * @param email    이메일
      * @param password 비밀번호
@@ -123,16 +127,22 @@ public class AuthController {
             rotateCsrfToken(request, response);
             return "redirect:/workspace/select";
         } catch (LoginRateLimitedException exception) {
+            securityErrorHandler.recordLoginFailure(
+                    SecurityErrorCode.LOGIN_RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS.value(), request, email);
             long retryAfterSeconds = toWholeSeconds(exception.retryAfter());
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
             model.addAttribute("retryAfterMinutes", Math.ceilDiv(retryAfterSeconds, 60));
             return "login";
         } catch (AuthStoreUnavailableException exception) {
+            securityErrorHandler.recordLoginFailure(
+                    SecurityErrorCode.AUTH_STORE_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE.value(), request, email);
             response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
             model.addAttribute("authUnavailable", true);
             return "login";
         } catch (IllegalArgumentException exception) {
+            securityErrorHandler.recordLoginFailure(
+                    SecurityErrorCode.LOGIN_FAILED, HttpStatus.FOUND.value(), request, email);
             return "redirect:/login?error";
         }
     }
@@ -151,6 +161,7 @@ public class AuthController {
     /**
      * Refresh 쿠키로 토큰을 재발급한다.
      * 다른 요청이 방금 재발급한 경우(409)에는 그 요청이 받은 새 쿠키를 지우지 않도록 쿠키를 건드리지 않는다.
+     * 제출된 토큰이 거부되면(재사용, 폐기, 위조) 로그에 남긴다. 쿠키가 없는 경우는 로그인 전 확인에서 늘 생기므로 남기지 않는다.
      *
      * @param request  Refresh 쿠키를 읽을 요청
      * @param response 쿠키를 담을 응답
@@ -179,6 +190,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
         if (result.status() == TokenRefreshResult.Status.REJECTED) {
+            securityErrorHandler.record(SecurityErrorCode.REFRESH_REJECTED, HttpStatus.UNAUTHORIZED.value(), request);
             authCookieManager.expire(response);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

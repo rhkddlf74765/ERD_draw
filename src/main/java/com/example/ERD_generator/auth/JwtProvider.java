@@ -2,6 +2,7 @@ package com.example.ERD_generator.auth;
 
 import com.example.ERD_generator.user.Role;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -75,6 +76,18 @@ public class JwtProvider {
      * @return 유효하면 사용자 ID와 역할, 아니면 빈 값
      */
     public Optional<AccessTokenClaims> parseAccessToken(String token) {
+        return Optional.ofNullable(verifyAccessToken(token).claims());
+    }
+
+    /**
+     * Access 토큰을 검증하고, 실패했으면 만료인지 위조·깨진 토큰인지 구분해 돌려준다. DB를 조회하지 않는다.
+     * 라이브러리는 서명을 먼저 확인한 뒤 만료를 보므로, EXPIRED는 이 서버의 키로 서명된 토큰에만 나온다.
+     * 만료 확인이 발급자·대상·토큰 종류 확인보다 먼저라, 서명이 맞고 만료된 토큰은 그 값과 관계없이 EXPIRED다.
+     *
+     * @param token 쿠키에서 읽은 JWT
+     * @return 유효하면 VALID와 인증 정보, 만료면 EXPIRED, 그 밖의 실패는 INVALID
+     */
+    public AccessTokenVerification verifyAccessToken(String token) {
         try {
             Jws<Claims> jws = Jwts.parserBuilder()
                     .setSigningKey(signingKey)
@@ -85,15 +98,17 @@ public class JwtProvider {
                     .parseClaimsJws(token);
 
             if (!SignatureAlgorithm.HS256.getValue().equals(jws.getHeader().getAlgorithm())) {
-                return Optional.empty();
+                return AccessTokenVerification.failed(AccessTokenVerification.Status.INVALID);
             }
 
             Claims claims = jws.getBody();
             Long userId = Long.valueOf(claims.getSubject());
             Role role = Role.valueOf(claims.get(ROLE_CLAIM, String.class));
-            return Optional.of(new AccessTokenClaims(userId, role));
+            return AccessTokenVerification.valid(new AccessTokenClaims(userId, role));
+        } catch (ExpiredJwtException exception) {
+            return AccessTokenVerification.failed(AccessTokenVerification.Status.EXPIRED);
         } catch (JwtException | IllegalArgumentException | NullPointerException exception) {
-            return Optional.empty();
+            return AccessTokenVerification.failed(AccessTokenVerification.Status.INVALID);
         }
     }
 

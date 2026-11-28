@@ -6,19 +6,22 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
-import org.springframework.http.MediaType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
+@RequiredArgsConstructor
 public class CrossSiteRequestFilter extends OncePerRequestFilter {
 
     private static final String FETCH_SITE_HEADER = "Sec-Fetch-Site";
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
     private static final Set<String> ALLOWED_FETCH_SITES = Set.of("same-origin", "none");
 
+    private final SecurityErrorHandler securityErrorHandler;
+
     /**
-     * 다른 출처에서 시작된 쓰기 요청을 인증 전에 403으로 차단한다.
+     * 다른 출처에서 시작된 쓰기 요청을 인증 전에 403으로 차단한다. 응답과 로그는 {@link SecurityErrorHandler}가 맡는다.
      * SameSite 쿠키가 막지 못하는 로그인 CSRF와 같은 사이트의 다른 서브도메인 요청까지 막기 위한 필터다.
      * 헤더가 없는 요청(curl, 오래된 브라우저)은 통과시키며, 이때는 SameSite 쿠키가 방어를 맡는다.
      *
@@ -32,10 +35,7 @@ public class CrossSiteRequestFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         if (isBlockedCrossSiteWrite(request)) {
-            // sendError는 /error로 다시 디스패치되어 POST에서 401로 바뀔 수 있으므로 응답을 직접 쓴다
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write("{\"message\":\"Cross-site request blocked\"}");
+            securityErrorHandler.rejectCrossSite(request, response);
             return;
         }
 

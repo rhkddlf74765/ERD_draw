@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("다른 출처 요청 차단")
 class CrossSiteRequestFilterTest {
 
-    private final CrossSiteRequestFilter filter = new CrossSiteRequestFilter();
+    private final CrossSiteRequestFilter filter = new CrossSiteRequestFilter(new SecurityErrorHandler());
 
     @Test
     @DisplayName("다른 사이트에서 보낸 POST는 403으로 차단한다")

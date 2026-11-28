@@ -68,6 +68,37 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @DisplayName("깨진 토큰이면 실패 이유 INVALID를 요청에 남긴다")
+    void marksInvalidToken() throws Exception {
+        // given
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie("AUTH_TOKEN", "not-a-jwt"));
+
+        // when
+        runFilter(request);
+
+        // then
+        assertThat(request.getAttribute(JwtAuthenticationFilter.TOKEN_FAILURE_ATTRIBUTE))
+                .isEqualTo(AccessTokenVerification.Status.INVALID);
+    }
+
+    @Test
+    @DisplayName("만료된 토큰이면 실패 이유 EXPIRED를 요청에 남긴다")
+    void marksExpiredToken() throws Exception {
+        // given
+        String expiredToken = new JwtProvider(SECRET, -60_000).createAccessToken(7L, Role.USER);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie("AUTH_TOKEN", expiredToken));
+
+        // when
+        runFilter(request);
+
+        // then
+        assertThat(request.getAttribute(JwtAuthenticationFilter.TOKEN_FAILURE_ATTRIBUTE))
+                .isEqualTo(AccessTokenVerification.Status.EXPIRED);
+    }
+
+    @Test
     @DisplayName("쿠키가 없으면 인증하지 않고 요청을 다음 필터로 넘긴다")
     void passesWithoutCookie() throws Exception {
         // given
