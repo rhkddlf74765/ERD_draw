@@ -8,18 +8,20 @@
 [GitHub] main merge → publish-image → ghcr.io/<owner>/<repo>:sha-<커밋>, :latest
                                               │ docker compose pull
 [VM]                                          ▼
-  Caddy :80 :443 ── HTTPS 인증서 자동 발급·갱신(Let's Encrypt), HTTP → HTTPS
-    └ app:8080 (외부에 열지 않음, 서버 안에서만 127.0.0.1:8080)
+  nginx :80  ── /.well-known/acme-challenge/ (인증서 갱신), 그 밖은 301 → https
+  nginx :443 ── TLS(Let's Encrypt 인증서) → app:8080 (외부에 열지 않음, 서버 안에서만 127.0.0.1:8080)
+  certbot   ── 12시간마다 갱신 확인(만료 30일 전부터 실제 갱신). nginx는 6시간마다 설정을 다시 읽어 새 인증서를 쓴다
         ├ PostgreSQL 18 (볼륨 postgres-data)
         └ Redis 8.2   (볼륨 redis-data)
+  인증서: 볼륨 letsencrypt (certbot이 쓰고 nginx가 읽기 전용으로 읽음)
 ```
 
 | 파일 | 역할 |
 |---|---|
 | `deploy/compose.yaml` | DB, Redis (개발·운영 공통) |
 | `deploy/compose.prod.yaml` | 앱 환경변수, 의존 관계 (로컬·CI에서는 여기서 빌드) |
-| `deploy/compose.server.yaml` | 서버 전용: 빌드 대신 GHCR 이미지, Caddy, 컨테이너 로그 크기 제한 |
-| `deploy/caddy/Caddyfile` | 도메인(`DOMAIN`)과 앱 연결 |
+| `deploy/compose.server.yaml` | 서버 전용: 빌드 대신 GHCR 이미지, nginx, certbot, 컨테이너 로그 크기 제한 |
+| `deploy/nginx/templates/default.conf.template` | nginx 설정. 시작할 때 `${DOMAIN}`을 채운다 |
 | `.env` (서버에만 있음) | 비밀값과 서버 설정. git에 올리지 않는다 |
 
 서버 명령은 모두 아래 묶음을 쓴다. 이 문서에서는 `$COMPOSE`로 줄여 쓴다.
@@ -33,6 +35,7 @@ COMPOSE="docker compose --env-file .env -f deploy/compose.yaml -f deploy/compose
 - VM: Ubuntu 24.04 LTS, 메모리 2GB 이상(앱·PostgreSQL·Redis를 한 대에서 띄운다), x86_64 또는 arm64. 고정 공인 IP
 - 방화벽(보안 그룹): 22(SSH), 80, 443만 연다. 8080, 5432, 6379는 열지 않는다
 - 도메인: DNS에 A 레코드(도메인 → VM 공인 IP). 인증서 발급 전에 반영되어 있어야 한다
+- 인증서 계정 이메일: Let's Encrypt 계정 등록과 복구에 쓴다 (`LETSENCRYPT_EMAIL`)
 - GitHub 토큰: 서버가 private 이미지를 받을 때 쓴다. Personal access token (classic), 권한은 `read:packages`만
 - 이미지: `main`에 merge된 뒤 `publish-image`가 성공해야 한다. 태그는 Actions 로그나 저장소의 Packages에서 확인한다
 
@@ -47,7 +50,7 @@ docker compose version          # v2.24 이상이어야 compose.server.yaml의 !
 ```
 
 ### 3.2 배포 파일 복사 (내 컴퓨터 → 서버)
-서버에는 소스 전체가 필요 없다. compose 파일, Caddyfile, 스모크 테스트만 복사한다.
+서버에는 소스 전체가 필요 없다. compose 파일, nginx 설정, 스모크 테스트만 복사한다.
 
 ```bash
 ssh <user>@<서버> 'mkdir -p ~/erd_draw'
@@ -65,7 +68,7 @@ sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
 sed -i "s|^JWT_SECRET_BASE64=.*|JWT_SECRET_BASE64=$(openssl rand -base64 32)|" .env
 sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(openssl rand -hex 32)|" .env
 sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -hex 16)|" .env
-nano .env   # POSTGRES_DB, POSTGRES_USER, DOMAIN, APP_IMAGE, ADMIN_EMAIL을 채운다
+nano .env   # POSTGRES_DB, POSTGRES_USER, DOMAIN, APP_IMAGE, ADMIN_EMAIL, LETSENCRYPT_EMAIL을 채운다
 ```
 
 - `POSTGRES_USER`는 아무 이름이나 된다. 테이블 스키마 이름(`DB_SCHEMA`, 기본 `erd`)과 같을 필요가 없다
@@ -79,12 +82,31 @@ nano .env   # POSTGRES_DB, POSTGRES_USER, DOMAIN, APP_IMAGE, ADMIN_EMAIL을 채�
 read -rs GHCR_TOKEN && echo "$GHCR_TOKEN" | docker login ghcr.io -u <GitHub 사용자 이름> --password-stdin; unset GHCR_TOKEN
 ```
 
-### 3.5 실행과 확인
+### 3.5 첫 인증서 발급 (처음 한 번)
+nginx는 인증서 파일이 없으면 443 설정을 읽지 못해 뜨지 않는다. 그래서 nginx를 띄우기 전에, certbot이 직접 80 포트를 열어(standalone) 인증서를 받는다. 이후 갱신은 nginx가 떠 있는 상태에서 webroot 방식으로 한다.
+
+```bash
+source <(grep -E '^(DOMAIN|LETSENCRYPT_EMAIL)=' .env)
+
+# 1) staging으로 먼저 확인한다. 실제 발급은 짧은 시간에 여러 번 실패하면 Let's Encrypt 한도에 걸린다
+$COMPOSE run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone --staging \
+  -d "$DOMAIN" --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email
+
+# 2) 성공하면 staging 인증서를 지우고 실제로 발급한다
+$COMPOSE run --rm --entrypoint certbot certbot delete --cert-name "$DOMAIN" --non-interactive
+$COMPOSE run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone \
+  -d "$DOMAIN" --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email
+```
+
+- standalone으로 받은 인증서도 갱신할 때는 `certbot` 서비스가 `--webroot`로 갱신한다(명령줄 옵션이 저장된 설정보다 앞선다)
+- 실패하면 8장의 "인증서를 받지 못함"을 본다
+
+### 3.6 실행과 확인
 ```bash
 $COMPOSE pull
 $COMPOSE up -d
-$COMPOSE ps                      # app, db, redis, caddy가 running(db·redis는 healthy)
-$COMPOSE logs -f caddy           # "certificate obtained successfully"가 나오면 HTTPS 준비 완료
+$COMPOSE ps                      # app, db, redis, nginx, certbot이 running(db·redis는 healthy)
+curl -sI http://$DOMAIN | head -3     # 301 → https://
 ```
 
 내 컴퓨터에서 운영 주소로 스모크 테스트를 돌린다. 실행마다 `smoke-<시각>@example.com` 계정과 작업 공간이 하나 생긴다.
@@ -130,14 +152,16 @@ $COMPOSE start app
 
 - `docker compose down -v`: 볼륨까지 지워 DB, 세션, 인증서가 모두 사라진다. 멈출 때는 `$COMPOSE down`(볼륨 유지)이나 `stop`
 - 배포 후 엔티티 필드 이름 변경·삭제·타입 변경: `ddl-auto=update`가 반영하지 않는다. 필요하면 백업 후 진행한다 (README "알려진 한계")
-- 인증서 볼륨(`caddy-data`) 삭제: 재발급이 필요하고, 짧은 시간에 여러 번 재발급하면 Let's Encrypt 한도에 걸린다
+- 인증서 볼륨(`letsencrypt`) 삭제: 재발급이 필요하고, 짧은 시간에 여러 번 재발급하면 Let's Encrypt 한도에 걸린다
 - 8080·5432·6379 포트를 방화벽에서 여는 것
 
 ## 8. 문제 해결
 
 | 증상 | 확인할 것 |
 |---|---|
-| 인증서를 받지 못함 (caddy 로그에 `challenge failed`) | DNS A 레코드가 이 서버 IP인지(`dig +short <도메인>`), 방화벽에서 80·443이 열렸는지 |
+| 인증서를 받지 못함 (`Challenge failed`, `Timeout during connect`) | DNS A 레코드가 이 서버 IP인지(`dig +short <도메인>`), 방화벽에서 80이 열렸는지, 첫 발급 때 nginx가 80을 쓰고 있지 않은지(`$COMPOSE stop nginx`) |
+| nginx가 뜨지 않음 (`cannot load certificate`) | 3.5의 첫 발급을 하지 않았거나 `DOMAIN`이 발급받은 이름과 다르다(`$COMPOSE run --rm --entrypoint certbot certbot certificates`) |
+| 인증서 갱신 확인 | `$COMPOSE run --rm --entrypoint certbot certbot renew --webroot -w /var/www/certbot --dry-run` |
 | 502 Bad Gateway | 앱이 아직 기동 중인지(`$COMPOSE logs app`), DB·Redis가 healthy인지 |
 | 로그인해도 다시 로그인 화면 | HTTPS로 접속했는지. 인증 쿠키가 `Secure`라 HTTP로는 쿠키가 저장되지 않는다 |
 | compose가 `.env에 ...을 넣어야 한다`로 멈춤 | 메시지에 나온 값이 `.env`에 비어 있다 |
