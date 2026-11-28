@@ -1,0 +1,20 @@
+# 성능 측정 전용 (scripts/perf/line-input.mjs)
+# 운영 구성(compose.prod.yaml) 위에 겹쳐 PostgreSQL의 pg_stat_statements를 켠다. 쿼리 종류별 실행 횟수와 시간을 모은다.
+# 운영 서버에서는 쓰지 않는다.
+#
+# 커맨드 (저장소 루트에서 실행):
+# docker compose --env-file .env \
+#  -f deploy/compose.yaml \
+#  -f deploy/compose.prod.yaml \
+#  -f deploy/compose.perf.yaml \
+#  up --build -d
+
+services:
+
+  db:
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
