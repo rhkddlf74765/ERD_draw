@@ -24,6 +24,13 @@
 | `deploy/nginx/templates/default.conf.template` | nginx 설정. 시작할 때 `${DOMAIN}`을 채운다 |
 | `.env` (서버에만 있음) | 비밀값과 서버 설정. git에 올리지 않는다 |
 
+보안 헤더는 그 정책이 무엇에 따라 정해지는지로 나눈다.
+
+| 헤더 | 맡는 곳 | 이유 |
+|---|---|---|
+| HSTS, HTTP → HTTPS 전환 | nginx | 전송(TLS) 정책이다. TLS를 처리하는 곳만 HTTPS 여부를 확실히 알고, 앱이 죽었을 때의 502에도 붙일 수 있다 |
+| CSP, `X-Content-Type-Options`, `X-Frame-Options`, 캐시 제어 | 앱 (Spring Security) | 앱이 쓰는 스크립트와 화면에 따라 정해진다 |
+
 서버 명령은 모두 아래 묶음을 쓴다. 이 문서에서는 `$COMPOSE`로 줄여 쓴다.
 
 ```bash
