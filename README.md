@@ -67,7 +67,7 @@ Spring Boot 3.5 (Java 21)
 | 데이터 | PostgreSQL 18, Redis 8.2 |
 | 프론트엔드 | React 19, Vite 7, Vitest 4 |
 | 테스트 | JUnit 5, Testcontainers(PostgreSQL·Redis), 운영 이미지 스모크 테스트 |
-| CI/CD | GitHub Actions(`ci-unit`, `ci-integration`, `ci-docker`, `publish-image`), GHCR |
+| CI/CD | GitHub Actions(`ci-unit`, `ci-integration`, `ci-docker`, `release-image`), GHCR |
 | 운영 | Docker Compose, nginx, certbot(Let's Encrypt) |
 
 ## 로컬 실행
@@ -99,7 +99,7 @@ BASE_URL=http://127.0.0.1:8080 node scripts/smoke-test.mjs   # 회원가입부�
 
 ## 배포
 
-CI가 `main`의 운영 이미지를 GHCR에 올리고, 서버는 nginx 뒤에서 그 이미지를 실행합니다. 절차(처음 배포, 업데이트, 롤백, 백업)는 [docs/DEPLOY.md](docs/DEPLOY.md)에 있습니다.
+CI가 `main`에서 운영 이미지를 한 번 빌드해 스모크 테스트를 통과한 것만 GHCR에 `latest`로 올리고, 서버는 nginx 뒤에서 그 이미지를 실행합니다. 절차(처음 배포, 업데이트, 롤백, 백업)는 [docs/DEPLOY.md](docs/DEPLOY.md)에 있습니다.
 
 ## 성능
 
