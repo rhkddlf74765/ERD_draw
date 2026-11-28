@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 2.2.3** (2026-11-23)
+> **CI 정책 버전: 2.3.0** (2026-11-28)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -22,6 +22,7 @@
 | 2.2.1 | 2026-11-20 | 통합 테스트 DB를 운영과 같은 `postgres:18`로, Testcontainers 1.19.0 → 2.0.5. `ci-docker`가 앱 비밀값(JWT 키, 관리자 비밀번호)을 실행마다 만들고 API 문서가 꺼져 있는지 확인. 저장소 설정 "merge 후 브랜치 자동 삭제" 기록 | #22 |
 | 2.2.2 | 2026-11-20 | `ci-docker`의 API 문서 확인 기준을 "200이 아님"에서 "404"로 (없는 경로가 500을 주던 버그 수정에 맞춤) | #23 |
 | 2.2.3 | 2026-11-23 | 인증 세션 저장소 Redis 추가에 맞춰 `ci-docker`가 `REDIS_PASSWORD`를 실행마다 만들고 Redis도 함께 기동, 통합 테스트에 Redis 컨테이너(`redis:8.2-alpine`) 추가 | #28 |
+| 2.3.0 | 2026-11-28 | `ci-docker`에 운영 설정 스모크 테스트 추가: 기동한 앱에서 회원가입 → 로그인 → 작업 공간 → 엔티티·속성·관계 입력 → SQL 생성(`scripts/smoke-test.mjs`, `actions/setup-node@v7`, Node 24.13.0). DB 사용자 이름을 `erd_ci`로 두어 스키마 이름과 다르게 한다 | - |
 
 ## 1. 현재 CI 구성
 
@@ -36,7 +37,8 @@
 | 실행 환경 | `ubuntu-latest`, JDK 21 (temurin, `actions/setup-java@v6`, maven 캐시), `actions/checkout@v7` | `_maven-test.yml` |
 | 실행 명령 | `ci-unit`: `bash ./mvnw -B clean package -Dgroups=unit` | `ci-unit.yml` |
 | | `ci-integration`: `bash ./mvnw -B clean test -Dgroups=integration` | `ci-integration.yml` |
-| | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사하고 `JWT_SECRET_BASE64`·`ADMIN_PASSWORD`·`REDIS_PASSWORD`를 `openssl rand`로 채움 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200, `/v3/api-docs`가 404(운영 기본값에서 Swagger 꺼짐) | `ci-docker.yml` |
+| | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사하고 `JWT_SECRET_BASE64`·`ADMIN_PASSWORD`·`REDIS_PASSWORD`를 `openssl rand`로 채움 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200, `/v3/api-docs`가 404(운영 기본값에서 Swagger 꺼짐) → 스모크 테스트(아래) | `ci-docker.yml` |
+| 운영 설정 스모크 테스트 | `ci-docker`가 띄운 앱에서 핵심 흐름 하나(회원가입 → 로그인 → 작업 공간 생성·선택 → 엔티티·속성·관계 5줄 입력 → SQL 생성, `CREATE TABLE` 3개와 외래 키 확인)를 실행한다. 테스트용 `application.properties`가 운영 설정을 통째로 대체하므로, 설정에 따라 달라지는 동작은 통합 테스트로 보장되지 않아 여기서 잡는다. DB 사용자 이름은 `erd_ci`로 스키마 이름(`erd`)과 다르게 둔다(같으면 검색 경로 덕분에 스키마 지정 누락이 드러나지 않는다). 의존성 없는 Node 스크립트이며 `BASE_URL`로 대상을 정해 배포 후 확인에도 쓴다 | `scripts/smoke-test.mjs` |
 | 통합 테스트 DB | Testcontainers 2.0.5, PostgreSQL `postgres:18` (운영 compose와 같은 버전, CI 러너의 Docker 사용). 버전은 `pom.xml`의 `testcontainers.version` 속성으로 Spring Boot 관리 버전을 덮어씀 | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 통합 테스트 Redis | Testcontainers, `redis:8.2-alpine` (운영 compose와 같은 버전) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 테스트 설정 | 테스트용 datasource 설정 | `src/test/resources/application.properties` |
