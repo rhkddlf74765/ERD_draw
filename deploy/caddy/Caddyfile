@@ -1,0 +1,9 @@
+# 서비스 주소는 환경변수 DOMAIN으로 받는다 (deploy/compose.server.yaml).
+# 공개 도메인이면 Let's Encrypt 인증서를 자동으로 발급·갱신하고, HTTP 요청은 HTTPS로 보낸다.
+# HSTS는 여기서 붙이지 않는다. 앱(Spring Security)이 HTTPS 요청에 이미 붙이므로, 여기서도 붙이면 헤더가 두 번 나간다.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# X-Forwarded-For·Proto·Host를 붙여 넘긴다
+	reverse_proxy app:8080
+}

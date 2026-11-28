@@ -1,0 +1,70 @@
+# 배포 서버 (절차: docs/DEPLOY.md)
+# compose.prod.yaml 위에 겹쳐서, 빌드 대신 CI가 GHCR에 올린 이미지를 쓰고 Caddy(HTTPS)를 앞에 둔다.
+#
+# 커맨드 (저장소 루트에서 실행):
+# docker compose --env-file .env \
+#  -f deploy/compose.yaml \
+#  -f deploy/compose.prod.yaml \
+#  -f deploy/compose.server.yaml \
+#  up -d
+
+# 컨테이너 로그(json-file)는 기본으로 크기 제한이 없어 디스크를 채울 수 있다. 서비스마다 10MB × 5개로 제한한다
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+
+  app:
+    # 서버에서는 빌드하지 않는다. 예: ghcr.io/<owner>/<repo>:sha-1a2b3c4
+    build: !reset null
+    image: ${APP_IMAGE:?.env에 APP_IMAGE(배포할 이미지와 태그)를 넣어야 한다}
+    pull_policy: always
+
+    environment:
+      # Caddy가 보낸 X-Forwarded-Proto를 믿어 redirect와 요청 URL이 https를 유지하게 한다.
+      # Tomcat 기본값은 사설 IP 대역(Docker 네트워크 포함)의 프록시만 믿는다
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?.env에 ADMIN_EMAIL(운영 관리자 이메일)을 넣어야 한다}
+
+    logging: *default-logging
+
+  db:
+    logging: *default-logging
+
+  redis:
+    logging: *default-logging
+
+  # 80/443을 받아 HTTPS 인증서(Let's Encrypt)를 자동으로 발급·갱신하고 app:8080으로 넘긴다
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+
+    environment:
+      DOMAIN: "${DOMAIN:?.env에 DOMAIN(서비스 주소, 예 erd.example.com)을 넣어야 한다}"
+
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # 발급받은 인증서와 계정 키. 지우면 재발급이 필요하고, 자주 재발급하면 Let's Encrypt 한도에 걸린다
+      - caddy-data:/data
+      - caddy-config:/config
+
+    depends_on:
+      - app
+
+    logging: *default-logging
+
+    networks:
+      - erd-network
+
+
+volumes:
+  caddy-data:
+  caddy-config:
