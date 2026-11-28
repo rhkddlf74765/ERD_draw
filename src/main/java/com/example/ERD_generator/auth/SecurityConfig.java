@@ -67,6 +67,7 @@ public class SecurityConfig {
      * 요청 인증과 보안 헤더 규칙을 구성한다. 서버 세션 없이 요청마다 Access 토큰으로만 인증한다.
      * 인증이 쿠키로 이루어지므로 쓰기 요청은 CSRF 토큰을 확인하고, {@link CrossSiteRequestFilter}가
      * 다른 출처의 쓰기 요청을 한 번 더 막으며, CSP로 허용되지 않은 스크립트와 외부 전송을 차단한다.
+     * HSTS는 전송 계층 정책이라 TLS를 처리하는 nginx가 맡고, 앱은 붙이지 않는다.
      *
      * @param http                Spring Security 설정 빌더
      * @param csrfTokenRepository CSRF 토큰 쿠키 저장소
@@ -101,7 +102,11 @@ public class SecurityConfig {
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(securityErrorHandler)
                         .accessDeniedHandler(securityErrorHandler))
-                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(ContentSecurityPolicy.headerValue())))
+                // HSTS는 TLS를 처리하는 nginx가 붙인다(deploy/nginx). 앱은 HTTPS 여부를 프록시 헤더로 추측할 뿐이고,
+                // 앱이 죽었을 때 nginx가 내는 502에는 앱이 붙일 수 없다. CSP처럼 앱 내용에 따라 정해지는 헤더만 앱이 맡는다
+                .headers(headers -> headers
+                        .httpStrictTransportSecurity(hsts -> hsts.disable())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(ContentSecurityPolicy.headerValue())))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(crossSiteRequestFilter, JwtAuthenticationFilter.class)
                 .build();

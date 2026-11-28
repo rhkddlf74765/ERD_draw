@@ -6,7 +6,8 @@
 # frontend/의 Vite 빌드 결과는 ../src/main/resources/static/dist로 출력되고,
 # public 파일은 ../src/main/resources/static/public을 참조한다 (frontend/vite.config.js).
 # 그래서 작업 폴더를 /build/frontend로 두고 같은 상대 구조를 만든다.
-FROM node:24.13.0-alpine AS frontend
+# 빌드 결과(JS)는 CPU와 무관하므로 빌드 장비의 플랫폼($BUILDPLATFORM)에서 돌린다. arm64 이미지를 만들 때 에뮬레이션으로 느려지지 않게 하기 위해서다.
+FROM --platform=$BUILDPLATFORM node:24.13.0-alpine AS frontend
 
 WORKDIR /build/frontend
 
@@ -23,7 +24,8 @@ RUN npm run build
 # =========================
 # Build Stage
 # =========================
-FROM eclipse-temurin:21-jdk-jammy AS build
+# JAR도 CPU와 무관하므로 빌드 장비의 플랫폼에서 만든다. 실행 단계만 대상 플랫폼(amd64, arm64) 이미지를 쓴다
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk-jammy AS build
 
 WORKDIR /workspace
 

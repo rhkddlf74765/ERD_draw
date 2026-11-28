@@ -1,0 +1,106 @@
+# 배포 서버 (절차: docs/DEPLOY.md)
+# compose.prod.yaml 위에 겹쳐서, 빌드 대신 CI가 GHCR에 올린 이미지를 쓰고 nginx(HTTPS)와 certbot(인증서)을 앞에 둔다.
+#
+# 커맨드 (저장소 루트에서 실행):
+# docker compose --env-file .env \
+#  -f deploy/compose.yaml \
+#  -f deploy/compose.prod.yaml \
+#  -f deploy/compose.server.yaml \
+#  up -d
+#
+# 처음 한 번은 nginx를 띄우기 전에 인증서를 받아야 한다 (docs/DEPLOY.md 3.5).
+# nginx는 인증서 파일이 없으면 443 설정을 읽지 못해 뜨지 않는다.
+
+# 컨테이너 로그(json-file)는 기본으로 크기 제한이 없어 디스크를 채울 수 있다. 서비스마다 10MB × 5개로 제한한다
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+
+  app:
+    # 서버에서는 빌드하지 않는다. 예: ghcr.io/<owner>/<repo>:sha-1a2b3c4
+    build: !reset null
+    image: ${APP_IMAGE:?.env에 APP_IMAGE(배포할 이미지와 태그)를 넣어야 한다}
+    pull_policy: always
+
+    environment:
+      # nginx가 보낸 X-Forwarded-Proto를 믿어 redirect와 요청 URL이 https를 유지하게 한다.
+      # Tomcat 기본값은 사설 IP 대역(Docker 네트워크 포함)의 프록시만 믿는다
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?.env에 ADMIN_EMAIL(운영 관리자 이메일)을 넣어야 한다}
+
+    logging: *default-logging
+
+  db:
+    logging: *default-logging
+
+  redis:
+    logging: *default-logging
+
+  # 80/443을 받아 TLS를 처리하고 app:8080으로 넘긴다. 전송 계층 정책(HTTP → HTTPS, HSTS)은 여기서 정한다
+  nginx:
+    image: nginx:1.30.8-alpine
+    restart: unless-stopped
+
+    environment:
+      # templates/*.template의 ${DOMAIN}을 채워 /etc/nginx/conf.d/에 만든다 (nginx 공식 이미지 기능)
+      DOMAIN: "${DOMAIN:?.env에 DOMAIN(서비스 주소, 예 erd.example.com)을 넣어야 한다}"
+
+    # certbot이 갱신한 인증서를 읽도록 6시간마다 설정을 다시 읽는다.
+    # certbot이 nginx를 직접 다시 읽게 하려면 Docker 소켓을 넘겨야 해서(서버 전체 제어 권한) 쓰지 않는다
+    command:
+      - /bin/sh
+      - -c
+      - |
+        (while :; do sleep 6h; nginx -s reload; done) &
+        exec /docker-entrypoint.sh nginx -g 'daemon off;'
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-webroot:/var/www/certbot:ro
+
+    depends_on:
+      - app
+
+    logging: *default-logging
+
+    networks:
+      - erd-network
+
+  # 인증서를 12시간마다 갱신한다(만료 30일 전부터 실제로 갱신). nginx가 80에서 내주는 webroot로 소유를 증명한다
+  certbot:
+    image: certbot/certbot:v5.10.0
+    restart: unless-stopped
+
+    environment:
+      # 첫 발급(docs/DEPLOY.md 3.5)에 쓴다. 여기서 필수로 두어 빠진 채로 배포되지 않게 한다
+      LETSENCRYPT_EMAIL: "${LETSENCRYPT_EMAIL:?.env에 LETSENCRYPT_EMAIL(인증서 계정 이메일)을 넣어야 한다}"
+
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        trap exit TERM
+        while :; do
+          certbot renew --webroot -w /var/www/certbot --quiet
+          sleep 12h & wait $${!}
+        done
+
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+
+    logging: *default-logging
+
+
+volumes:
+  letsencrypt:
+  certbot-webroot:
