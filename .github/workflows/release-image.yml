@@ -1,0 +1,132 @@
+# 배포할 운영 이미지를 만든다: main에서 한 번만 빌드 → GHCR에 sha-<커밋>으로 올림 → 그 digest를 그대로 띄워 스모크 테스트
+# → 통과하면 같은 digest에 latest를 붙인다. 서버는 이 workflow가 성공한 커밋의 이미지만 배포한다(docs/DEPLOY.md).
+# 한 번만 빌드하는 이유: 따로 빌드하면 테스트한 이미지와 배포한 이미지가 달라질 수 있다(베이스 이미지 태그 갱신, 코드 조합, 빌드 환경).
+# 서버 반영은 사람이 한다(자동 배포는 Sprint 뒤).
+name: release-image
+
+on:
+  push:
+    branches: [ "main" ]
+  # 이미 merge된 커밋의 이미지를 다시 만들어야 할 때(예: 실패 후 재시도) 수동 실행
+  workflow_dispatch:
+
+# main push마다 하나씩 끝까지 실행한다. 중간에 취소하면 어떤 커밋이 latest인지 흐려진다
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    env:
+      COMPOSE: docker compose --env-file .env -f deploy/compose.yaml -f deploy/compose.prod.yaml -f deploy/compose.image.yaml
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # 이미지 이름은 소문자여야 한다 (저장소 이름에 대문자가 있다)
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # ARM VM(예: Oracle Cloud 무료 VM)에서도 실행할 수 있게 arm64 이미지도 만든다.
+      # 빌드 단계는 Dockerfile에서 러너(amd64)로 돌리므로, 에뮬레이션은 실행 단계의 짧은 명령에만 쓰인다
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # 저장소에 주어지는 GITHUB_TOKEN만 쓴다. 따로 Secrets를 만들지 않는다
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,prefix=sha-
+
+      # 1. 한 번만 빌드해 sha 태그로 올린다. latest는 스모크 테스트를 통과한 뒤에만 붙인다
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=release-image
+          cache-to: type=gha,scope=release-image,mode=max
+
+      # 2. 방금 올린 이미지를 태그가 아니라 digest로 지정해 띄운다. 다시 빌드하지 않는다
+      # 비밀값은 러너가 끝나면 사라지는 임시 값이다. DB 사용자 이름은 스키마 이름(erd)과 다르게 둔다(ci-docker와 같은 이유)
+      - name: Prepare .env
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "tested image: $IMAGE@$DIGEST"
+          cp .env.example .env
+          sed -i "s|^POSTGRES_USER=.*|POSTGRES_USER=erd_ci|" .env
+          sed -i "s|^JWT_SECRET_BASE64=.*|JWT_SECRET_BASE64=$(openssl rand -base64 32)|" .env
+          sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -hex 16)|" .env
+          sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(openssl rand -hex 32)|" .env
+          sed -i "s|^APP_IMAGE=.*|APP_IMAGE=$IMAGE@$DIGEST|" .env
+
+      - name: Start app and database
+        run: $COMPOSE up -d
+
+      - name: Wait for app
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs -o /dev/null http://127.0.0.1:8080/login; then
+              echo "app is up after $((i * 2))s"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "app did not respond within 120s"
+          exit 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.13.0
+
+      # 3. 운영 설정으로 띄운 바로 그 이미지에서 회원가입부터 SQL 생성까지 실행한다.
+      # 러너가 amd64라 arm64 이미지는 실행되지 않는다. ARM 서버에서는 배포 후 스모크 테스트가 첫 실행이다
+      - name: Smoke test
+        run: node scripts/smoke-test.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8080
+
+      # 4. 같은 digest에 latest를 붙인다. 다시 빌드하지 않고 태그만 추가한다
+      - name: Promote to latest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          # digest는 매니페스트 원본의 sha256이다. latest가 테스트한 digest를 가리키는지 확인한다
+          latest="sha256:$(docker buildx imagetools inspect --raw "$IMAGE:latest" | sha256sum | cut -d' ' -f1)"
+          echo "tested: $DIGEST"
+          echo "latest: $latest"
+          test "$latest" = "$DIGEST"
+
+      - name: Show app logs on failure
+        if: failure()
+        run: $COMPOSE logs app db redis
+
+      - name: Stop containers
+        if: always()
+        run: $COMPOSE down -v

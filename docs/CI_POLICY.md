@@ -23,7 +23,7 @@
 | 2.2.2 | 2026-11-20 | `ci-docker`의 API 문서 확인 기준을 "200이 아님"에서 "404"로 (없는 경로가 500을 주던 버그 수정에 맞춤) | #23 |
 | 2.2.3 | 2026-11-23 | 인증 세션 저장소 Redis 추가에 맞춰 `ci-docker`가 `REDIS_PASSWORD`를 실행마다 만들고 Redis도 함께 기동, 통합 테스트에 Redis 컨테이너(`redis:8.2-alpine`) 추가 | #28 |
 | 2.3.0 | 2026-11-28 | `ci-docker`에 운영 설정 스모크 테스트 추가: 기동한 앱에서 회원가입 → 로그인 → 작업 공간 → 엔티티·속성·관계 입력 → SQL 생성(`scripts/smoke-test.mjs`, `actions/setup-node@v7`, Node 24.13.0). DB 사용자 이름을 `erd_ci`로 두어 스키마 이름과 다르게 한다 | - |
-| 2.4.0 | 2026-11-28 | `publish-image` 추가: main push마다 운영 이미지를 GHCR(`ghcr.io/<owner>/<repo>`)에 `sha-<커밋>`·`latest` 태그로 올린다. `linux/amd64`·`linux/arm64`. `Dockerfile` 빌드 단계를 빌드 장비 플랫폼(`$BUILDPLATFORM`)에서 실행 | - |
+| 2.4.0 | 2026-11-28 | `release-image` 추가: main push마다 운영 이미지를 한 번만 빌드(`linux/amd64`·`linux/arm64`)해 GHCR에 `sha-<커밋>`으로 올리고, 그 digest를 그대로 운영 compose로 띄워 스모크 테스트한 뒤 통과하면 같은 digest에 `latest`를 붙인다. `Dockerfile` 빌드 단계를 빌드 장비 플랫폼(`$BUILDPLATFORM`)에서 실행 | - |
 
 ## 1. 현재 CI 구성
 
@@ -33,13 +33,13 @@
 | | `ci-integration`: 통합 테스트 | `.github/workflows/ci-integration.yml` |
 | | 공통 재사용 workflow (두 workflow가 호출) | `.github/workflows/_maven-test.yml` |
 | | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL·Redis를 띄워 응답 확인 (보고용) | `.github/workflows/ci-docker.yml` |
-| 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (`ci-unit`·`ci-integration`·`ci-docker` 동일). `publish-image`는 `main` push와 수동 실행만 | 각 파일 `on:` |
+| 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (`ci-unit`·`ci-integration`·`ci-docker` 동일). `release-image`는 `main` push와 수동 실행만 | 각 파일 `on:` |
 | 중복 실행 취소 | 같은 PR에 새 커밋이 push되면 진행 중인 이전 실행을 취소한다. `main` push는 취소하지 않는다 | 각 파일 `concurrency:` |
 | 실행 환경 | `ubuntu-latest`, JDK 21 (temurin, `actions/setup-java@v6`, maven 캐시), `actions/checkout@v7` | `_maven-test.yml` |
 | 실행 명령 | `ci-unit`: `bash ./mvnw -B clean package -Dgroups=unit` | `ci-unit.yml` |
 | | `ci-integration`: `bash ./mvnw -B clean test -Dgroups=integration` | `ci-integration.yml` |
 | | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사하고 `JWT_SECRET_BASE64`·`ADMIN_PASSWORD`·`REDIS_PASSWORD`를 `openssl rand`로 채움 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200, `/v3/api-docs`가 404(운영 기본값에서 Swagger 꺼짐) → 스모크 테스트(아래) | `ci-docker.yml` |
-| 이미지 배포 | `publish-image`: `main` push(와 수동 실행)마다 QEMU·Buildx로 `linux/amd64`·`linux/arm64` 이미지를 만들어 GHCR에 올린다. 태그는 `sha-<7자리>`(배포·롤백 기준)와 `latest`. 인증은 `GITHUB_TOKEN`(`packages: write`)만 쓴다. 이미지 저장만 하고 서버 반영은 사람이 한다(`docs/DEPLOY.md`). 중간 취소하지 않는다. merge 조건과 무관하다 | `.github/workflows/publish-image.yml`, `Dockerfile` |
+| 이미지 배포 | `release-image`: `main` push(와 수동 실행)마다 ① QEMU·Buildx로 `linux/amd64`·`linux/arm64` 이미지를 **한 번만** 빌드해 GHCR에 `sha-<7자리>`로 올림 ② 그 digest를 태그가 아닌 digest로 지정해 `compose.yaml + compose.prod.yaml + compose.image.yaml`로 기동(빌드 안 함, DB 사용자 `erd_ci`) ③ 스모크 테스트 ④ 통과하면 `imagetools create`로 같은 digest에 `latest`를 붙이고, `latest`가 테스트한 digest인지 확인. 실패하면 `latest`를 옮기지 않는다. 테스트한 이미지와 배포하는 이미지를 같게 하기 위해서다(따로 빌드하면 베이스 이미지 태그 갱신·코드 조합·빌드 환경 차이로 달라질 수 있다). 러너가 amd64라 arm64 이미지는 스모크 테스트를 거치지 않는다. 실패한 이미지도 `sha-` 태그로 남으므로 서버는 이 workflow가 성공한 커밋만 배포한다. 인증은 `GITHUB_TOKEN`(`packages: write`)만 쓴다. 서버 반영은 사람이 한다(`docs/DEPLOY.md`). 중간 취소하지 않는다. merge 조건과 무관하다 | `.github/workflows/release-image.yml`, `deploy/compose.image.yaml`, `Dockerfile` |
 | 운영 설정 스모크 테스트 | `ci-docker`가 띄운 앱에서 핵심 흐름 하나(회원가입 → 로그인 → 작업 공간 생성·선택 → 엔티티·속성·관계 5줄 입력 → SQL 생성, `CREATE TABLE` 3개와 외래 키 확인)를 실행한다. 테스트용 `application.properties`가 운영 설정을 통째로 대체하므로, 설정에 따라 달라지는 동작은 통합 테스트로 보장되지 않아 여기서 잡는다. DB 사용자 이름은 `erd_ci`로 스키마 이름(`erd`)과 다르게 둔다(같으면 검색 경로 덕분에 스키마 지정 누락이 드러나지 않는다). 의존성 없는 Node 스크립트이며 `BASE_URL`로 대상을 정해 배포 후 확인에도 쓴다 | `scripts/smoke-test.mjs` |
 | 통합 테스트 DB | Testcontainers 2.0.5, PostgreSQL `postgres:18` (운영 compose와 같은 버전, CI 러너의 Docker 사용). 버전은 `pom.xml`의 `testcontainers.version` 속성으로 Spring Boot 관리 버전을 덮어씀 | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 통합 테스트 Redis | Testcontainers, `redis:8.2-alpine` (운영 compose와 같은 버전) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |

@@ -1,11 +1,11 @@
 # 배포 절차
 
-운영 서버 한 대에 Docker Compose로 배포한다. 이미지는 CI(`publish-image`)가 만들고, 서버는 내려받아 실행만 한다.
+운영 서버 한 대에 Docker Compose로 배포한다. 이미지는 CI(`release-image`)가 main에서 한 번 빌드하고 스모크 테스트까지 통과시킨 것을 쓰고, 서버는 내려받아 실행만 한다.
 
 ## 1. 구조
 
 ```
-[GitHub] main merge → publish-image → ghcr.io/<owner>/<repo>:sha-<커밋>, :latest
+[GitHub] main merge → release-image: 빌드 1회 → ghcr.io/<owner>/<repo>:sha-<커밋> → 그 digest로 스모크 테스트 → 통과하면 :latest
                                               │ docker compose pull
 [VM]                                          ▼
   nginx :80  ── /.well-known/acme-challenge/ (인증서 갱신), 그 밖은 301 → https
@@ -44,7 +44,7 @@ COMPOSE="docker compose --env-file .env -f deploy/compose.yaml -f deploy/compose
 - 도메인: DNS에 A 레코드(도메인 → VM 공인 IP). 인증서 발급 전에 반영되어 있어야 한다
 - 인증서 계정 이메일: Let's Encrypt 계정 등록과 복구에 쓴다 (`LETSENCRYPT_EMAIL`)
 - GitHub 토큰: 서버가 private 이미지를 받을 때 쓴다. Personal access token (classic), 권한은 `read:packages`만
-- 이미지: `main`에 merge된 뒤 `publish-image`가 성공해야 한다. 태그는 Actions 로그나 저장소의 Packages에서 확인한다
+- 이미지: `main`에 merge된 뒤 `release-image`가 **성공**해야 한다. 스모크 테스트에 실패한 커밋도 `sha-` 태그로 GHCR에 남으므로, 태그는 성공한 실행의 로그(`tested image: ...`)에서 확인한다
 
 ## 3. 처음 배포
 
@@ -124,7 +124,7 @@ BASE_URL=https://<도메인> node scripts/smoke-test.mjs
 
 ## 4. 업데이트
 
-1. 새 커밋이 `main`에 merge되고 `publish-image`가 성공했는지 확인한다
+1. 새 커밋이 `main`에 merge되고 `release-image`가 성공했는지 확인한다(스모크 테스트 통과). 실패한 커밋의 `sha-` 태그는 배포하지 않는다
 2. 서버의 `.env`에서 `APP_IMAGE` 태그를 새 `sha-<커밋>`으로 바꾼다
 3. 엔티티(테이블 구조)가 바뀐 버전이면 먼저 백업한다 (6장)
 4. 적용과 확인

@@ -1,0 +1,16 @@
+# 빌드하지 않고 이미 만든 이미지로 앱을 띄운다 (release-image workflow가 GHCR에 올린 이미지를 digest로 지정해 스모크 테스트할 때 쓴다).
+#
+# 커맨드 (저장소 루트에서 실행, .env에 APP_IMAGE=ghcr.io/<owner>/<repo>@sha256:... ):
+# docker compose --env-file .env \
+#  -f deploy/compose.yaml \
+#  -f deploy/compose.prod.yaml \
+#  -f deploy/compose.image.yaml \
+#  up -d
+#
+# 서버(compose.server.yaml)에도 같은 설정이 있다. 서버 명령을 바꾸지 않으려고 따로 둔다.
+
+services:
+
+  app:
+    build: !reset null
+    image: ${APP_IMAGE:?.env에 APP_IMAGE(띄울 이미지)를 넣어야 한다}
