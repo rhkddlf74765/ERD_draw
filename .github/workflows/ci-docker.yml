@@ -1,5 +1,5 @@
 # Docker 이미지 빌드와 기동 확인. 운영과 같은 compose(compose.yaml + compose.prod.yaml)로 앱과 PostgreSQL을 띄운다.
-# ci-unit·ci-integration이 잡지 못하는 프론트엔드 빌드 오류, Dockerfile 오류, 이미지 기동 실패를 PR에서 잡는다.
+# ci-unit·ci-integration이 잡지 못하는 프론트엔드 빌드 오류, Dockerfile 오류, 이미지 기동 실패, 운영 설정에서만 생기는 오류를 PR에서 잡는다.
 # 현재 merge 조건이 아니다 (보고용). 승격 기준은 CI 정책 2.2 참고.
 name: ci-docker
 
@@ -41,6 +41,8 @@ jobs:
       - name: Prepare .env
         run: |
           cp .env.example .env
+          # DB 사용자 이름을 스키마 이름(erd)과 다르게 둔다. 같으면 검색 경로 덕분에 스키마 지정 누락이 드러나지 않는다
+          sed -i "s|^POSTGRES_USER=.*|POSTGRES_USER=erd_ci|" .env
           sed -i "s|^JWT_SECRET_BASE64=.*|JWT_SECRET_BASE64=$(openssl rand -base64 32)|" .env
           sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -hex 16)|" .env
           sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(openssl rand -hex 32)|" .env
@@ -73,6 +75,18 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v3/api-docs)
           echo "/v3/api-docs -> $code"
           test "$code" = "404"
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.13.0
+
+      # 운영 설정으로 띄운 앱에서 회원가입부터 SQL 생성까지 실행한다. 테스트용 설정을 쓰는 통합 테스트가 잡지 못하는
+      # 설정 의존 문제(예: 스키마 지정 누락)를 잡기 위해서다. 배포 후 확인에도 같은 스크립트를 쓴다
+      - name: Smoke test
+        run: node scripts/smoke-test.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8080
 
       - name: Show app logs on failure
         if: failure()
