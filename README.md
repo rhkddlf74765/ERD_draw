@@ -267,3 +267,9 @@ BASE_URL=http://127.0.0.1:8080 node scripts/smoke-test.mjs   # 회원가입부�
 ```
 
 테스트: `bash ./mvnw clean package`(통합 테스트에 Docker 필요), `cd frontend && npm test`
+
+## 라이선스
+
+Copyright © 2026 rhkddlf74765. All rights reserved.
+
+이 저장소는 포트폴리오 열람용으로 공개합니다. 코드를 복사·수정·배포하거나 다른 프로젝트에 사용하는 것은 허락하지 않습니다.
