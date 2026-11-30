@@ -56,12 +56,24 @@ sudo usermod -aG docker $USER   # 다시 로그인하면 sudo 없이 docker를 �
 docker compose version          # v2.24 이상이어야 compose.server.yaml의 !reset을 읽는다
 ```
 
+### 3.1.1 스왑 2GB (메모리 2GB 서버)
+앱(JVM), PostgreSQL, Redis, nginx가 한 서버에서 돈다. 순간적으로 메모리가 몰릴 때 프로세스가 강제 종료되지 않도록 스왑을 둔다. `swappiness`를 낮춰 평소에는 거의 쓰지 않게 한다.
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab   # 재부팅해도 유지
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl -p /etc/sysctl.d/99-swappiness.conf
+free -h   # Swap 2.0Gi
+```
+
 ### 3.2 배포 파일 복사 (내 컴퓨터 → 서버)
 서버에는 소스 전체가 필요 없다. compose 파일, nginx 설정, 스모크 테스트만 복사한다.
 
 ```bash
 ssh <user>@<서버> 'mkdir -p ~/erd_draw'
 scp -r deploy scripts .env.example <user>@<서버>:~/erd_draw/
+# 또는 main과 정확히 같은 내용을 보내려면 저장소에서:
+# git archive origin/main deploy scripts .env.example | ssh <user>@<서버> 'mkdir -p ~/erd_draw && tar -x -C ~/erd_draw'
 ```
 
 ### 3.3 `.env` 만들기 (서버)
