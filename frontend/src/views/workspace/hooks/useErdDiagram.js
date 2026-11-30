@@ -1,14 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
-  saveErdDiagram,
   updateErdNodePosition,
   saveErdCanvasViewport,
 } from '../../../services/erdDiagramApi.js';
-import { calculateAutoLayout, updateNodePosition } from '../../../domains/erd/erdLayout.js';
+import { updateNodePosition } from '../../../domains/erd/erdLayout.js';
 import { validateDiagram } from '../../../domains/erd/erdDiagram.js';
 
 const DEFAULT_ERD_DIAGRAM_API = {
-  save: saveErdDiagram,
   updateNodePosition: updateErdNodePosition,
   saveCanvasViewport: saveErdCanvasViewport,
 };
@@ -18,7 +16,6 @@ export function useErdDiagram({
   erdData,
   onDiagramChange,
   erdDiagramApi = DEFAULT_ERD_DIAGRAM_API,
-  layoutOptions,
   onError,
 } = {}) {
   const [saving, setSaving] = useState(false);
@@ -35,33 +32,6 @@ export function useErdDiagram({
 
     return nextDiagram;
   }, [erdData, onDiagramChange]);
-
-  const arrange = useCallback(() => {
-    const nextDiagram = calculateAutoLayout(erdData, layoutOptions);
-
-    if (nextDiagram !== erdData) {
-      onDiagramChange?.(nextDiagram);
-    }
-
-    return nextDiagram;
-  }, [erdData, layoutOptions, onDiagramChange]);
-
-  const persist = useCallback(async (diagram = erdData) => {
-    assertWorkspaceSelected(workspaceId);
-    setSaving(true);
-
-    try {
-      const response = await erdDiagramApi.save(workspaceId, diagram);
-      setLastError(null);
-      return response;
-    } catch (error) {
-      setLastError(error);
-      onError?.(error);
-      throw error;
-    } finally {
-      setSaving(false);
-    }
-  }, [erdData, erdDiagramApi, onError, workspaceId]);
 
   const commitNodePosition = useCallback(async (nodeId, x, y) => {
     assertWorkspaceSelected(workspaceId);
@@ -104,8 +74,6 @@ export function useErdDiagram({
     moveNode,
     commitNodePosition,
     commitViewport,
-    arrange,
-    persist,
   };
 }
 

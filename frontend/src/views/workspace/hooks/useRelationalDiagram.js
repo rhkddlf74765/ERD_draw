@@ -2,26 +2,20 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   generateRelationalDiagram,
   moveRelationalDiagramNode,
-  saveRelationalDiagramLayout,
   saveRelationalCanvasViewport,
 } from '../../../services/relationalDiagramApi.js';
 import { createEmptyRelationalDiagram, validateRelationalDiagram } from '../../../domains/relational/relationalDiagram.js';
-import {
-  calculateRelationalAutoLayout,
-  updateRelationalNodePosition,
-} from '../../../domains/relational/relationalLayout.js';
+import { updateRelationalNodePosition } from '../../../domains/relational/relationalLayout.js';
 
 const DEFAULT_RELATIONAL_DIAGRAM_API = {
   generate: generateRelationalDiagram,
   moveNode: moveRelationalDiagramNode,
-  saveLayout: saveRelationalDiagramLayout,
   saveCanvasViewport: saveRelationalCanvasViewport,
 };
 
 export function useRelationalDiagram({
   workspaceId,
   relationalDiagramApi = DEFAULT_RELATIONAL_DIAGRAM_API,
-  layoutOptions,
   onError,
 } = {}) {
   const [diagram, setDiagram] = useState(createEmptyRelationalDiagram);
@@ -72,27 +66,6 @@ export function useRelationalDiagram({
     }
   }, [onError, relationalDiagramApi, workspaceId]);
 
-  const arrange = useCallback(() => {
-    setDiagram((current) => calculateRelationalAutoLayout(current, layoutOptions));
-  }, [layoutOptions]);
-
-  const persist = useCallback(async () => {
-    assertWorkspaceSelected(workspaceId);
-    setSaving(true);
-
-    try {
-      await relationalDiagramApi.saveLayout(workspaceId, diagram);
-      setLastError(null);
-      return diagram;
-    } catch (error) {
-      setLastError(error);
-      onError?.(error);
-      throw error;
-    } finally {
-      setSaving(false);
-    }
-  }, [diagram, onError, relationalDiagramApi, workspaceId]);
-
   const commitViewport = useCallback(async (viewport) => {
     assertWorkspaceSelected(workspaceId);
     setSaving(true);
@@ -120,8 +93,6 @@ export function useRelationalDiagram({
     moveNode,
     commitNodePosition,
     commitViewport,
-    arrange,
-    persist,
   };
 }
 
