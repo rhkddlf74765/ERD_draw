@@ -126,7 +126,7 @@ BASE_URL=https://<도메인> node scripts/smoke-test.mjs
 
 1. 새 커밋이 `main`에 merge되고 `release-image`가 성공했는지 확인한다(스모크 테스트 통과). 실패한 커밋의 `sha-` 태그는 배포하지 않는다
 2. 서버의 `.env`에서 `APP_IMAGE` 태그를 새 `sha-<커밋>`으로 바꾼다
-3. 엔티티(테이블 구조)가 바뀐 버전이면 먼저 백업한다 (6장)
+3. 새 마이그레이션 파일(`src/main/resources/db/migration`)이 들어간 버전이면 먼저 백업한다 (6장). 앱이 시작할 때 Flyway가 아직 적용되지 않은 파일을 순서대로 적용한다
 4. 적용과 확인
 
 ```bash
@@ -136,15 +136,35 @@ $COMPOSE logs --tail=100 app
 
 `latest`는 쓰지 않는다. 지금 무엇이 떠 있는지와 어디로 되돌릴지가 태그로 남아야 하기 때문이다.
 
+### 4.1 Flyway 도입 버전의 첫 배포 (한 번만)
+Flyway 도입 전의 DB는 Hibernate(`ddl-auto=update`)가 만든 테이블만 있고 Flyway 이력 테이블이 없다. 이 상태에서 새 버전이 뜨면 Flyway가 "V1(도입 시점의 스키마)이 이미 적용됨"으로 표시만 하고(baseline) V1을 실행하지 않는다. 데이터는 바뀌지 않는다.
+
+```bash
+# 1) 백업 (6장)
+# 2) 4번의 적용 명령으로 새 버전 실행
+# 3) baseline 표시 확인: version 1, type BASELINE, success t
+$COMPOSE exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version, type, success from erd.flyway_schema_history"'
+```
+
+- 앱이 `Schema-validation` 오류로 뜨지 않으면, DB 스키마가 도입 시점의 엔티티와 다르다(예: 도입 전 버전에서 바뀐 엔티티가 반영되지 않은 DB). 백업으로 되돌리고 원인을 확인한다
+- 시작 로그의 `Flyway upgrade recommended: PostgreSQL 18 ... not been tested` 경고는 Flyway 11.7이 PostgreSQL 17까지만 공식 지원해서 나온다. 테스트와 스모크 테스트는 PostgreSQL 18에서 통과했다
+
+### 4.2 스키마 변경 (개발)
+- 스키마는 Flyway만 바꾼다. 앱의 Hibernate는 엔티티와 스키마가 맞는지 검사만 하고(`ddl-auto=validate`), 다르면 시작하지 않는다
+- 엔티티를 바꾸면 같은 변경에서 `V<다음 번호>__<설명>.sql`을 추가한다. 이미 merge된 마이그레이션 파일은 고치지 않는다(체크섬이 달라져 앱이 시작하지 않는다)
+- enum 필드에 값을 추가하면 마이그레이션으로 그 컬럼의 CHECK 제약(`<테이블>_<컬럼>_check`)도 바꾼다. 바꾸지 않으면 새 값을 저장할 때 실패한다
+- 스키마 이름(`erd.`)은 파일에 쓰지 않는다. `DB_SCHEMA` 설정으로 정해진다
+- 통합 테스트는 매 컨텍스트마다 빈 스키마에 마이그레이션을 처음부터 적용하므로, 엔티티와 마이그레이션이 다르면 테스트에서 먼저 드러난다
+
 ## 5. 롤백
 
 `.env`의 `APP_IMAGE`를 이전 `sha-` 태그로 되돌리고 4번의 적용 명령을 실행한다.
-DB 구조는 되돌아가지 않는다. `ddl-auto=update`는 컬럼을 추가만 하므로, 이전 버전은 보통 그대로 뜬다. 데이터까지 되돌려야 하면 6장의 백업으로 복원한다.
+DB 구조는 되돌아가지 않는다. 이전 버전은 DB에 자기보다 새 마이그레이션이 적용되어 있어도 무시하고 뜬다(Flyway 기본값). 다만 새 마이그레이션이 컬럼을 지우거나 바꿨다면 이전 버전의 Hibernate 검사에서 시작이 실패하므로, 6장의 백업으로 복원한다.
 
 ## 6. 백업과 복원
 
 ```bash
-# 백업 (서버). 엔티티를 바꾼 버전을 배포하기 전에 반드시 한다
+# 백업 (서버). 새 마이그레이션이 들어간 버전을 배포하기 전에 반드시 한다
 $COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backup-$(date +%Y%m%d-%H%M).dump
 
 # 복원 (앱을 멈추고 한다)
@@ -158,7 +178,8 @@ $COMPOSE start app
 ## 7. 하지 말 것
 
 - `docker compose down -v`: 볼륨까지 지워 DB, 세션, 인증서가 모두 사라진다. 멈출 때는 `$COMPOSE down`(볼륨 유지)이나 `stop`
-- 배포 후 엔티티 필드 이름 변경·삭제·타입 변경: `ddl-auto=update`가 반영하지 않는다. 필요하면 백업 후 진행한다 (README "알려진 한계")
+- 이미 적용된 마이그레이션 파일 수정: 체크섬이 달라져 앱이 시작하지 않는다. 바꿀 것은 새 파일로 만든다 (4.2)
+- `flyway clean`: 스키마의 모든 테이블을 지운다. 운영 설정은 clean을 막아 두었고(Spring Boot 기본값), 테스트 설정에서만 허용한다
 - 인증서 볼륨(`letsencrypt`) 삭제: 재발급이 필요하고, 짧은 시간에 여러 번 재발급하면 Let's Encrypt 한도에 걸린다
 - 8080·5432·6379 포트를 방화벽에서 여는 것
 
