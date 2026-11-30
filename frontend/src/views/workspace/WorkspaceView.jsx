@@ -129,15 +129,11 @@ export function WorkspaceView({
               <h1 className="panel-title">Repository Viewer</h1>
               <p className="panel-description">Review ER, relational, and SQL results in one workspace.</p>
             </div>
-            <div className="status-pill">Idle</div>
           </div>
 
           <ErdDiagramPanel
             diagram={erdDiagram.erdData}
             valid={erdDiagram.isValid}
-            saving={erdDiagram.saving}
-            onArrange={erdDiagram.arrange}
-            onPersist={erdDiagram.persist}
             onMoveNode={erdDiagram.moveNode}
             onMoveNodeCommit={erdDiagram.commitNodePosition}
             onViewportCommit={erdDiagram.commitViewport}
@@ -146,13 +142,8 @@ export function WorkspaceView({
           <section className="repo-section">
             <RelationalDiagramPanel
               diagram={relationalDiagram.diagram}
-              valid={relationalDiagram.isValid}
               loading={relationalDiagram.loading}
-              saving={relationalDiagram.saving}
-              hasGenerated={relationalDiagram.hasGenerated}
               onGenerate={relationalDiagram.generate}
-              onArrange={relationalDiagram.arrange}
-              onPersist={relationalDiagram.persist}
               onMoveNode={relationalDiagram.moveNode}
               onNodeMoveCommit={relationalDiagram.commitNodePosition}
               onViewportCommit={relationalDiagram.commitViewport}

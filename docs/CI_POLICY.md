@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 2.4.0** (2026-11-28)
+> **CI 정책 버전: 2.4.1** (2026-11-30)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -24,6 +24,7 @@
 | 2.2.3 | 2026-11-23 | 인증 세션 저장소 Redis 추가에 맞춰 `ci-docker`가 `REDIS_PASSWORD`를 실행마다 만들고 Redis도 함께 기동, 통합 테스트에 Redis 컨테이너(`redis:8.2-alpine`) 추가 | #28 |
 | 2.3.0 | 2026-11-28 | `ci-docker`에 운영 설정 스모크 테스트 추가: 기동한 앱에서 회원가입 → 로그인 → 작업 공간 → 엔티티·속성·관계 입력 → SQL 생성(`scripts/smoke-test.mjs`, `actions/setup-node@v7`, Node 24.13.0). DB 사용자 이름을 `erd_ci`로 두어 스키마 이름과 다르게 한다 | - |
 | 2.4.0 | 2026-11-28 | `release-image` 추가: main push마다 운영 이미지를 한 번만 빌드(`linux/amd64`·`linux/arm64`)해 GHCR에 `sha-<커밋>`으로 올리고, 그 digest를 그대로 운영 compose로 띄워 스모크 테스트한 뒤 통과하면 같은 digest에 `latest`를 붙인다. `Dockerfile` 빌드 단계를 빌드 장비 플랫폼(`$BUILDPLATFORM`)에서 실행 | - |
+| 2.4.1 | 2026-11-30 | 통합 테스트 스키마를 Hibernate `create-drop`에서 Flyway 마이그레이션(컨텍스트마다 clean → migrate)으로. workflow·merge 조건은 그대로 | - |
 
 ## 1. 현재 CI 구성
 
@@ -43,7 +44,7 @@
 | 운영 설정 스모크 테스트 | `ci-docker`가 띄운 앱에서 핵심 흐름 하나(회원가입 → 로그인 → 작업 공간 생성·선택 → 엔티티·속성·관계 5줄 입력 → SQL 생성, `CREATE TABLE` 3개와 외래 키 확인)를 실행한다. 테스트용 `application.properties`가 운영 설정을 통째로 대체하므로, 설정에 따라 달라지는 동작은 통합 테스트로 보장되지 않아 여기서 잡는다. DB 사용자 이름은 `erd_ci`로 스키마 이름(`erd`)과 다르게 둔다(같으면 검색 경로 덕분에 스키마 지정 누락이 드러나지 않는다). 의존성 없는 Node 스크립트이며 `BASE_URL`로 대상을 정해 배포 후 확인에도 쓴다 | `scripts/smoke-test.mjs` |
 | 통합 테스트 DB | Testcontainers 2.0.5, PostgreSQL `postgres:18` (운영 compose와 같은 버전, CI 러너의 Docker 사용). 버전은 `pom.xml`의 `testcontainers.version` 속성으로 Spring Boot 관리 버전을 덮어씀 | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 통합 테스트 Redis | Testcontainers, `redis:8.2-alpine` (운영 compose와 같은 버전) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
-| 테스트 설정 | 테스트용 datasource 설정 | `src/test/resources/application.properties` |
+| 테스트 설정 | 테스트용 datasource 설정. 스키마는 운영과 같이 Flyway 마이그레이션(`src/main/resources/db/migration`)으로 만들고 Hibernate는 검사만 한다(`ddl-auto=validate`). 테스트 컨텍스트가 뜰 때마다 스키마를 지우고 처음부터 다시 적용한다(clean → migrate, clean은 테스트 설정에서만 허용). 엔티티와 마이그레이션이 다르면 통합 테스트가 시작 단계에서 실패한다 | `src/test/resources/application.properties`, `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 테스트 분류 | JUnit 태그 `unit` / `integration` (2.4) | `src/test/java/com/example/ERD_generator/support/UnitTest.java`, `IntegrationTest.java` |
 | 빌드 도구 | Maven 3.9.12 (Wrapper 3.3.4). CI도 wrapper를 사용 | `.mvn/wrapper/maven-wrapper.properties` |
 
