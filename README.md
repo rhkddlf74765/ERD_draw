@@ -214,11 +214,12 @@ PostgreSQL은 참조하는 쪽 외래 키 컬럼에 인덱스를 자동으로 �
 | `ci-unit` | 단위 테스트와 패키징 (PR merge 조건) |
 | `ci-integration` | Testcontainers로 운영과 같은 PostgreSQL 18·Redis 8.2를 띄운 통합 테스트 (PR merge 조건) |
 | `ci-docker` | 운영 이미지를 빌드해 운영 compose로 띄우고 스모크 테스트 |
+| `ci-secrets` | gitleaks로 PR의 커밋과 현재 파일에서 비밀값 검사 (PR merge 조건) |
 | `release-image` | 위의 릴리스 구조 (main merge 후) |
 
 - 테스트: 백엔드 635개, 프론트엔드 75개. 테스트 이름은 한국어 동작 명세로 씁니다(예: "같은 토큰으로 동시에 요청하면 매번 한 요청만 회전하고 나머지는 유예 응답을 받는다").
 - 스키마는 Flyway 마이그레이션으로 관리하고 Hibernate는 검사(`validate`)만 합니다. 통합 테스트도 같은 마이그레이션으로 스키마를 만들어, 엔티티와 마이그레이션이 다르면 실패합니다.
-- 비밀값 커밋은 `pre-commit` hook(gitleaks)으로 막고, CI는 실행마다 임의의 비밀값을 만들어 씁니다. 운영 비밀값에는 기본값이 없어 빠지면 앱이 시작하지 않습니다.
+- 비밀값 커밋은 `pre-commit` hook과 `ci-secrets`가 같은 gitleaks 설정으로 두 번 막습니다. 기본 규칙이 놓치는 "설정 파일에 적은 평범한 비밀번호"도 잡도록 규칙을 더했습니다. CI는 실행마다 임의의 비밀값을 만들어 씁니다. 운영 비밀값에는 기본값이 없어 빠지면 앱이 시작하지 않습니다.
 - CI 설정과 기준은 [docs/CI_POLICY.md](docs/CI_POLICY.md)에 버전으로 관리합니다.
 
 ### 배포
