@@ -47,6 +47,17 @@ frontend/node_modules/
 *.tar.gz
 *.zip
 
+### 키·인증서·DB 덤프·로컬 전용 설정 (비밀값이 들어 있을 수 있다. CI 정책 3장) ###
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.dump
+backups/
+application-local.properties
+application-local.yml
+
 ### draw.io 자동 백업 ###
 *.drawio.bkp
 
