@@ -1,0 +1,28 @@
+# gitleaks 설정 (CI 정책 3장). pre-commit hook과 ci-secrets workflow가 함께 쓴다.
+# 기본 규칙은 토큰·키처럼 형식이 정해진 값만 잡고, 설정 파일의 평범한 비밀번호는 잡지 못한다.
+# 그래서 설정 파일에 비밀번호를 직접 적는 경우를 잡는 규칙을 하나 더한다.
+
+title = "ERD_draw gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "config-file-literal-secret"
+description = "설정 파일의 password·secret·token·key 값을 환경변수가 아닌 실제 문자열로 적었다"
+path = '''(?i)(\.properties|\.ya?ml|(^|/)\.env[^/]*|\.conf|\.template)$'''
+# 이름에 password·secret 등이 들어간 키의 값이 ${...}, $(...)가 아닌 문자열이면 잡는다
+# 줄바꿈을 넘지 않는다(빈 값 다음 줄을 값으로 읽지 않게). compose의 ${VAR:?오류 문구}는 값이 아니므로 ?로 시작하면 건너뛴다.
+# ${VAR:-기본값}의 기본값은 잡는다(기본값으로 비밀번호를 넣는 경우).
+regex = '''(?i)(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key)[a-z0-9_.\-]*[ \t]*[:=][ \t]*["']?([^\s"'$#{}|*(?][^\s"'$|*(}]{3,})'''
+secretGroup = 1
+keywords = ["password", "passwd", "pwd", "secret", "token", "api_key", "api-key", "apikey", "private_key", "private-key"]
+
+[[rules.allowlists]]
+description = "운영 비밀값이 아닌 값: 테스트 전용(test-only- 접두어), 예시 파일의 자리표시자, 기록에서 지운 자리"
+regexTarget = "secret"
+regexes = [
+    '''^test-only-''',
+    '''^(?i)change_?me$''',
+    '''^REMOVED$''',
+]
