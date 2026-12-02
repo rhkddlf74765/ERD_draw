@@ -4,6 +4,7 @@ import {
   fetchWorkspaces,
   selectWorkspace,
 } from '../services/workspaceApi.js';
+import { bindExampleButton } from '../views/tutorial/exampleButton.js';
 
 const listRoot = document.getElementById('workspace-select-list');
 const emptyState = document.getElementById('workspace-empty-state');
@@ -42,6 +43,9 @@ nameInput?.addEventListener('keydown', (event) => {
 });
 
 logoutButton?.addEventListener('click', () => logout());
+
+// 작업 공간이 하나도 없을 때의 안내 카드에 있는 "Start with an example" 버튼
+bindExampleButton(document.getElementById('workspace-example-btn'), setMessage);
 
 async function renderWorkspaces() {
   try {

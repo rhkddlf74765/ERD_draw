@@ -1345,6 +1345,29 @@ button {
   padding: 20px;
 }
 
+.workspace-select-empty p {
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+
+.workspace-empty-title {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.workspace-empty-actions,
+.workspace-select-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.workspace-empty-actions a,
+.workspace-select-header-actions a,
+.topbar a.toolbar-btn {
+  text-decoration: none;
+}
+
 .landing-page {
   min-height: 100vh;
   padding: 36px 24px;

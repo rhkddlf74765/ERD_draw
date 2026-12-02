@@ -17,7 +17,10 @@
             Choose the workspace you want to work in. Existing work is restored when you open it.
           </p>
         </div>
-        <button type="button" class="toolbar-btn" id="workspace-select-logout-btn">Log out</button>
+        <div class="workspace-select-header-actions">
+          <a class="toolbar-btn" th:href="@{/tutorial}">Tutorial</a>
+          <button type="button" class="toolbar-btn" id="workspace-select-logout-btn">Log out</button>
+        </div>
       </div>
 
       <div class="workspace-select-create">
@@ -35,7 +38,12 @@
       <section>
         <div class="workspace-select-section-title">My workspaces</div>
         <div class="workspace-select-empty hidden" id="workspace-empty-state">
-          You do not have any workspaces yet. Create one above to get started.
+          <p class="workspace-empty-title">New to the ERD DSL?</p>
+          <p>Read the short tutorial, or start from a ready-made library example and edit it. You can also create an empty workspace above.</p>
+          <div class="workspace-empty-actions">
+            <a class="toolbar-btn" th:href="@{/tutorial}">Read the tutorial</a>
+            <button type="button" class="toolbar-btn primary" id="workspace-example-btn">Start with an example</button>
+          </div>
         </div>
         <div class="workspace-select-list" id="workspace-select-list"></div>
       </section>

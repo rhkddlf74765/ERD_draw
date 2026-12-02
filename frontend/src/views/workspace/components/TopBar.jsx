@@ -16,6 +16,8 @@ export function TopBar({
         <nav className="toolbar-menu" aria-label="workspace settings">
           <button className="toolbar-btn" type="button" onClick={onToggleSettings}>Settings</button>
           <button className="toolbar-btn" type="button" onClick={onOpenWorkspaces}>Workspaces</button>
+          {/* 편집 중인 화면을 떠나지 않도록 새 탭에서 연다 */}
+          <a className="toolbar-btn" href="/tutorial" target="_blank" rel="noopener">Help</a>
         </nav>
       </div>
 
