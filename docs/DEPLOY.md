@@ -148,16 +148,31 @@ unset SMOKE_EMAIL SMOKE_PASSWORD
 ## 4. 업데이트
 
 1. 새 커밋이 `main`에 merge되고 `release-image`가 성공했는지 확인한다(스모크 테스트 통과). 실패한 커밋의 `sha-` 태그는 배포하지 않는다
-2. 서버의 `.env`에서 `APP_IMAGE` 태그를 새 `sha-<커밋>`으로 바꾼다
-3. 새 마이그레이션 파일(`src/main/resources/db/migration`)이 들어간 버전이면 먼저 백업한다 (6장). 앱이 시작할 때 Flyway가 아직 적용되지 않은 파일을 순서대로 적용한다
-4. 적용과 확인
+2. 배포 스크립트가 바뀌었으면 서버의 `scripts/`를 main과 맞춘다 (3.2의 `git archive` 명령)
+3. 서버에서 배포 스크립트를 실행한다
 
 ```bash
-$COMPOSE pull app && $COMPOSE up -d app
-$COMPOSE logs --tail=100 app
+cd ~/erd_draw
+scripts/deploy.sh sha-<커밋>
 ```
 
-`latest`는 쓰지 않는다. 지금 무엇이 떠 있는지와 어디로 되돌릴지가 태그로 남아야 하기 때문이다.
+스크립트가 하는 일 (`scripts/deploy.sh`):
+
+| 순서 | 동작 | 실패하면 |
+|---|---|---|
+| 1 | 태그 형식(`sha-` + 커밋 7~40자리) 확인, 동시 실행 잠금 | 아무것도 바꾸지 않고 종료 코드 1 |
+| 2 | 새 이미지 받기 | 아무것도 바꾸지 않고 종료 코드 1 |
+| 3 | DB 백업 (6장, 배포마다) | 아무것도 바꾸지 않고 종료 코드 1 |
+| 4 | 지금 이미지를 `.deploy/previous`에 기록하고 `.env`의 `APP_IMAGE`를 바꾼 뒤 앱만 다시 띄운다 | - |
+| 5 | 앱이 새 이미지로 떠 있고 `http://127.0.0.1:8080/login`이 200을 주는지 최대 3분 확인 | 이전 이미지로 자동 복귀하고 종료 코드 1. 복귀도 실패하면 종료 코드 2(사람이 확인) |
+| 6 | `.deploy/history`에 결과 한 줄 | - |
+
+4. 내 컴퓨터에서 운영 스모크 테스트를 돌린다 (3.6). 실패하면 5장으로 되돌린다
+   - 스크립트는 기동까지만 확인한다. 로그인 이후 흐름은 고정 계정이 필요한데, 계정 값은 서버에 두지 않는다
+
+- `latest`는 쓰지 않는다. 지금 무엇이 떠 있는지와 어디로 되돌릴지가 태그로 남아야 하기 때문이다
+- 지금 상태 확인: `scripts/deploy.sh --status` (지금·이전 이미지, 최근 백업 3개, 최근 이력 5줄)
+- 새 마이그레이션이 들어간 버전은 앱이 시작할 때 Flyway가 적용한다. 기동이 실패해 이전 이미지로 돌아가도 이미 적용된 마이그레이션은 남는다(5장)
 
 ### 4.1 Flyway 도입 버전의 첫 배포 (한 번만)
 Flyway 도입 전의 DB는 Hibernate(`ddl-auto=update`)가 만든 테이블만 있고 Flyway 이력 테이블이 없다. 이 상태에서 새 버전이 뜨면 Flyway가 "V1(도입 시점의 스키마)이 이미 적용됨"으로 표시만 하고(baseline) V1을 실행하지 않는다. 데이터는 바뀌지 않는다.
@@ -181,22 +196,34 @@ $COMPOSE exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select
 
 ## 5. 롤백
 
-`.env`의 `APP_IMAGE`를 이전 `sha-` 태그로 되돌리고 4번의 적용 명령을 실행한다.
-DB 구조는 되돌아가지 않는다. 이전 버전은 DB에 자기보다 새 마이그레이션이 적용되어 있어도 무시하고 뜬다(Flyway 기본값). 다만 새 마이그레이션이 컬럼을 지우거나 바꿨다면 이전 버전의 Hibernate 검사에서 시작이 실패하므로, 6장의 백업으로 복원한다.
+```bash
+scripts/deploy.sh --rollback
+```
+
+- 마지막 배포 직전의 이미지(`.deploy/previous`)로 앱을 되돌리고 기동을 확인한다. 성공하면 기록을 맞바꾸므로, 한 번 더 실행하면 원래 이미지로 돌아간다
+- 롤백 이미지가 뜨지 않으면 원래 이미지로 돌아가고 종료 코드 1이다
+- 특정 태그로 가려면 `scripts/deploy.sh sha-<커밋>`을 쓴다(백업도 함께 한다)
+
+**이미지만 되돌린다. DB 구조는 되돌아가지 않는다.**
+- 이전 버전은 DB에 자기보다 새 마이그레이션이 적용되어 있어도 무시하고 뜬다(Flyway 기본값). 테이블·컬럼·인덱스를 추가만 한 마이그레이션이면 이것으로 충분하다
+- 새 마이그레이션이 컬럼을 지우거나 바꿨다면 이전 버전의 Hibernate 검사에서 시작이 실패한다. 이때는 6장의 백업으로 복원한다. 복원하면 배포 이후에 쓴 데이터는 사라진다
 
 ## 6. 백업과 복원
 
+배포 스크립트가 배포마다 `backups/backup-<시각>-before-<태그>.dump`로 백업한다(권한 600). 복원 도구로 읽히는지 확인하고, 최근 10개만 남긴다(오래된 것부터 삭제).
+
 ```bash
-# 백업 (서버). 새 마이그레이션이 들어간 버전을 배포하기 전에 반드시 한다
-$COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backup-$(date +%Y%m%d-%H%M).dump
+# 따로 백업할 때 (서버)
+$COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backups/backup-$(date +%Y%m%d-%H%M%S)-manual.dump
 
 # 복원 (앱을 멈추고 한다)
 $COMPOSE stop app
-$COMPOSE exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backup-<시각>.dump
+$COMPOSE exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/backup-<시각>-before-<태그>.dump
 $COMPOSE start app
 ```
 
-백업 파일은 서버 밖(내 컴퓨터 등)에도 복사해 둔다. 서버 디스크가 망가지면 함께 사라진다.
+- 복원은 앱 이미지도 그 백업 시점의 버전(파일 이름의 태그 직전 버전, `--status`의 이력 참고)으로 맞춘 뒤 한다. 새 마이그레이션이 적용되기 전의 DB이기 때문이다
+- 백업 파일은 서버 밖(내 컴퓨터 등)에도 복사해 둔다. 서버 디스크가 망가지면 함께 사라진다
 
 ## 7. 하지 말 것
 
