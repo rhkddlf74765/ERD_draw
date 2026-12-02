@@ -1,6 +1,6 @@
 # Docker 이미지 빌드와 기동 확인. 운영과 같은 compose(compose.yaml + compose.prod.yaml)로 앱과 PostgreSQL을 띄운다.
 # ci-unit·ci-integration이 잡지 못하는 프론트엔드 빌드 오류, Dockerfile 오류, 이미지 기동 실패, 운영 설정에서만 생기는 오류를 PR에서 잡는다.
-# 현재 merge 조건이 아니다 (보고용). 승격 기준은 CI 정책 2.2 참고.
+# merge 조건이다 (CI 정책 2.2, 4.0.0부터). 브랜치 보호의 필수 검사 이름은 job 이름 `docker`다.
 name: ci-docker
 
 on:
