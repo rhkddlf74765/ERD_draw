@@ -1,0 +1,83 @@
+# 배포 전용 SSM 명령 문서 (이름: erd-draw-deploy). 만드는 법과 시험 방법: docs/DEPLOY.md 9장.
+#
+# GitHub Actions의 배포 역할은 이 문서만 실행할 수 있다(github-deploy-role-policy.json).
+# 임의 셸 명령을 받는 AWS-RunShellScript 대신 이 문서를 쓰는 이유: 배포 역할의 권한이 새더라도
+# 서버에서 할 수 있는 일이 "정해진 커밋의 배포"와 "직전 이미지로 롤백"뿐이게 하기 위해서다.
+#
+# - deploy: 서버가 그 커밋의 deploy/·scripts/를 GitHub에서 받아 교체한 뒤 scripts/deploy.sh sha-<커밋 7자리>를 실행한다.
+#   compose 파일이나 배포 스크립트가 바뀐 커밋도 손으로 복사하지 않고 배포된다. 직전 내용은 deploy.prev/·scripts.prev/에 남긴다.
+#   .env, backups/, .deploy/, 인증서(Docker 볼륨)는 두 폴더 밖이라 바뀌지 않는다.
+# - rollback: scripts/deploy.sh --rollback (이미지만 직전 것으로. 파일은 동기화하지 않는다)
+# 입력값은 아래 형식만 받으므로 명령 문자열에 그대로 넣어도 다른 명령이 끼어들 수 없다. 스크립트 안에서도 한 번 더 검사한다.
+schemaVersion: "2.2"
+description: "erd_draw 배포: 커밋의 deploy/·scripts/ 동기화 후 deploy.sh 실행, 또는 직전 이미지로 롤백"
+parameters:
+  Action:
+    type: String
+    description: "deploy 또는 rollback"
+    allowedValues:
+      - deploy
+      - rollback
+  Commit:
+    type: String
+    description: "배포할 커밋의 40자리 SHA (rollback이면 none)"
+    default: "none"
+    allowedPattern: "^([0-9a-f]{40}|none)$"
+mainSteps:
+  - action: aws:runShellScript
+    name: deploy
+    inputs:
+      # 이미지 받기 + 백업 + 기동 확인(최대 180초)을 넉넉히 덮는다
+      timeoutSeconds: "900"
+      runCommand:
+        # 에이전트는 이 부분을 sh로 실행하므로 POSIX 문법만 쓰고, 실제 작업은 bash로 넘긴다
+        - |
+          set -eu
+          action='{{ Action }}'
+          commit='{{ Commit }}'
+
+          case "$action" in
+            deploy)
+              echo "$commit" | grep -Eqx '[0-9a-f]{40}' || { echo "deploy에는 40자리 커밋 SHA가 필요하다: $commit" >&2; exit 1; }
+              ;;
+            rollback) ;;
+            *) echo "알 수 없는 Action: $action" >&2; exit 1 ;;
+          esac
+
+          # 배포 파일과 Docker 로그인 정보(GHCR)는 ubuntu 사용자의 것이므로 그 사용자로 실행한다
+          runuser -u ubuntu -- bash -s -- "$action" "$commit" <<'SCRIPT'
+          set -euo pipefail
+          action=$1
+          commit=$2
+          readonly REPO=rhkddlf74765/ERD_draw
+          cd "$HOME/erd_draw"
+
+          if [ "$action" = rollback ]; then
+            exec scripts/deploy.sh --rollback
+          fi
+
+          # 동기화 중에 다른 배포가 끼어들지 않게 한다. deploy.sh 자신의 잠금(.deploy/lock)과는 다른 파일이다
+          mkdir -p .deploy
+          exec 8> .deploy/sync.lock
+          flock -n 8 || { echo "다른 배포가 진행 중이다" >&2; exit 1; }
+
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          echo "[sync] $REPO@$commit 의 deploy/, scripts/ 받기"
+          curl -fsSL --retry 3 -o "$work/src.tar.gz" "https://codeload.github.com/$REPO/tar.gz/$commit"
+          mkdir "$work/src"
+          # 압축 파일의 최상위 폴더는 <저장소 이름>-<커밋>이다
+          tar -xzf "$work/src.tar.gz" -C "$work/src" --strip-components=1 \
+            "${REPO#*/}-$commit/deploy" "${REPO#*/}-$commit/scripts"
+          [ -x "$work/src/scripts/deploy.sh" ] || { echo "[sync] 받은 파일에 실행 가능한 scripts/deploy.sh가 없다" >&2; exit 1; }
+
+          # 폴더를 통째로 바꿔 끼운다. 직전 내용은 .prev로 하나만 남긴다
+          for dir in deploy scripts; do
+            rm -rf "$dir.prev"
+            if [ -d "$dir" ]; then mv "$dir" "$dir.prev"; fi
+            mv "$work/src/$dir" "$dir"
+          done
+          echo "[sync] 완료 (직전 내용: deploy.prev/, scripts.prev/)"
+
+          exec scripts/deploy.sh "sha-${commit:0:7}"
+          SCRIPT
