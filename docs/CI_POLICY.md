@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 3.0.0** (2026-12-01)
+> **CI 정책 버전: 4.0.0** (2026-12-02)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -26,6 +26,7 @@
 | 2.4.0 | 2026-11-28 | `release-image` 추가: main push마다 운영 이미지를 한 번만 빌드(`linux/amd64`·`linux/arm64`)해 GHCR에 `sha-<커밋>`으로 올리고, 그 digest를 그대로 운영 compose로 띄워 스모크 테스트한 뒤 통과하면 같은 digest에 `latest`를 붙인다. `Dockerfile` 빌드 단계를 빌드 장비 플랫폼(`$BUILDPLATFORM`)에서 실행 | - |
 | 2.4.1 | 2026-11-30 | 통합 테스트 스키마를 Hibernate `create-drop`에서 Flyway 마이그레이션(컨텍스트마다 clean → migrate)으로. workflow·merge 조건은 그대로 | - |
 | 3.0.0 | 2026-12-01 | `ci-secrets` 추가와 merge 조건 편입: PR·main push의 커밋과 현재 파일을 gitleaks로 검사한다. `.gitleaks.toml` 추가: 기본 규칙에 더해 설정 파일에 비밀번호를 실제 문자열로 적는 경우를 잡는 규칙(예외: `test-only-` 접두어, `change_me`, `REMOVED`). `.gitignore`에 키·인증서·DB 덤프·로컬 설정 파일 추가. 설정 파일의 실제 비밀번호가 기록에 남아 저장소를 새로 옮긴 사고(2026-12-01) 후속. `ci-docker` 승격은 4.0.0으로 미룸 | - |
+| 4.0.0 | 2026-12-02 | `ci-docker`를 merge 조건으로 승격(승격 기준 충족). 저장소 공개로 merge 조건을 브랜치 보호로 강제: 필수 검사 4개, 최신 main과 맞춘 뒤 merge, 관리자 포함, force push·삭제 금지. merge 후 브랜치 자동 삭제를 새 저장소에 다시 켬. 자동 배포(Continuous Deployment) 1단계 | - |
 
 ## 1. 현재 CI 구성
 
@@ -34,7 +35,7 @@
 | 워크플로 | `ci-unit`: 단위 테스트 + jar 패키징 | `.github/workflows/ci-unit.yml` |
 | | `ci-integration`: 통합 테스트 | `.github/workflows/ci-integration.yml` |
 | | 공통 재사용 workflow (두 workflow가 호출) | `.github/workflows/_maven-test.yml` |
-| | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL·Redis를 띄워 응답 확인 (보고용) | `.github/workflows/ci-docker.yml` |
+| | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL·Redis를 띄워 응답 확인과 스모크 테스트 (merge 조건) | `.github/workflows/ci-docker.yml` |
 | | `ci-secrets`: 비밀값 검사. PR은 base..head, main push는 before..after 범위의 커밋과 현재 파일 전체를 gitleaks(v8.30.1, 공식 릴리스를 받아 sha256 대조)로 검사한다. 설정은 pre-commit hook과 같은 `.gitleaks.toml` (merge 조건) | `.github/workflows/ci-secrets.yml`, `.gitleaks.toml` |
 | 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (`ci-unit`·`ci-integration`·`ci-docker`·`ci-secrets` 동일). `release-image`는 `main` push와 수동 실행만 | 각 파일 `on:` |
 | 중복 실행 취소 | 같은 PR에 새 커밋이 push되면 진행 중인 이전 실행을 취소한다. `main` push는 취소하지 않는다 | 각 파일 `concurrency:` |
@@ -60,13 +61,14 @@ CI에 포함되지 않는 것:
 - 브랜치 생성, 커밋, push, merge는 사용자가 한다 (CLAUDE.md 1.4). Claude는 브랜치 이름과 커밋 메시지를 제안한다.
 
 ### 2.2 merge 조건
-- PR은 **`ci-unit`, `ci-integration`, `ci-secrets` workflow가 모두 통과**했을 때만 merge한다.
+- PR은 **`ci-unit`, `ci-integration`, `ci-secrets`, `ci-docker` workflow가 모두 통과**하고, **최신 `main`과 맞춘 상태**일 때만 merge한다.
   - `ci-secrets`는 3.0.0부터 merge 조건이다. 실패하면 값을 지우고 환경변수로 옮긴 뒤 커밋을 다시 만든다. 이미 push한 커밋에 실제 비밀값이 들어갔다면 그 값은 노출된 것으로 보고 바꾼다(기록을 다시 써도 GitHub에 예전 커밋이 남는다).
+  - `ci-docker`는 4.0.0부터 merge 조건이다. 보고용으로 시작해 승격 기준(연속 5개 PR에서 외부 요인 실패 0회, 캐시 적용 시 실행 시간 중앙값 5분 이하)을 충족했다(#20~#24, 이후 실행 약 1~4분). 외부 요인(이미지 다운로드, 캐시)으로 실패하면 원인을 확인한 뒤 재실행한다.
+  - 최신 `main`과 맞추는 이유: PR의 CI는 "PR + 그때의 main"을 검사한다. 그 사이 다른 PR이 merge되면 두 변경이 합쳐진 조합은 검사되지 않은 채 main에 들어가고, main은 곧 운영 배포 후보다. PR 화면의 "Update branch"로 맞추면 CI가 다시 돈다.
   - 1.x의 단일 workflow("Java CI with Maven") 기준은 2.0.0에서 폐지했다.
-- `ci-docker`는 아직 merge 조건이 아니다 (보고용). 외부 요인(이미지 다운로드, 캐시)으로 실패할 수 있는지 아직 확인되지 않았기 때문이다.
-  - 그래도 실패하면 merge하지 않고 원인을 먼저 확인한다. 외부 요인으로 확인되면 재실행한다.
-  - **승격 기준**: 연속 5개 PR에서 외부 요인 실패 0회, 캐시 적용 시 실행 시간 중앙값 5분 이하. 충족하면 merge 조건에 넣는다 (MAJOR 4.0.0).
-- GitHub 무료 플랜의 private 저장소는 브랜치 보호(필수 체크, 직접 push 금지)를 강제할 수 없다. 따라서 이 조건은 규칙으로 지킨다. 저장소를 공개하면 브랜치 보호로 위 세 workflow를 필수 체크로 건다.
+- 이 조건은 `main` 브랜치 보호로 강제한다 (저장소 공개로 사용 가능, 설정은 5.3에 기록).
+  - 필수 검사: `unit / test`, `integration / test`, `gitleaks`, `docker` (각 workflow의 job 이름)
+  - 최신 main과 맞춘 뒤 merge(`strict`), PR 필수(승인 0명, 혼자 하는 프로젝트), 관리자에게도 적용, force push·삭제 금지
   - Claude가 merge 관련 요청을 받으면 먼저 `gh pr checks <PR번호>`로 통과 여부를 확인하고 보고한다.
 
 ### 2.3 테스트 생략 금지
@@ -115,7 +117,7 @@ CI에 포함되지 않는 것:
   - 오탐으로 보이면 커밋을 멈추고, 예외로 등록할지(`.gitleaks.toml`) 사용자가 정한다.
   - 이미 공개된 JWT 기본 키와 관리자 비밀번호 기본값은 예외로 등록하지 않는다. 그 줄을 고칠 때 걸리면 기본값을 없애라는 신호로 본다 (노션 "다음 할 일" 보안 항목).
 - `pre-push`
-  - push 대상이 `main`이면 중단한다. GitHub 무료 플랜이라 브랜치 보호를 걸 수 없어 여기서 막는다 (2.2).
+  - push 대상이 `main`이면 중단한다. GitHub 브랜치 보호(2.2)도 거부하지만, 테스트를 돌리기 전에 로컬에서 먼저 막는다.
   - 브랜치를 push할 때 컴파일과 단위 테스트(`bash ./mvnw -B -q clean test -Dgroups=unit`, 로컬 약 15초)를 실행하고, 실패하면 중단한다. 통합 테스트는 Docker가 필요하고 오래 걸리므로 PR CI에 맡긴다.
   - 태그 push와 원격 브랜치 삭제는 코드가 바뀌지 않으므로 테스트하지 않는다.
 - `--no-verify`로 hook을 건너뛰는 것은 긴급할 때만 한다. 건너뛰었다면 PR 본문에 이유를 적는다.
@@ -152,6 +154,9 @@ CI에 포함되지 않는 것:
   - 예: `2.1.0`(load workflow 추가)을 되돌리면 → `2.2.0`, 이력에 "revert: 2.1.0 되돌림 (내용은 2.0.0과 동일)"
 - git 밖의 설정(GitHub 저장소 설정, Secrets 등)은 revert로 돌아가지 않으므로, 바꿨다면 이 문서에 기록하고 롤백 시 수동으로 되돌린다.
   - 2026-11-20: PR merge 후 원격 브랜치 자동 삭제 (`delete_branch_on_merge=true`). 되돌리기: `gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=false`
+    - 2026-12-01 새 저장소로 옮기며 꺼졌고, 4.0.0에서 다시 켰다. PR 화면에 "Update branch" 버튼을 항상 보여 주는 `allow_update_branch=true`도 함께 켰다. 되돌리기: 같은 명령에 `-F allow_update_branch=false`
+  - 2026-12-01 (3.0.0, 공개 전환): `main` 브랜치 보호. 필수 검사 `unit / test`·`integration / test`·`gitleaks`, PR 필수(승인 0명), 관리자 포함, force push·삭제 금지
+  - 2026-12-02 (4.0.0): 필수 검사에 `docker` 추가, 최신 main과 맞춘 뒤 merge(`strict=true`). 되돌리기: `gh api -X PATCH repos/<owner>/<repo>/branches/main/protection/required_status_checks -F strict=false -f 'contexts[]=unit / test' -f 'contexts[]=integration / test' -f 'contexts[]=gitleaks'`
 
 ### 5.4 외부 Action
 - 공식(`actions/*`)이거나 유지보수가 확인된 Action만 사용한다.
@@ -165,7 +170,6 @@ CI에 포함되지 않는 것:
 
 | 예정 버전 | 내용 |
 |---|---|
-| 4.0.0 | `ci-docker`를 merge 조건에 추가 (2.2의 승격 기준 충족 시) |
 | 미정 | contract 테스트 workflow (2.0.0 계획에서 이동. 현재 contract 테스트가 없음. 추가 시 2.4에 따라 태그와 workflow를 함께 추가) |
 | 미정 | E2E 테스트 (Playwright) |
 | 미정 | 프론트엔드 테스트(vitest)의 CI 포함 여부 |

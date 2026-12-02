@@ -1,7 +1,7 @@
 #!/bin/sh
 # push하기 전에 main 직접 push를 막고, 컴파일과 단위 테스트를 실행한다 (CI 정책 3장).
 # 설치: 저장소를 클론한 뒤 한 번 `git config core.hooksPath .githooks`
-# GitHub 무료 플랜이라 브랜치 보호를 걸 수 없어, main 보호를 여기서 한다 (CI 정책 2.2).
+# main 직접 push는 GitHub 브랜치 보호도 거부하지만, 테스트를 돌리기 전에 여기서 먼저 막는다 (CI 정책 2.2).
 # 통합 테스트는 Docker가 필요하고 오래 걸리므로 PR CI(ci-integration)에 맡긴다.
 
 zero_sha="0000000000000000000000000000000000000000"
