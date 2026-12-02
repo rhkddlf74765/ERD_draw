@@ -95,6 +95,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         // 데이터 없는 화면 HTML. Access가 만료돼도 JS가 실행되어 재발급할 수 있어야 한다
                         .requestMatchers(HttpMethod.GET, "/workspace/select", "/index").permitAll()
+                        // 문법 튜토리얼. 가입 전에도 읽을 수 있게 공개한다(예제 작업 공간 생성은 API라 로그인이 필요하다)
+                        .requestMatchers(HttpMethod.GET, "/tutorial").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/public/**", "/dist/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/error").permitAll()

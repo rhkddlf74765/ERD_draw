@@ -83,6 +83,18 @@ public class AuthController {
     }
 
     /**
+     * DSL 문법 튜토리얼 화면의 HTML을 돌려준다.
+     * 가입 전 방문자도 문법을 볼 수 있게 공개한다. 내용은 정적이며 사용자 데이터를 넣지 않는다.
+     *
+     * @return 뷰 이름
+     */
+    @GetMapping("/tutorial")
+    @Hidden
+    public String tutorialPage() {
+        return "tutorial";
+    }
+
+    /**
      * 편집기 화면의 HTML을 돌려준다.
      * Access 토큰이 만료돼도 화면의 JS가 재발급할 수 있도록 공개하므로, 이 템플릿에 사용자 데이터를 넣으면 안 된다.
      *

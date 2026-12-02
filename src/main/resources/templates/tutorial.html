@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSL Tutorial | ERD Editor</title>
+  <link rel="stylesheet" th:href="@{/public/css/style.css}" />
+</head>
+<body class="tutorial-page">
+  <main class="tutorial-shell">
+    <header class="tutorial-header">
+      <a class="auth-brand tutorial-brand" th:href="@{/}">ERD Editor</a>
+      <nav class="tutorial-nav" aria-label="tutorial navigation">
+        <a class="toolbar-btn" th:href="@{/workspace/select}">My workspaces</a>
+      </nav>
+    </header>
+
+    <section class="tutorial-intro card-surface">
+      <div class="landing-badge">Tutorial</div>
+      <h1>Learn the ERD DSL in 4 steps</h1>
+      <p>
+        Type one line at a time in the editor and press <kbd>Enter</kbd>. Each line updates the ER diagram right away.
+        When the design is ready, generate the relational model and the SQL from it.
+      </p>
+      <ul class="tutorial-rules">
+        <li>One line is one entity, one attribute, or one relationship.</li>
+        <li>An attribute line belongs to the nearest <code>Entity</code> or <code>Relation</code> line above it.</li>
+        <li>Keywords are case-sensitive: write <code>Entity</code> and <code>Relation</code> exactly. Write type names in capitals, such as <code>VARCHAR</code>.</li>
+      </ul>
+      <ol class="tutorial-toc">
+        <li><a href="#step-1">Entities and attributes</a></li>
+        <li><a href="#step-2">Keys and constraints</a></li>
+        <li><a href="#step-3">Relationships</a></li>
+        <li><a href="#step-4">Composite and multivalued attributes</a></li>
+        <li><a href="#example">Put it together: a library</a></li>
+      </ol>
+    </section>
+
+    <section class="tutorial-step card-surface" id="step-1">
+      <div class="tutorial-step-label">Step 1</div>
+      <h2>Entities and attributes</h2>
+      <p>Start a line with <code>Entity</code> to add an entity. Each following line adds an attribute as <code>name TYPE</code>.</p>
+      <div class="tutorial-example">
+        <pre class="tutorial-code"><code>Entity Book
+isbn VARCHAR
+title VARCHAR
+pages INT
+published DATE</code></pre>
+        <figure class="tutorial-figure">
+          <img th:src="@{/public/tutorial/step1-entity.png}" alt="ER diagram: the Book entity with isbn, title, pages and published attributes" loading="lazy" />
+          <figcaption>An entity is a rectangle, an attribute is an ellipse.</figcaption>
+        </figure>
+      </div>
+      <p class="tutorial-note">
+        Types: <code>INT</code>, <code>BIGINT</code>, <code>FLOAT</code>, <code>DOUBLE</code>, <code>VARCHAR</code>,
+        <code>BOOLEAN</code>, <code>DATE</code>, <code>TIME</code>, <code>DATETIME</code>, <code>TIMESTAMP</code>, <code>TIMEZONE</code>
+      </p>
+    </section>
+
+    <section class="tutorial-step card-surface" id="step-2">
+      <div class="tutorial-step-label">Step 2</div>
+      <h2>Keys and constraints</h2>
+      <p>Add constraints after the type. You can combine them on one line.</p>
+      <div class="tutorial-example">
+        <pre class="tutorial-code"><code>Entity Member
+id INT PK
+email VARCHAR UNIQUE NOT NULL
+name VARCHAR NOT NULL
+active BOOLEAN DEFAULT true</code></pre>
+        <figure class="tutorial-figure">
+          <img th:src="@{/public/tutorial/step2-keys.png}" alt="ER diagram: the Member entity with an underlined id key" loading="lazy" />
+          <figcaption>The primary key is underlined. Other constraints appear in the relational model and SQL.</figcaption>
+        </figure>
+      </div>
+      <table class="tutorial-table">
+        <thead><tr><th>Constraint</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>PK</code></td><td>Primary key. Several <code>PK</code> attributes make a composite key.</td></tr>
+          <tr><td><code>UNIQUE</code></td><td>No two rows can have the same value.</td></tr>
+          <tr><td><code>NOT NULL</code></td><td>A value is required.</td></tr>
+          <tr><td><code>DEFAULT value</code></td><td>The value used when none is given.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="tutorial-step card-surface" id="step-3">
+      <div class="tutorial-step-label">Step 3</div>
+      <h2>Relationships</h2>
+      <p>
+        Write <code>Relation Name [Entity CARDINALITY PARTICIPATION] -- [Entity CARDINALITY PARTICIPATION]</code>.
+        Lines after a relationship add attributes to the relationship itself.
+      </p>
+      <div class="tutorial-example">
+        <pre class="tutorial-code"><code>Entity Member
+id INT PK
+Entity Book
+isbn VARCHAR PK
+Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
+borrowedAt DATE</code></pre>
+        <figure class="tutorial-figure">
+          <img th:src="@{/public/tutorial/step3-relation.png}" alt="ER diagram: Member and Book connected by the Borrows relationship, with an arrow toward Member" loading="lazy" />
+          <figcaption>A relationship is a diamond. The arrow points to the <code>ONE</code> side.</figcaption>
+        </figure>
+      </div>
+      <table class="tutorial-table">
+        <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>ONE</code> / <code>MANY</code></td>
+            <td>How many of that entity one item on the other side can be related to. Here a book is borrowed by one member, and a member can borrow many books.</td>
+          </tr>
+          <tr>
+            <td><code>TOTAL</code> / <code>PARTIAL</code></td>
+            <td><code>TOTAL</code>: every item must take part. <code>PARTIAL</code>: taking part is optional. With <code>[Book MANY TOTAL]</code>, every book must have a member, so the foreign key becomes <code>NOT NULL</code>.</td>
+          </tr>
+          <tr>
+            <td><code>MANY</code> on both sides</td>
+            <td>Creates a separate table that holds both keys.</td>
+          </tr>
+          <tr>
+            <td>Three or more entities</td>
+            <td>Keep adding <code>-- [Entity ...]</code> to the same line.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="tutorial-step card-surface" id="step-4">
+      <div class="tutorial-step-label">Step 4</div>
+      <h2>Composite and multivalued attributes</h2>
+      <p>
+        <code>COMPOSITE Name</code> adds an attribute made of parts. Write each part as <code>Name.part TYPE</code>.
+        Add <code>[]</code> after a type for an attribute that can have several values.
+      </p>
+      <div class="tutorial-example">
+        <pre class="tutorial-code"><code>Entity Member
+id INT PK
+COMPOSITE Address
+Address.city VARCHAR
+Address.street VARCHAR
+phones VARCHAR[]</code></pre>
+        <figure class="tutorial-figure">
+          <img th:src="@{/public/tutorial/step4-composite.png}" alt="ER diagram: Member with a composite Address attribute made of city and street, and a phones attribute" loading="lazy" />
+          <figcaption>The parts of a composite attribute hang from it.</figcaption>
+        </figure>
+      </div>
+      <p class="tutorial-note">
+        In the tables, <code>city</code> and <code>street</code> become columns of <code>Member</code>,
+        and <code>phones</code> gets its own table, <code>Member_phones</code>.
+      </p>
+    </section>
+
+    <section class="tutorial-step card-surface" id="example">
+      <div class="tutorial-step-label">Example</div>
+      <h2>Put it together: a library</h2>
+      <p>Members borrow books, and authors write books. Copy these lines into a workspace, or start from the example.</p>
+      <div class="tutorial-example tutorial-example-wide">
+        <pre class="tutorial-code"><code>Entity Member
+id INT PK
+name VARCHAR NOT NULL
+email VARCHAR UNIQUE NOT NULL
+COMPOSITE Address
+Address.city VARCHAR
+Address.street VARCHAR
+phones VARCHAR[]
+Entity Book
+isbn VARCHAR PK
+title VARCHAR NOT NULL
+pages INT DEFAULT 0
+Entity Author
+id INT PK
+name VARCHAR NOT NULL
+Relation Writes [Author MANY PARTIAL] -- [Book MANY TOTAL]
+Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
+borrowedAt DATE</code></pre>
+        <figure class="tutorial-figure">
+          <img th:src="@{/public/tutorial/library-relational.png}" alt="Relational model: Author, Book, Member, Member_phones and Writes tables with primary and foreign keys" loading="lazy" />
+          <figcaption>
+            The relational model generated from these lines. <code>Writes</code> links authors and books,
+            and <code>Book</code> holds the foreign key to the member who borrowed it.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="tutorial-step card-surface">
+      <h2>Common mistakes</h2>
+      <table class="tutorial-table">
+        <thead><tr><th>You wrote</th><th>What happens</th><th>Write instead</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>entity Book</code></td>
+            <td>Read as an attribute named <code>entity</code> with the type <code>Book</code>, which does not exist.</td>
+            <td><code>Entity Book</code></td>
+          </tr>
+          <tr>
+            <td>An attribute on the first line</td>
+            <td>It has no entity to belong to.</td>
+            <td>Start with an <code>Entity</code> line.</td>
+          </tr>
+          <tr>
+            <td><code>Address.city VARCHAR</code> without <code>COMPOSITE Address</code></td>
+            <td>The part has no composite attribute to belong to.</td>
+            <td>Add <code>COMPOSITE Address</code> first.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

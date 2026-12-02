@@ -424,6 +424,16 @@ class AuthTokenFlowIntegrationTest extends AbstractIntegrationTest {
         }
 
         @Test
+        @DisplayName("로그인하지 않아도 문법 튜토리얼 화면의 HTML을 받는다")
+        void tutorialIsPublic() throws Exception {
+            // when
+            int status = mockMvc.perform(get("/tutorial")).andReturn().getResponse().getStatus();
+
+            // then
+            assertThat(status).isEqualTo(200);
+        }
+
+        @Test
         @DisplayName("Access 토큰이 없어도 편집기 화면의 HTML을 받는다")
         void editorIsPublic() throws Exception {
             // when

@@ -1557,3 +1557,186 @@ button {
   padding: 4px 10px;
   cursor: pointer;
 }
+
+/* DSL 튜토리얼 (/tutorial) */
+.tutorial-page {
+  min-height: 100vh;
+  padding: 28px 16px 64px;
+  background:
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 30%),
+    linear-gradient(180deg, #f8fbff, #eef3f9);
+}
+
+.tutorial-shell {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+
+.tutorial-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tutorial-brand {
+  text-decoration: none;
+}
+
+.tutorial-nav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutorial-nav .toolbar-btn {
+  text-decoration: none;
+}
+
+.tutorial-intro,
+.tutorial-step {
+  padding: 28px;
+  border-radius: 24px;
+}
+
+.tutorial-intro h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  letter-spacing: -0.03em;
+}
+
+.tutorial-intro p,
+.tutorial-step p {
+  margin: 0 0 14px;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.tutorial-rules {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: #334155;
+  line-height: 1.8;
+}
+
+.tutorial-toc {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+}
+
+.tutorial-toc a {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tutorial-step h2 {
+  margin: 4px 0 12px;
+  font-size: 1.45rem;
+}
+
+.tutorial-step-label {
+  color: #2563eb;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tutorial-example {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr);
+  gap: 20px;
+  align-items: start;
+  margin: 8px 0 16px;
+}
+
+.tutorial-example-wide {
+  grid-template-columns: minmax(280px, 0.7fr) minmax(0, 1.3fr);
+}
+
+.tutorial-code {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.92rem;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+.tutorial-figure {
+  margin: 0;
+}
+
+.tutorial-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+
+.tutorial-figure figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tutorial-note {
+  font-size: 0.92rem;
+}
+
+.tutorial-page code,
+.tutorial-page kbd {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.9em;
+}
+
+.tutorial-page :not(pre) > code,
+.tutorial-page kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #1e3a8a;
+}
+
+.tutorial-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+
+.tutorial-table th,
+.tutorial-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.tutorial-table th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .tutorial-example,
+  .tutorial-example-wide {
+    grid-template-columns: 1fr;
+  }
+
+  .tutorial-intro,
+  .tutorial-step {
+    padding: 20px;
+  }
+}
