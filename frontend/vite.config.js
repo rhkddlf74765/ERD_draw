@@ -15,6 +15,7 @@ export default defineConfig({
         signup: 'src/entries/signup.entry.js',
         workspaceSelect: 'src/entries/workspaceSelect.entry.js',
         workspace: 'src/entries/workspace.entry.jsx',
+        tutorial: 'src/entries/tutorial.entry.js',
       },
       output: {
         entryFileNames: 'assets/[name].js',

@@ -1695,6 +1695,19 @@ button {
   font-size: 0.92rem;
 }
 
+.tutorial-start {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tutorial-start-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .tutorial-page code,
 .tutorial-page kbd {
   font-family: "Cascadia Code", "Consolas", monospace;

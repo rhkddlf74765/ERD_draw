@@ -154,6 +154,11 @@ phones VARCHAR[]</code></pre>
       <div class="tutorial-step-label">Example</div>
       <h2>Put it together: a library</h2>
       <p>Members borrow books, and authors write books. Copy these lines into a workspace, or start from the example.</p>
+      <div class="tutorial-start">
+        <button type="button" class="toolbar-btn primary" id="tutorial-example-btn">Start with this example</button>
+        <span class="tutorial-start-hint">Creates a workspace named "Example - Library" and opens it in the editor. If it already exists, it is opened.</span>
+      </div>
+      <div class="auth-message hidden" id="tutorial-example-message"></div>
       <div class="tutorial-example tutorial-example-wide">
         <pre class="tutorial-code"><code>Entity Member
 id INT PK
@@ -207,5 +212,7 @@ borrowedAt DATE</code></pre>
       </table>
     </section>
   </main>
+
+  <script type="module" th:src="@{/dist/assets/tutorial.js}"></script>
 </body>
 </html>
