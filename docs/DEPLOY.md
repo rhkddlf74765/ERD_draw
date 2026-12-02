@@ -128,11 +128,22 @@ $COMPOSE ps                      # app, db, redis, nginx, certbot이 running(db�
 curl -sI http://$DOMAIN | head -3     # 301 → https://
 ```
 
-내 컴퓨터에서 운영 주소로 스모크 테스트를 돌린다. 실행마다 `smoke-<시각>@example.com` 계정과 작업 공간이 하나 생긴다.
+내 컴퓨터에서 운영 주소로 스모크 테스트를 돌린다. 운영에서는 고정 계정으로 로그인만 한다. 테스트가 만든 작업 공간은 끝에 지우고 로그아웃하므로 데이터와 세션이 남지 않는다.
 
 ```bash
+read -r SMOKE_EMAIL && read -rs SMOKE_PASSWORD && export SMOKE_EMAIL SMOKE_PASSWORD
 BASE_URL=https://<도메인> node scripts/smoke-test.mjs
+unset SMOKE_EMAIL SMOKE_PASSWORD
 ```
+
+- 두 값을 빠뜨리면 운영에 `smoke-<시각>@example.com` 계정을 새로 만든다(CI용 방식). 하나만 넣으면 실패한다
+- 비밀번호는 입력받아 넘긴다. 명령줄에 직접 쓰면 셸 기록에 남는다
+
+#### 스모크 테스트 고정 계정 (처음 한 번)
+- 운영 사이트에서 일반 회원가입으로 만든다(예: `smoke@<도메인>`, 이메일 인증이 없어 실제 메일함은 필요 없다). 관리자 권한이 없는 일반 계정이다
+- 비밀번호는 `openssl rand -hex 24`처럼 길게 만들고 두 곳에만 둔다: 비밀번호 관리자(수동 확인용), GitHub Secrets `SMOKE_EMAIL`·`SMOKE_PASSWORD`(자동 배포용, `gh secret set SMOKE_PASSWORD`로 입력). 서버 `.env`에는 두지 않는다
+- 운영 DB에는 다른 계정처럼 비밀번호의 BCrypt 해시만 저장된다
+- 값이 새면: 비밀번호 변경 기능이 없으므로 새 고정 계정을 만들어 Secrets를 바꾸고, 예전 계정은 DB에서 지운다
 
 ## 4. 업데이트
 
