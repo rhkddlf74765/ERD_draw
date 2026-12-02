@@ -47,7 +47,7 @@ title VARCHAR
 pages INT
 published DATE</code></pre>
         <figure class="tutorial-figure">
-          <img th:src="@{/public/tutorial/step1-entity.png}" alt="ER diagram: the Book entity with isbn, title, pages and published attributes" loading="lazy" />
+          <img th:src="@{/public/tutorial/step1-entity.png}" alt="ER diagram: the Book entity with isbn, title, pages and published attributes" />
           <figcaption>An entity is a rectangle, an attribute is an ellipse.</figcaption>
         </figure>
       </div>
@@ -68,7 +68,7 @@ email VARCHAR UNIQUE NOT NULL
 name VARCHAR NOT NULL
 active BOOLEAN DEFAULT true</code></pre>
         <figure class="tutorial-figure">
-          <img th:src="@{/public/tutorial/step2-keys.png}" alt="ER diagram: the Member entity with an underlined id key" loading="lazy" />
+          <img th:src="@{/public/tutorial/step2-keys.png}" alt="ER diagram: the Member entity with an underlined id key" />
           <figcaption>The primary key is underlined. Other constraints appear in the relational model and SQL.</figcaption>
         </figure>
       </div>
@@ -90,7 +90,7 @@ active BOOLEAN DEFAULT true</code></pre>
         Write <code>Relation Name [Entity CARDINALITY PARTICIPATION] -- [Entity CARDINALITY PARTICIPATION]</code>.
         Lines after a relationship add attributes to the relationship itself.
       </p>
-      <div class="tutorial-example">
+      <div class="tutorial-example tutorial-example-wide">
         <pre class="tutorial-code"><code>Entity Member
 id INT PK
 Entity Book
@@ -98,7 +98,7 @@ isbn VARCHAR PK
 Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
 borrowedAt DATE</code></pre>
         <figure class="tutorial-figure">
-          <img th:src="@{/public/tutorial/step3-relation.png}" alt="ER diagram: Member and Book connected by the Borrows relationship, with an arrow toward Member" loading="lazy" />
+          <img th:src="@{/public/tutorial/step3-relation.png}" alt="ER diagram: Member and Book connected by the Borrows relationship, with an arrow toward Member" />
           <figcaption>A relationship is a diamond. The arrow points to the <code>ONE</code> side.</figcaption>
         </figure>
       </div>
@@ -140,7 +140,7 @@ Address.city VARCHAR
 Address.street VARCHAR
 phones VARCHAR[]</code></pre>
         <figure class="tutorial-figure">
-          <img th:src="@{/public/tutorial/step4-composite.png}" alt="ER diagram: Member with a composite Address attribute made of city and street, and a phones attribute" loading="lazy" />
+          <img th:src="@{/public/tutorial/step4-composite.png}" alt="ER diagram: Member with a composite Address attribute made of city and street, and a phones attribute" />
           <figcaption>The parts of a composite attribute hang from it.</figcaption>
         </figure>
       </div>
@@ -179,7 +179,7 @@ Relation Writes [Author MANY PARTIAL] -- [Book MANY TOTAL]
 Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
 borrowedAt DATE</code></pre>
         <figure class="tutorial-figure">
-          <img th:src="@{/public/tutorial/library-relational.png}" alt="Relational model: Author, Book, Member, Member_phones and Writes tables with primary and foreign keys" loading="lazy" />
+          <img th:src="@{/public/tutorial/library-relational.png}" alt="Relational model: Author, Book, Member, Member_phones and Writes tables with primary and foreign keys" />
           <figcaption>
             The relational model generated from these lines. <code>Writes</code> links authors and books,
             and <code>Book</code> holds the foreign key to the member who borrowed it.

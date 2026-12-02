@@ -1362,9 +1362,11 @@ button {
   flex-wrap: wrap;
 }
 
-.workspace-empty-actions a,
-.workspace-select-header-actions a,
-.topbar a.toolbar-btn {
+/* 링크로 만든 버튼도 button과 같은 높이·가운데 정렬로 보이게 한다 */
+a.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 
@@ -1614,10 +1616,6 @@ button {
   flex-wrap: wrap;
 }
 
-.tutorial-nav .toolbar-btn {
-  text-decoration: none;
-}
-
 .tutorial-intro,
 .tutorial-step {
   padding: 28px;
@@ -1679,8 +1677,13 @@ button {
   margin: 8px 0 16px;
 }
 
+/* 관계 줄처럼 긴 줄이 있는 예제는 코드를 위, 그림을 아래에 둔다 */
 .tutorial-example-wide {
-  grid-template-columns: minmax(280px, 0.7fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tutorial-example-wide .tutorial-figure {
+  max-width: 760px;
 }
 
 .tutorial-code {
