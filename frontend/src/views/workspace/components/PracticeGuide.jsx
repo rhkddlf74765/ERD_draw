@@ -1,6 +1,7 @@
 /**
  * 단계별 실습의 안내 팝업. 지금 단계의 설명, 입력할 줄, 오류 안내와 이동 버튼을 보여 준다.
  * 화면의 어느 부분을 가리키는지는 편집기 전체에 붙는 data-practice-target과 CSS가 맡는다.
+ * 끝냈을 때와 중간에 나갈 때는 홈(작업 공간 선택 화면)으로 돌아간다.
  */
 export function PracticeGuide({
   view,
@@ -12,7 +13,7 @@ export function PracticeGuide({
   onBack,
   onSkip,
   onRestart,
-  onClose,
+  onExit,
 }) {
   const { step, number, total, waitsForLine, waitsForCondition, isFirst, isLast } = view;
   const placement = resolvePlacement(step?.target);
@@ -22,10 +23,10 @@ export function PracticeGuide({
       <section className="practice-guide practice-center" role="dialog" aria-label="Practice guide">
         <span className="practice-kind">Done · {total} / {total}</span>
         <h2 className="practice-title">Practice complete</h2>
-        <p className="practice-body">You can keep editing this workspace, or start the practice again from the beginning.</p>
+        <p className="practice-body">Go back to your workspaces and start your own design, or run the practice again from the beginning.</p>
         <div className="practice-actions">
           <button type="button" className="practice-secondary" onClick={onRestart} disabled={busy}>Start over</button>
-          <button type="button" className="practice-primary" onClick={onClose}>Close</button>
+          <button type="button" className="practice-primary" onClick={onExit}>Back to home</button>
         </div>
       </section>
     );
@@ -35,7 +36,7 @@ export function PracticeGuide({
     <section className={`practice-guide practice-${placement}`} role="dialog" aria-label="Practice guide" aria-live="polite">
       <div className="practice-header">
         <span className="practice-kind">{step.kind} · {number} / {total}</span>
-        <button type="button" className="practice-link" onClick={onClose}>Exit practice</button>
+        <button type="button" className="practice-link" onClick={onExit}>Exit to home</button>
       </div>
       <div className="practice-progress" aria-hidden="true">
         <div className="practice-progress-bar" style={{ width: `${Math.round((number / total) * 100)}%` }} />

@@ -17,6 +17,8 @@ import { WorkspaceModal } from './components/WorkspaceModal.jsx';
 import { Toast } from './components/Toast.jsx';
 import { PracticeGuide } from './components/PracticeGuide.jsx';
 
+const PRACTICE_HOME_URL = '/workspace/select';
+
 export function WorkspaceView({
   workspaceId,
   workspaceName = 'Workspace',
@@ -123,6 +125,13 @@ export function WorkspaceView({
       setPracticeBusy(false);
     }
   }, [editor.lines, practiceTour.view.step, showToast, submitLine]);
+
+  // 실습을 끝냈거나 중간에 나가면 실습을 시작한 홈(작업 공간 선택 화면)으로 돌아간다
+  const { close: closePractice } = practiceTour;
+  const exitPractice = useCallback(() => {
+    closePractice();
+    window.location.assign(PRACTICE_HOME_URL);
+  }, [closePractice]);
 
   const restartPractice = useCallback(async () => {
     const filledLines = editor.lines.filter((line) => String(line?.text ?? '').trim().length > 0);
@@ -263,7 +272,7 @@ export function WorkspaceView({
           onBack={practiceTour.back}
           onSkip={practiceTour.skip}
           onRestart={restartPractice}
-          onClose={practiceTour.close}
+          onExit={exitPractice}
         />
       ) : null}
       <Toast toast={toast.toast} onClose={toast.clearToast} />
