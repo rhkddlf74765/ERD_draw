@@ -308,7 +308,8 @@ Systems Manager → Run Command → 명령 실행 → `erd-draw-deploy`
 
 ### 9.5 GitHub 설정
 - 환경 `production`: 필수 승인자(본인), 배포 브랜치 `main`만, 자기 승인 허용(혼자 하는 프로젝트)
-- 환경 변수(비밀값 아님): `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`(배포 역할 ARN), `DEPLOY_INSTANCE_ID`
+- 환경 변수: `AWS_REGION`, `PRODUCTION_URL`(운영 주소)
+- 환경 Secrets(식별자): `AWS_DEPLOY_ROLE_ARN`(배포 역할 ARN, 계정 ID 포함), `DEPLOY_INSTANCE_ID`. 비밀번호는 아니지만 공개 저장소의 실행 로그에 남지 않게 Secrets로 둔다. 변수로 두면 단계 환경변수로 로그에 그대로 출력된다
 - 환경 Secrets: 스모크 테스트 고정 계정(3.6). 값은 다시 입력한다(저장소 Secrets의 값은 읽을 수 없다)
   ```bash
   gh secret set SMOKE_EMAIL --env production
