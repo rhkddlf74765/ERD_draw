@@ -82,6 +82,7 @@ export function WorkspaceView({
       <TopBar
         workspaceName={workspaceName}
         sqlDialect={settings.sqlDialect}
+        settingsOpen={settings.open}
         onToggleSettings={settings.toggle}
         onOpenWorkspaces={onOpenWorkspaces}
         onLogout={onLogout}

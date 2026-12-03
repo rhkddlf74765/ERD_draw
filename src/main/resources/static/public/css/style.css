@@ -513,6 +513,17 @@ button {
   padding-right: 6px;
 }
 
+.dialect-toggle {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dialect-toggle:hover .account-btn,
+.dialect-toggle[aria-expanded="true"] .account-btn {
+  border-color: var(--line-strong);
+}
+
 .account-btn {
   display: inline-flex;
   align-items: center;
