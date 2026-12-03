@@ -1637,18 +1637,21 @@ button {
 }
 
 .practice-link {
-  border: 0;
-  background: transparent;
-  color: #4b5563;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border, #dfe5ee);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #18212f;
   font: inherit;
   font-size: 13px;
-  padding: 6px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .practice-link:hover {
-  color: #18212f;
-  text-decoration: underline;
+  border-color: #9aa4b2;
+  background: #f3f5f9;
 }
 
 .practice-progress {
