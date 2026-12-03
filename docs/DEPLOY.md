@@ -298,6 +298,8 @@ Systems Manager → 문서 → 문서 생성 → 명령 또는 세션
 1. IAM → 자격 증명 공급자 → 공급자 추가: OpenID Connect, URL `https://token.actions.githubusercontent.com`, 대상 `sts.amazonaws.com`
 2. IAM → 역할 → 역할 생성 → 웹 자격 증명: 공급자 `token.actions.githubusercontent.com`, 대상 `sts.amazonaws.com`, GitHub 조직 `rhkddlf74765`, 저장소 `ERD_draw`. 권한은 고르지 않고 이름 `erd-draw-github-deploy`로 만든다
 3. 만든 역할 → 신뢰 관계 편집: `github-deploy-role-trust.json`으로 바꾼다. 마법사가 만든 조건은 저장소의 모든 브랜치를 허용하므로 `production` 환경으로 좁힌다
+   - `sub` 조건은 이름 뒤에 계정·저장소의 고유 번호가 붙은 형식(`repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production`)이다. 이 저장소는 GitHub이 이 형식으로 토큰을 발급한다(`gh api repos/<owner>/<repo>/actions/oidc/customization/sub`의 `sub_claim_prefix`). 이름만 쓴 형식(`repo:<owner>/<repo>:...`)이면 로그인이 `Not authorized to perform sts:AssumeRoleWithWebIdentity`로 거부된다
+   - 고유 번호는 이름을 바꾸거나 같은 이름으로 저장소를 다시 만들어도 바뀌지 않으므로, 지운 저장소와 같은 이름으로 만든 다른 저장소가 이 역할을 쓰지 못한다
 4. 권한 → 인라인 정책 생성 → JSON: `github-deploy-role-policy.json` (이름 `erd-draw-deploy-command`)
 
 ### 9.4 SSM 문서 직접 실행으로 확인
