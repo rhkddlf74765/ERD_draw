@@ -22,6 +22,7 @@
 | `deploy/compose.prod.yaml` | 앱 환경변수, 의존 관계 (로컬·CI에서는 여기서 빌드) |
 | `deploy/compose.server.yaml` | 서버 전용: 빌드 대신 GHCR 이미지, nginx, certbot, 컨테이너 로그 크기 제한 |
 | `deploy/nginx/templates/default.conf.template` | nginx 설정. 시작할 때 `${DOMAIN}`을 채운다 |
+| `deploy/aws/` | 자동 배포용 AWS 설정 원본: SSM 문서, 배포 역할 정책 (9장) |
 | `.env` (서버에만 있음) | 비밀값과 서버 설정. git에 올리지 않는다 |
 
 보안 헤더는 그 정책이 무엇에 따라 정해지는지로 나눈다.
@@ -244,3 +245,55 @@ $COMPOSE start app
 | 로그인해도 다시 로그인 화면 | HTTPS로 접속했는지. 인증 쿠키가 `Secure`라 HTTP로는 쿠키가 저장되지 않는다 |
 | compose가 `.env에 ...을 넣어야 한다`로 멈춤 | 메시지에 나온 값이 `.env`에 비어 있다 |
 | 보안 이벤트 확인 | `$COMPOSE logs app \| grep SecurityError` (코드별 집계: `\| grep -o 'code=[A-Z_]*' \| sort \| uniq -c`) |
+
+## 9. 자동 배포 준비 (처음 한 번)
+
+main merge 후 사람이 승인하면 GitHub Actions가 서버에 배포하도록 AWS와 GitHub을 설정한다. Actions는 AWS 키를 저장하지 않고 OIDC로 잠깐 쓰는 자격 증명을 받으며, 서버에는 SSH가 아니라 SSM으로 명령을 보낸다. 보낼 수 있는 명령은 배포 전용 문서(`deploy/aws/ssm-deploy-document.yaml`) 하나뿐이다.
+
+```
+[GitHub] production 환경(승인 필요, main만) ─OIDC→ [AWS] 배포 역할 ─ssm:SendCommand→ 문서 erd-draw-deploy → [서버] deploy.sh
+```
+
+| 파일 | 내용 |
+|---|---|
+| `deploy/aws/ssm-deploy-document.yaml` | 배포 전용 SSM 문서. `deploy`(그 커밋의 `deploy/`·`scripts/` 동기화 후 `deploy.sh sha-<7자리>`), `rollback`(`deploy.sh --rollback`)만 받는다 |
+| `deploy/aws/github-deploy-role-trust.json` | 배포 역할을 쓸 수 있는 주체: 이 저장소의 `production` 환경에서 실행된 작업만 |
+| `deploy/aws/github-deploy-role-policy.json` | 배포 역할의 권한: 그 문서를 그 인스턴스에만 실행, 실행 결과 조회 |
+
+`<ACCOUNT_ID>`(AWS 콘솔 오른쪽 위 계정 메뉴의 12자리), `<REGION>`(예: `ap-northeast-2`), `<INSTANCE_ID>`(`i-…`)는 붙여 넣을 때 실제 값으로 바꾼다. 저장소에는 넣지 않는다.
+
+### 9.1 서버를 SSM에 연결
+- EC2 인스턴스에 `AmazonSSMManagedInstanceCore` 정책을 가진 역할을 붙인다(EC2 → 인스턴스 → 작업 → 보안 → IAM 역할 수정)
+- Systems Manager → Fleet Manager에서 인스턴스가 Online인지 확인한다. Ubuntu 공식 이미지는 에이전트가 설치되어 있다
+
+### 9.2 SSM 문서 만들기
+Systems Manager → 문서 → 문서 생성 → 명령 또는 세션
+- 이름 `erd-draw-deploy`, 대상 유형 `/AWS::EC2::Instance`, 문서 형식 YAML
+- 내용: `deploy/aws/ssm-deploy-document.yaml` 전체
+- 문서를 고치면 새 버전을 만들고 기본 버전으로 지정한다(실행은 기본 버전으로 한다)
+
+### 9.3 GitHub OIDC 공급자와 배포 역할
+1. IAM → 자격 증명 공급자 → 공급자 추가: OpenID Connect, URL `https://token.actions.githubusercontent.com`, 대상 `sts.amazonaws.com`
+2. IAM → 역할 → 역할 생성 → 웹 자격 증명: 공급자 `token.actions.githubusercontent.com`, 대상 `sts.amazonaws.com`, GitHub 조직 `rhkddlf74765`, 저장소 `ERD_draw`. 권한은 고르지 않고 이름 `erd-draw-github-deploy`로 만든다
+3. 만든 역할 → 신뢰 관계 편집: `github-deploy-role-trust.json`으로 바꾼다. 마법사가 만든 조건은 저장소의 모든 브랜치를 허용하므로 `production` 환경으로 좁힌다
+4. 권한 → 인라인 정책 생성 → JSON: `github-deploy-role-policy.json` (이름 `erd-draw-deploy-command`)
+
+### 9.4 SSM 문서 직접 실행으로 확인
+Systems Manager → Run Command → 명령 실행 → `erd-draw-deploy`
+- `Action` deploy, `Commit` 지금 배포된 커밋의 40자리 SHA, 대상 인스턴스 직접 선택. 이미 배포된 이미지면 `deploy.sh`는 교체 없이 기동만 확인하므로, 바뀌는 것은 동기화된 `deploy/`·`scripts/`뿐이다
+- 출력: 명령 기록 → 인스턴스 → 출력 보기. `[sync] 완료`와 `[deploy] 이미 sha-…가 배포되어 있다. 기동만 확인한다`가 보이고 상태가 성공이면 된다
+- 잘못된 값(`Commit`에 `abc`)은 실행 전에 거부되는지 본다
+
+### 9.5 GitHub 설정
+- 환경 `production`: 필수 승인자(본인), 배포 브랜치 `main`만, 자기 승인 허용(혼자 하는 프로젝트)
+- 환경 변수(비밀값 아님): `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`(배포 역할 ARN), `DEPLOY_INSTANCE_ID`
+- 환경 Secrets: 스모크 테스트 고정 계정(3.6). 값은 다시 입력한다(저장소 Secrets의 값은 읽을 수 없다)
+  ```bash
+  gh secret set SMOKE_EMAIL --env production
+  gh secret set SMOKE_PASSWORD --env production
+  ```
+  옮긴 뒤 저장소 단위의 `SMOKE_EMAIL`·`SMOKE_PASSWORD`는 지운다(`gh secret delete <이름>`). 한 곳에만 둔다
+
+### 9.6 되돌리기
+- 자동 배포를 멈추려면: 배포 역할의 신뢰 관계에서 문장을 지우거나 역할을 지운다. GitHub에서 배포가 AWS 로그인 단계에서 실패하고, 서버는 그대로다
+- 모두 걷어내려면: 역할, OIDC 공급자, SSM 문서, GitHub `production` 환경을 지운다. 서버의 SSM 역할(9.1)은 Session Manager 접속에도 쓰므로 남겨도 된다
