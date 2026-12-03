@@ -140,7 +140,7 @@ export const PRACTICE_STEPS = Object.freeze([
     kind: 'SQL',
     target: 'sql',
     title: 'Generate SQL',
-    body: 'Press Generate in the SQL panel. The same lines give PostgreSQL CREATE TABLE statements with keys and foreign keys.',
+    body: 'Press Get SQL in the SQL panel. The same lines give PostgreSQL CREATE TABLE statements with keys and foreign keys.',
     completeWhen: 'sqlGenerated',
   },
   {
