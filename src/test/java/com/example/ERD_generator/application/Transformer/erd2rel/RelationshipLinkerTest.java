@@ -6,6 +6,7 @@ import com.example.ERD_generator.application.Transformer.erd2rel.model.*;
 import com.example.ERD_generator.application.Transformer.erd2rel.pipeline.RelationshipLinker;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.common.type.ConstraintType;
+import com.example.ERD_generator.exception.MissingPrimaryKeyException;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.PrimaryKeyGroup;
@@ -185,6 +186,28 @@ class RelationshipLinkerTest {
                 .containsExactly("Order.order_id");
     }
 
+
+    @Test
+    @DisplayName("참조할 엔티티에 PK가 없으면 그 엔티티 이름을 담은 PK 없음 예외가 발생한다")
+    void link_dominantWithoutPrimaryKey_throwsMissingPrimaryKey() {
+        // given
+        SchemaTable dominant = new SchemaTable("Student", userId);
+        dominant.addColumn(new SchemaColumn("id", AttributeType.INT));
+        SchemaTable subordinate = createTableWithPrimaryKey("Enroll", "seq");
+        KeySpec keySpec = new KeySpec(
+                List.of("Student"),
+                "Enroll",
+                RelationMappingType.ONE_TO_MANY,
+                KeyIdentifyingPolicy.NON_IDENTIFY_INDEPENDENT,
+                new KeySpecConstraint(true, false)
+        );
+
+        // when & then
+        assertThatThrownBy(() -> linker.link(subordinate, List.of(dominant), keySpec))
+                .isInstanceOf(MissingPrimaryKeyException.class)
+                .extracting("entityName")
+                .isEqualTo("Student");
+    }
 
     @Test
     @DisplayName("비식별 독립 관계(NON_IDENTIFY_INDEPENDENT): 자식 PK가 없으면 예외 발생")
