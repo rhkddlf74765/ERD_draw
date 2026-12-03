@@ -151,6 +151,7 @@ function WorkspaceEditorApp({
       onDeleteWorkspace={handleDeleteWorkspace}
       onLogout={logout}
       onError={handleError}
+      practice={isPracticeRequested()}
     />
   );
 }
@@ -179,6 +180,13 @@ function replaceWorkspaceSummary(workspaces, updatedWorkspace) {
       ? { ...workspace, ...updatedWorkspace }
       : workspace
   ));
+}
+
+/**
+ * 주소에 practice=1이 있으면 단계별 실습 안내를 띄운다. 실습 시작 버튼이 이 주소로 보낸다.
+ */
+function isPracticeRequested() {
+  return new URLSearchParams(window.location.search).get('practice') === '1';
 }
 
 function reportError(error) {
