@@ -216,6 +216,7 @@ PostgreSQL은 참조하는 쪽 외래 키 컬럼에 인덱스를 자동으로 �
 | `ci-docker` | 운영 이미지를 빌드해 운영 compose로 띄우고 스모크 테스트 (PR merge 조건) |
 | `ci-secrets` | gitleaks로 PR의 커밋과 현재 파일에서 비밀값 검사 (PR merge 조건) |
 | `release-image` | 위의 릴리스 구조 (main merge 후) |
+| `deploy` | `release-image` 성공 후 사람 승인 → AWS SSM으로 서버 배포(백업·기동 확인·자동 복귀) → 운영 스모크 테스트, 실패하면 직전 이미지로 롤백 |
 
 - merge 조건은 브랜치 보호의 필수 검사로 걸려 있고, 최신 `main`과 합친 상태로 다시 통과해야 merge됩니다. 따로 검사된 PR 두 개가 합쳐져 검사되지 않은 조합이 `main`에 들어가는 일을 막기 위해서입니다.
 
@@ -227,7 +228,7 @@ PostgreSQL은 참조하는 쪽 외래 키 컬럼에 인덱스를 자동으로 �
 ### 배포
 
 - 클라우드 VM 한 대에 Docker Compose로 앱·PostgreSQL·Redis·nginx를 띄웁니다. HTTPS는 Let's Encrypt이며 자동 갱신됩니다.
-- 서버 반영은 사람이 합니다: 백업 → 검증된 이미지 태그로 교체 → 스모크 테스트. 절차(처음 배포, 업데이트, 롤백, 백업)는 [docs/DEPLOY.md](docs/DEPLOY.md)에 있습니다.
+- 서버 반영은 승인 후 자동입니다: main merge → 이미지 검증 → 사람 승인 → 백업 → 검증된 이미지 태그로 교체 → 운영 스모크 테스트, 실패하면 직전 이미지로 되돌립니다. GitHub Actions는 AWS 키 없이 OIDC로 로그인하고, SSH 대신 배포·롤백만 할 수 있는 SSM 명령으로 서버에 접근합니다. 절차(처음 배포, 업데이트, 롤백, 백업)는 [docs/DEPLOY.md](docs/DEPLOY.md)에 있습니다.
 
 ## 개발 방식
 

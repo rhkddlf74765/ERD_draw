@@ -19,10 +19,12 @@ secretGroup = 1
 keywords = ["password", "passwd", "pwd", "secret", "token", "api_key", "api-key", "apikey", "private_key", "private-key"]
 
 [[rules.allowlists]]
-description = "운영 비밀값이 아닌 값: 테스트 전용(test-only- 접두어), 예시 파일의 자리표시자, 기록에서 지운 자리"
+description = "운영 비밀값이 아닌 값: 테스트 전용(test-only- 접두어), 예시 파일의 자리표시자, 기록에서 지운 자리, GitHub Actions 권한 값"
 regexTarget = "secret"
 regexes = [
     '''^test-only-''',
     '''^(?i)change_?me$''',
     '''^REMOVED$''',
+    # workflow permissions의 값(예: id-token: write). 키 이름에 token이 들어가 규칙에 걸리지만 권한 수준일 뿐이다
+    '''^(read|write|none)$''',
 ]
