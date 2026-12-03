@@ -1,9 +1,11 @@
 import { logout, requireSession } from '../services/authApi.js';
 import {
   createWorkspace,
+  fetchWorkspaceEditorState,
   fetchWorkspaces,
   selectWorkspace,
 } from '../services/workspaceApi.js';
+import { deleteLine } from '../services/lineApi.js';
 import { PRACTICE_EDITOR_URL, startPractice } from '../domains/practice/startPractice.js';
 
 const listRoot = document.getElementById('workspace-select-list');
@@ -47,10 +49,10 @@ logoutButton?.addEventListener('click', () => logout());
 
 practiceButton?.addEventListener('click', async () => {
   practiceButton.disabled = true;
-  setMessage('Opening the practice workspace.', false);
+  setMessage('Preparing an empty practice workspace.', false);
 
   try {
-    await startPractice({ fetchWorkspaces, createWorkspace, selectWorkspace });
+    await startPractice({ fetchWorkspaces, createWorkspace, selectWorkspace, fetchWorkspaceEditorState, deleteLine });
     window.location.href = PRACTICE_EDITOR_URL;
   } catch (error) {
     setMessage(error.message || 'Failed to open the practice workspace.', true);
