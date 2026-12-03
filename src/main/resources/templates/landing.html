@@ -11,10 +11,10 @@
     <section class="landing-hero">
       <div class="landing-copy">
         <div class="landing-badge">ERD Editor</div>
-        <h1>Build ERDs from text<br />and generate Relational Models and SQL.</h1>
+        <h1>Type your design.<br />Get the diagram, the tables and the SQL.</h1>
         <p class="landing-description">
-          Sign in, choose a workspace, write ERD DSL lines, and review the
-          relational model diagram and SQL in one workflow.
+          Write one line per entity, attribute or relationship. The ER diagram updates as you type,
+          and the relational model and PostgreSQL DDL come from the same lines.
         </p>
 
         <div class="landing-actions" id="landing-actions">
@@ -23,34 +23,74 @@
         </div>
       </div>
 
-      <aside class="landing-preview card-surface">
-        <div class="landing-preview-header">
-          <div class="landing-preview-title">Workflow</div>
-        </div>
-        <div class="landing-flow">
-          <div class="landing-step">
-            <div class="landing-step-index">1</div>
-            <div>
-              <strong>Log in</strong>
-              <p>Sign in with your account.</p>
-            </div>
+      <figure class="landing-demo card-surface">
+        <img th:src="@{/public/landing/demo.webp}" width="960" height="521"
+             alt="Typing six DSL lines in the editor draws Student, Course and the Enroll relationship, then the relational model and the CREATE TABLE statements are generated" />
+        <figcaption>Recorded in the editor: six lines, then the relational model and SQL.</figcaption>
+      </figure>
+    </section>
+
+    <section class="landing-section" aria-labelledby="landing-why-title">
+      <h2 id="landing-why-title">Why this exists</h2>
+      <div class="landing-why-grid">
+        <article class="landing-why-card">
+          <span class="landing-why-label">Problem</span>
+          <h3>Drawing is slow</h3>
+          <p>Drag-and-drop ERD tools make you place every box, ellipse and line by hand. A small change means moving shapes again.</p>
+        </article>
+        <article class="landing-why-card">
+          <span class="landing-why-label">Problem</span>
+          <h3>Converting by hand breaks</h3>
+          <p>Turning an ER diagram into tables, keys and SQL is a separate manual step, and foreign keys and junction tables are easy to get wrong.</p>
+        </article>
+        <article class="landing-why-card landing-why-idea">
+          <span class="landing-why-label">Idea</span>
+          <h3>One source of truth</h3>
+          <p>Keep the design as text. The diagram, the relational model and the SQL are generated from the same lines, so they never drift apart.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-section" aria-labelledby="landing-how-title">
+      <h2 id="landing-how-title">How it works</h2>
+      <ol class="landing-how">
+        <li class="landing-step">
+          <div class="landing-step-index">1</div>
+          <div>
+            <strong>Type a line</strong>
+            <p><code>Entity Student</code>, then its attributes below it.</p>
           </div>
-          <div class="landing-step">
-            <div class="landing-step-index">2</div>
-            <div>
-              <strong>Select a workspace</strong>
-              <p>Open an existing workspace or create a new one.</p>
-            </div>
+        </li>
+        <li class="landing-step">
+          <div class="landing-step-index">2</div>
+          <div>
+            <strong>See the ER diagram</strong>
+            <p>Each Enter updates only the part you changed.</p>
           </div>
-          <div class="landing-step">
-            <div class="landing-step-index">3</div>
-            <div>
-              <strong>Model and generate</strong>
-              <p>Enter DSL, draw diagrams, and generate SQL.</p>
-            </div>
+        </li>
+        <li class="landing-step">
+          <div class="landing-step-index">3</div>
+          <div>
+            <strong>Get the tables</strong>
+            <p>Keys, foreign keys and junction tables are derived for you.</p>
           </div>
-        </div>
-      </aside>
+        </li>
+        <li class="landing-step">
+          <div class="landing-step-index">4</div>
+          <div>
+            <strong>Generate SQL</strong>
+            <p>PostgreSQL <code>CREATE TABLE</code> statements with constraints.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="landing-practice" aria-labelledby="landing-practice-title">
+      <div>
+        <h2 id="landing-practice-title">Learn the syntax in about 10 minutes</h2>
+        <p>A guided practice in the editor walks you through entities, attributes and relationships, one line at a time.</p>
+      </div>
+      <a class="toolbar-btn landing-action-btn landing-practice-btn" th:href="@{/workspace/select}">Try the practice</a>
     </section>
   </main>
 
