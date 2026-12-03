@@ -148,11 +148,20 @@ unset SMOKE_EMAIL SMOKE_PASSWORD
 
 ## 4. 업데이트
 
-1. 새 커밋이 `main`에 merge되고 `release-image`가 성공했는지 확인한다(스모크 테스트 통과). 실패한 커밋의 `sha-` 태그는 배포하지 않는다
-2. 배포 스크립트가 바뀌었으면 서버의 `scripts/`를 main과 맞춘다 (3.2의 `git archive` 명령)
-3. 서버에서 배포 스크립트를 실행한다
+평소에는 승인만 한다 (`deploy` workflow, 준비는 9장).
+
+1. PR을 `main`에 merge하면 `release-image`가 이미지를 만들고 스모크 테스트한다
+2. 성공하면 `deploy`가 시작되고 승인을 기다린다: Actions → 해당 실행 → **Review deployments** → `production` 체크 → **Approve and deploy**
+3. `deploy`가 SSM으로 서버에서 그 커밋의 `deploy/`·`scripts/`를 맞추고 `scripts/deploy.sh sha-<커밋>`을 실행한 뒤, 운영 주소에서 고정 계정 스모크 테스트를 한다. 스모크가 실패하면 직전 이미지로 되돌리고 실행이 실패로 끝난다
+   - 승인 전에 다음 merge가 오면 대기 중인 배포는 최신 커밋의 것으로 바뀐다
+   - 실행 로그에 서버 출력(`[sync]`, `[deploy]`)이 그대로 나온다
+
+특정 커밋을 다시 배포할 때: Actions → `deploy` → Run workflow (`deploy`, 40자리 커밋). `release-image`가 성공한 커밋만 받는다.
+
+**비상 (Actions나 SSM을 쓸 수 없을 때)**: Session Manager(EC2 → 연결)로 서버에 들어가 직접 실행한다. 이때는 파일 동기화를 하지 않으므로, 배포 스크립트나 compose가 바뀐 커밋이면 서버의 `deploy/`·`scripts/`를 먼저 맞춘다(3.2의 `git archive` 명령). 운영 스모크 테스트는 내 컴퓨터에서 한다(3.6)
 
 ```bash
+sudo -iu ubuntu
 cd ~/erd_draw
 scripts/deploy.sh sha-<커밋>
 ```
@@ -168,8 +177,7 @@ scripts/deploy.sh sha-<커밋>
 | 5 | 앱이 새 이미지로 떠 있고 `http://127.0.0.1:8080/login`이 200을 주는지 최대 3분 확인 | 이전 이미지로 자동 복귀하고 종료 코드 1. 복귀도 실패하면 종료 코드 2(사람이 확인) |
 | 6 | `.deploy/history`에 결과 한 줄 | - |
 
-4. 내 컴퓨터에서 운영 스모크 테스트를 돌린다 (3.6). 실패하면 5장으로 되돌린다
-   - 스크립트는 기동까지만 확인한다. 로그인 이후 흐름은 고정 계정이 필요한데, 계정 값은 서버에 두지 않는다
+- 스크립트는 기동까지만 확인한다. 로그인 이후 흐름은 고정 계정이 필요한데, 계정 값은 서버에 두지 않으므로 `deploy` workflow(또는 비상 시 내 컴퓨터)가 스모크 테스트를 한다
 
 - `latest`는 쓰지 않는다. 지금 무엇이 떠 있는지와 어디로 되돌릴지가 태그로 남아야 하기 때문이다
 - 지금 상태 확인: `scripts/deploy.sh --status` (지금·이전 이미지, 최근 백업 3개, 최근 이력 5줄)
@@ -196,6 +204,8 @@ $COMPOSE exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select
 - 통합 테스트는 매 컨텍스트마다 빈 스키마에 마이그레이션을 처음부터 적용하므로, 엔티티와 마이그레이션이 다르면 테스트에서 먼저 드러난다
 
 ## 5. 롤백
+
+Actions → `deploy` → Run workflow (`rollback`) → 승인. 서버에서 아래를 실행하고 운영 스모크 테스트까지 한다. 비상 시에는 Session Manager로 직접 실행한다.
 
 ```bash
 scripts/deploy.sh --rollback

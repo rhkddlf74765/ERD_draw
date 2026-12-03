@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 4.1.0** (2026-12-02)
+> **CI 정책 버전: 4.2.0** (2026-12-03)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -28,6 +28,7 @@
 | 3.0.0 | 2026-12-01 | `ci-secrets` 추가와 merge 조건 편입: PR·main push의 커밋과 현재 파일을 gitleaks로 검사한다. `.gitleaks.toml` 추가: 기본 규칙에 더해 설정 파일에 비밀번호를 실제 문자열로 적는 경우를 잡는 규칙(예외: `test-only-` 접두어, `change_me`, `REMOVED`). `.gitignore`에 키·인증서·DB 덤프·로컬 설정 파일 추가. 설정 파일의 실제 비밀번호가 기록에 남아 저장소를 새로 옮긴 사고(2026-12-01) 후속. `ci-docker` 승격은 4.0.0으로 미룸 | - |
 | 4.0.0 | 2026-12-02 | `ci-docker`를 merge 조건으로 승격(승격 기준 충족). 저장소 공개로 merge 조건을 브랜치 보호로 강제: 필수 검사 4개, 최신 main과 맞춘 뒤 merge, 관리자 포함, force push·삭제 금지. merge 후 브랜치 자동 삭제를 새 저장소에 다시 켬. 자동 배포(Continuous Deployment) 1단계 | #2 |
 | 4.1.0 | 2026-12-02 | 스모크 테스트에 고정 계정 방식과 정리 단계 추가: `SMOKE_EMAIL`·`SMOKE_PASSWORD`가 있으면 그 계정으로 로그인부터 하고(운영), 없으면 지금처럼 회원가입부터 한다(CI). 하나만 있으면 실패. 끝에(중간에 실패해도) 만든 작업 공간을 지우고 로그아웃한다. workflow 파일은 그대로. 자동 배포 2단계 | - |
+| 4.2.0 | 2026-12-03 | `deploy` 추가: `release-image`가 main push로 성공하면 `production` 환경 승인을 기다렸다가, GitHub OIDC로 받은 AWS 자격 증명으로 배포 전용 SSM 문서(`erd-draw-deploy`)를 실행해 서버의 `deploy.sh`로 배포하고, 운영 주소에서 고정 계정 스모크 테스트를 한다. 스모크 실패 시 직전 이미지로 롤백. 수동 실행(재배포·롤백). merge 조건과 무관. `.gitleaks.toml` 예외에 workflow 권한 값(`read`·`write`·`none`) 추가 | - |
 
 ## 1. 현재 CI 구성
 
@@ -38,13 +39,14 @@
 | | 공통 재사용 workflow (두 workflow가 호출) | `.github/workflows/_maven-test.yml` |
 | | `ci-docker`: Docker 이미지 빌드 후 운영과 같은 compose로 앱·PostgreSQL·Redis를 띄워 응답 확인과 스모크 테스트 (merge 조건) | `.github/workflows/ci-docker.yml` |
 | | `ci-secrets`: 비밀값 검사. PR은 base..head, main push는 before..after 범위의 커밋과 현재 파일 전체를 gitleaks(v8.30.1, 공식 릴리스를 받아 sha256 대조)로 검사한다. 설정은 pre-commit hook과 같은 `.gitleaks.toml` (merge 조건) | `.github/workflows/ci-secrets.yml`, `.gitleaks.toml` |
-| 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (`ci-unit`·`ci-integration`·`ci-docker`·`ci-secrets` 동일). `release-image`는 `main` push와 수동 실행만 | 각 파일 `on:` |
+| 실행 조건 | `main` 브랜치 push, `main` 대상 pull request (`ci-unit`·`ci-integration`·`ci-docker`·`ci-secrets` 동일). `release-image`는 `main` push와 수동 실행만, `deploy`는 `release-image` 완료(`workflow_run`)와 수동 실행만 | 각 파일 `on:` |
 | 중복 실행 취소 | 같은 PR에 새 커밋이 push되면 진행 중인 이전 실행을 취소한다. `main` push는 취소하지 않는다 | 각 파일 `concurrency:` |
 | 실행 환경 | `ubuntu-latest`, JDK 21 (temurin, `actions/setup-java@v6`, maven 캐시), `actions/checkout@v7` | `_maven-test.yml` |
 | 실행 명령 | `ci-unit`: `bash ./mvnw -B clean package -Dgroups=unit` | `ci-unit.yml` |
 | | `ci-integration`: `bash ./mvnw -B clean test -Dgroups=integration` | `ci-integration.yml` |
 | | `ci-docker`: `docker/build-push-action@v7`(GitHub Actions 캐시) → `.env.example`을 `.env`로 복사하고 `JWT_SECRET_BASE64`·`ADMIN_PASSWORD`·`REDIS_PASSWORD`를 `openssl rand`로 채움 → `compose.yaml` + `compose.prod.yaml` `up --no-build` → `/login` 200 (최대 120초), `/dist/assets/landing.js`·`workspace.js` 200, `/v3/api-docs`가 404(운영 기본값에서 Swagger 꺼짐) → 스모크 테스트(아래) | `ci-docker.yml` |
-| 이미지 배포 | `release-image`: `main` push(와 수동 실행)마다 ① QEMU·Buildx로 `linux/amd64`·`linux/arm64` 이미지를 **한 번만** 빌드해 GHCR에 `sha-<7자리>`로 올림 ② 그 digest를 태그가 아닌 digest로 지정해 `compose.yaml + compose.prod.yaml + compose.image.yaml`로 기동(빌드 안 함, DB 사용자 `erd_ci`) ③ 스모크 테스트 ④ 통과하면 `imagetools create`로 같은 digest에 `latest`를 붙이고, `latest`가 테스트한 digest인지 확인. 실패하면 `latest`를 옮기지 않는다. 테스트한 이미지와 배포하는 이미지를 같게 하기 위해서다(따로 빌드하면 베이스 이미지 태그 갱신·코드 조합·빌드 환경 차이로 달라질 수 있다). 러너가 amd64라 arm64 이미지는 스모크 테스트를 거치지 않는다. 실패한 이미지도 `sha-` 태그로 남으므로 서버는 이 workflow가 성공한 커밋만 배포한다. 인증은 `GITHUB_TOKEN`(`packages: write`)만 쓴다. 서버 반영은 사람이 한다(`docs/DEPLOY.md`). 중간 취소하지 않는다. merge 조건과 무관하다 | `.github/workflows/release-image.yml`, `deploy/compose.image.yaml`, `Dockerfile` |
+| 운영 배포 | `deploy`: `release-image`가 `main` push로 성공하면(`workflow_run`) ① `production` 환경의 사람 승인을 기다린다(배포 브랜치 `main`만) ② 대상 확인: 40자리 커밋, 그 커밋의 `release-image` 성공 여부, 환경 변수·Secrets 존재(배포 전에 멈춘다) ③ `aws-actions/configure-aws-credentials@v6`로 OIDC 로그인(AWS 키 저장 없음) ④ `.github/scripts/ssm-run.sh`가 배포 전용 SSM 문서를 운영 인스턴스에 보내고 끝날 때까지 기다린다. 서버는 그 커밋의 `deploy/`·`scripts/`로 맞춘 뒤 `scripts/deploy.sh sha-<7자리>`(백업 → 교체 → 기동 확인, 실패하면 스스로 복귀) ⑤ 운영 주소에서 고정 계정 스모크 테스트 ⑥ 스모크가 실패하면 SSM으로 `deploy.sh --rollback`(이미지만). 수동 실행으로 특정 커밋 재배포와 롤백을 하며 이때도 승인이 필요하다. 배포는 한 번에 하나(`concurrency: deploy`, 대기 중인 배포는 최신 것으로 바뀐다). `release-image`와 분리한 이유: 승인 대기가 다음 merge의 이미지 빌드를 막거나 취소시키지 않게 하기 위해서다. merge 조건과 무관하다 | `.github/workflows/deploy.yml`, `.github/scripts/ssm-run.sh`, `deploy/aws/`, `docs/DEPLOY.md` 9장 |
+| 이미지 배포 | `release-image`: `main` push(와 수동 실행)마다 ① QEMU·Buildx로 `linux/amd64`·`linux/arm64` 이미지를 **한 번만** 빌드해 GHCR에 `sha-<7자리>`로 올림 ② 그 digest를 태그가 아닌 digest로 지정해 `compose.yaml + compose.prod.yaml + compose.image.yaml`로 기동(빌드 안 함, DB 사용자 `erd_ci`) ③ 스모크 테스트 ④ 통과하면 `imagetools create`로 같은 digest에 `latest`를 붙이고, `latest`가 테스트한 digest인지 확인. 실패하면 `latest`를 옮기지 않는다. 테스트한 이미지와 배포하는 이미지를 같게 하기 위해서다(따로 빌드하면 베이스 이미지 태그 갱신·코드 조합·빌드 환경 차이로 달라질 수 있다). 러너가 amd64라 arm64 이미지는 스모크 테스트를 거치지 않는다. 실패한 이미지도 `sha-` 태그로 남으므로 서버는 이 workflow가 성공한 커밋만 배포한다. 인증은 `GITHUB_TOKEN`(`packages: write`)만 쓴다. 서버 반영은 `deploy`가 승인 뒤에 한다. 중간 취소하지 않는다. merge 조건과 무관하다 | `.github/workflows/release-image.yml`, `deploy/compose.image.yaml`, `Dockerfile` |
 | 운영 설정 스모크 테스트 | `ci-docker`가 띄운 앱에서 핵심 흐름 하나(회원가입 → 로그인 → 작업 공간 생성·선택 → 엔티티·속성·관계 5줄 입력 → SQL 생성, `CREATE TABLE` 3개와 외래 키 확인 → 작업 공간 삭제 → 로그아웃)를 실행한다. CI는 계정 값을 넘기지 않아 매번 새로 가입한다. 운영 확인은 `SMOKE_EMAIL`·`SMOKE_PASSWORD`(고정 계정)를 넘겨 회원가입 없이 로그인부터 하고, 작업 공간 삭제와 로그아웃으로 데이터와 세션을 남기지 않는다(정리는 중간 단계가 실패해도 한다). 테스트용 `application.properties`가 운영 설정을 통째로 대체하므로, 설정에 따라 달라지는 동작은 통합 테스트로 보장되지 않아 여기서 잡는다. DB 사용자 이름은 `erd_ci`로 스키마 이름(`erd`)과 다르게 둔다(같으면 검색 경로 덕분에 스키마 지정 누락이 드러나지 않는다). 의존성 없는 Node 스크립트이며 `BASE_URL`로 대상을 정해 배포 후 확인에도 쓴다 | `scripts/smoke-test.mjs` |
 | 통합 테스트 DB | Testcontainers 2.0.5, PostgreSQL `postgres:18` (운영 compose와 같은 버전, CI 러너의 Docker 사용). 버전은 `pom.xml`의 `testcontainers.version` 속성으로 Spring Boot 관리 버전을 덮어씀 | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
 | 통합 테스트 Redis | Testcontainers, `redis:8.2-alpine` (운영 compose와 같은 버전) | `src/test/java/com/example/ERD_generator/support/AbstractIntegrationTest.java` |
@@ -113,7 +115,7 @@ CI에 포함되지 않는 것:
     gitleaks version
     ```
   - 설정은 `.gitleaks.toml`(3.0.0). 기본 규칙에 `config-file-literal-secret` 규칙을 더했다: 설정 파일(`.properties`, `.yml`/`.yaml`, `.env*`, `.conf`, `.template`)에서 이름에 password·secret·token·key가 들어간 값이 `${...}`·`$(...)`가 아닌 실제 문자열이면 잡는다. 기본 규칙은 형식이 정해진 토큰·키만 잡아 평범한 비밀번호를 놓친다.
-    - 예외: `test-only-`로 시작하는 값(테스트 전용 값은 이 접두어로 짓는다), `.env.example`의 `change_me`, 기록에서 지운 자리 `REMOVED`.
+    - 예외: `test-only-`로 시작하는 값(테스트 전용 값은 이 접두어로 짓는다), `.env.example`의 `change_me`, 기록에서 지운 자리 `REMOVED`, 값이 정확히 `read`·`write`·`none`인 경우(workflow 권한 `id-token: write`가 키 이름 때문에 걸려 4.2.0에서 추가. 권한 수준 값이라 비밀값일 수 없다).
     - 비밀번호는 설정 파일에 적지 않고 환경변수로 넣는다. 로컬 전용 값이 필요하면 `.gitignore`에 있는 `application-local.properties`에 둔다. 개발용 비밀번호는 개인 비밀번호와 다르게 쓴다.
   - 오탐으로 보이면 커밋을 멈추고, 예외로 등록할지(`.gitleaks.toml`) 사용자가 정한다.
   - 이미 공개된 JWT 기본 키와 관리자 비밀번호 기본값은 예외로 등록하지 않는다. 그 줄을 고칠 때 걸리면 기본값을 없애라는 신호로 본다 (노션 "다음 할 일" 보안 항목).
@@ -157,6 +159,7 @@ CI에 포함되지 않는 것:
   - 2026-11-20: PR merge 후 원격 브랜치 자동 삭제 (`delete_branch_on_merge=true`). 되돌리기: `gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=false`
     - 2026-12-01 새 저장소로 옮기며 꺼졌고, 4.0.0에서 다시 켰다. PR 화면에 "Update branch" 버튼을 항상 보여 주는 `allow_update_branch=true`도 함께 켰다. 되돌리기: 같은 명령에 `-F allow_update_branch=false`
   - 2026-12-01 (3.0.0, 공개 전환): `main` 브랜치 보호. 필수 검사 `unit / test`·`integration / test`·`gitleaks`, PR 필수(승인 0명), 관리자 포함, force push·삭제 금지
+  - 2026-12-03 (4.2.0): 환경 `production`(필수 승인자 본인, 자기 승인 허용, 배포 브랜치 `main`만), 환경 변수 `AWS_DEPLOY_ROLE_ARN`·`AWS_REGION`·`DEPLOY_INSTANCE_ID`·`PRODUCTION_URL`, 환경 Secrets `SMOKE_EMAIL`·`SMOKE_PASSWORD`(저장소 단위의 같은 Secrets는 지움). AWS: OIDC 공급자, 역할 `erd-draw-github-deploy`, SSM 문서 `erd-draw-deploy`(`docs/DEPLOY.md` 9장). 되돌리기: `gh api -X DELETE repos/<owner>/<repo>/environments/production`, AWS는 9.6
   - 2026-12-02 (4.0.0): 필수 검사에 `docker` 추가, 최신 main과 맞춘 뒤 merge(`strict=true`). 되돌리기: `gh api -X PATCH repos/<owner>/<repo>/branches/main/protection/required_status_checks -F strict=false -f 'contexts[]=unit / test' -f 'contexts[]=integration / test' -f 'contexts[]=gitleaks'`
 
 ### 5.4 외부 Action
