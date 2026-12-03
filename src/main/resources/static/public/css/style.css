@@ -513,6 +513,25 @@ button {
   padding-right: 6px;
 }
 
+.dialect-anchor {
+  position: relative;
+}
+
+.dialect-anchor .workspace-settings-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+}
+
+/* 1280px 이하에서는 상단바가 두 줄로 넘어가 Dialect 버튼이 왼쪽에 오므로, 메뉴도 왼쪽에 맞춰 화면 밖으로 잘리지 않게 한다 */
+@media (max-width: 1280px) {
+  .dialect-anchor .workspace-settings-popover {
+    left: 0;
+    right: auto;
+  }
+}
+
 .dialect-toggle {
   font: inherit;
   color: inherit;
