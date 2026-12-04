@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { ERD_COLORS, themeErdNodeStyle } from './diagramTheme.js';
 import {
   curvePath,
   pointOnCurve,
@@ -245,7 +246,7 @@ export const ErdDiagramCanvas = memo(function ErdDiagramCanvas({
             markerHeight="7"
             orient="auto-start-reverse"
           >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+            <path d="M 0 0 L 10 5 L 0 10 z" fill={ERD_COLORS.edge} />
           </marker>
         </defs>
         <rect
@@ -356,7 +357,7 @@ function renderCurvedEdge(edge, curve, rendering) {
   );
 }
 
-function renderDiagramCurve(curve, markers = {}, stroke = '#64748b') {
+function renderDiagramCurve(curve, markers = {}, stroke = ERD_COLORS.edge) {
   return (
     <path
       d={curvePath(curve)}
@@ -384,7 +385,7 @@ function renderMiddleLabel(edge, point) {
     <text
       x={point.x}
       y={point.y - 6}
-      fill="#475569"
+      fill={ERD_COLORS.edgeLabel}
       fontSize="11"
       textAnchor="middle"
       pointerEvents="none"
@@ -423,7 +424,7 @@ function renderDiagramLine(line, markers = {}) {
       y1={line.y1}
       x2={line.x2}
       y2={line.y2}
-      stroke="#64748b"
+      stroke={ERD_COLORS.edge}
       strokeWidth="2"
       markerStart={resolveMarker(markers.markerStart)}
       markerEnd={resolveMarker(markers.markerEnd)}
@@ -551,8 +552,8 @@ function renderNodeShape(node) {
   const style = resolveNodeStyle(node);
   const width = resolveNodeWidth(node);
   const height = resolveNodeHeight(node);
-  const fill = style.fillColor;
-  const stroke = style.borderColor;
+  // 기본 색 노드만 어두운 화면에 맞는 색으로 그린다. 저장된 스타일은 바꾸지 않는다
+  const { fillColor: fill, borderColor: stroke } = themeErdNodeStyle(style);
 
   switch (style.shape) {
     case 'CIRCLE': {
@@ -623,13 +624,14 @@ function renderNodeLabel(node) {
   const centerX = resolveNodeWidth(node) / 2;
   const textBaselineY = resolveNodeHeight(node) / 2 + 5;
   const identifier = isIdentifierNode(node);
+  const { textColor } = themeErdNodeStyle(resolveNodeStyle(node));
 
   return (
     <>
       <text
         x={centerX}
         y={textBaselineY}
-        fill="#111827"
+        fill={textColor}
         fontSize="14"
         textAnchor="middle"
         textDecoration={identifier ? 'underline' : undefined}
