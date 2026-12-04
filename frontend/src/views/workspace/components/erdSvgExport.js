@@ -1,3 +1,5 @@
+import { restoreLightColors } from './diagramTheme.js';
+
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const DEFAULT_FILE_NAME = 'erd-diagram.svg';
 
@@ -6,7 +8,8 @@ export function serializeCurrentViewSvg(
   serializer = new XMLSerializer(),
 ) {
   const exportedSvg = prepareCurrentViewSvg(svgElement);
-  const content = serializer.serializeToString(exportedSvg);
+  // 화면은 어두운 색으로 그리지만, 내보낸 그림은 문서에 붙이는 용도라 원래 밝은 색으로 되돌린다
+  const content = restoreLightColors(serializer.serializeToString(exportedSvg));
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n${content}`;
 }

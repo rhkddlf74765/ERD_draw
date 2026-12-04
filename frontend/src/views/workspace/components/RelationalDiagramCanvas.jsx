@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { RELATIONAL_COLORS, themeRelationalStyle } from './diagramTheme.js';
 import {
   curvePath,
   pointOnCurve,
@@ -279,14 +280,14 @@ function renderEdge(edge, nodeMap, curveOffset) {
       <path
         d={curvePath(curve)}
         fill="none"
-        stroke="#0f766e"
+        stroke={RELATIONAL_COLORS.edge}
         strokeWidth="2"
       />
       {label ? (
         <text
           x={labelPoint.x}
           y={labelPoint.y - 8}
-          fill="#0f766e"
+          fill={RELATIONAL_COLORS.edge}
           fontSize="11"
           textAnchor="middle"
         >
@@ -433,14 +434,15 @@ function resolveNodeStyle(node) {
   const fillColor = normalizeColor(style.fillColor, '#ffffff');
   const borderColor = normalizeColor(style.borderColor, '#0f766e');
 
-  return {
+  // 기본 색 표만 어두운 화면에 맞는 색으로 그린다. 저장된 스타일은 바꾸지 않는다
+  return themeRelationalStyle({
     fillColor,
     borderColor,
     headerFillColor: normalizeColor(style.headerFillColor, '#ccfbf1'),
     headerTextColor: normalizeColor(style.headerTextColor, '#134e4a'),
     textColor: normalizeColor(style.textColor, '#334155'),
     gridColor: normalizeColor(style.gridColor, '#d1d5db'),
-  };
+  });
 }
 
 function resolveColumnMarkers(column) {
