@@ -18,6 +18,9 @@ public enum ErrorCode {
     // SQL 생성 오류
     UNSUPPORTED_SQL_DIALECT(HttpStatus.BAD_REQUEST, "D001", "unsupported sql dialect"),
 
+    // 관계형 모델 변환 오류
+    MISSING_PRIMARY_KEY(HttpStatus.BAD_REQUEST, "R001", "entity in a relationship has no primary key"),
+
     // 일반 오류
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "C001", "Invalid Input Value"),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "C002", "Access Denied");

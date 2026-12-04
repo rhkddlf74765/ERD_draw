@@ -1,5 +1,6 @@
 package com.example.ERD_generator.application.Transformer.erd2rel.pipeline;
 
+import com.example.ERD_generator.exception.MissingPrimaryKeyException;
 import com.example.ERD_generator.ERDEngine.Domain.Constraints.Constraint;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationMappingType;
 import com.example.ERD_generator.application.Transformer.erd2rel.model.JunctionKeyLayout;
@@ -177,7 +178,7 @@ public class RelationshipLinker {
      * @param prefix FK 컬럼·그룹 이름의 앞부분 ({@link #foreignKeyPrefix})
      * @param keySpecConstraint FK 컬럼 제약
      * @return 만든 FK 컬럼
-     * @throws IllegalStateException dominant에 PK가 없는 경우
+     * @throws MissingPrimaryKeyException dominant에 PK가 없는 경우. 사용자가 관계에 참여하는 엔티티에 PK를 붙이지 않은 입력 오류라 400으로 응답한다
      */
     private List<SchemaColumn> createAndAttachForeignKeyGroup(
             SchemaTable subordinate,
@@ -187,8 +188,8 @@ public class RelationshipLinker {
     ) {
 
         if (!dominant.hasPrimaryKey()) {
-                throw new IllegalStateException("참조 대상 테이블에 PK가 없음: " + dominant.getTableName());
-            }
+            throw new MissingPrimaryKeyException(dominant.getTableName());
+        }
 
         ForeignKeyColumnGroup fkGroup =
                 new ForeignKeyColumnGroup(createForeignKeyGroupName(subordinate, prefix), dominant);
