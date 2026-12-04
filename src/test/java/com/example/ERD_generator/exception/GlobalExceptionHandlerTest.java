@@ -89,6 +89,22 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("관계에 참여하는 엔티티에 PK가 없으면 400과 R001, 엔티티 이름과 고치는 방법을 담은 메시지로 응답한다")
+    void missingPrimaryKeyRespondsBadRequest() {
+        // given
+        MissingPrimaryKeyException exception = new MissingPrimaryKeyException("Student");
+
+        // when
+        ResponseEntity<ErrorResponse> response = handler.handleBusinessException(exception);
+
+        // then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getCode()).isEqualTo("R001");
+        assertThat(response.getBody().getMessage())
+                .isEqualTo("엔티티 'Student'에 기본 키(PK)가 없어 관계를 테이블로 만들 수 없습니다. 속성 하나에 PK를 붙여 주세요.");
+    }
+
+    @Test
     @DisplayName("예상하지 못한 예외는 500으로 응답하고 예외 메시지를 돌려주지 않는다")
     void respondsInternalServerErrorWithoutLeakingMessage() {
         // given
