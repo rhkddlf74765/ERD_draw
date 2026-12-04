@@ -1,9 +1,12 @@
 import { logout, requireSession } from '../services/authApi.js';
 import {
   createWorkspace,
+  fetchWorkspaceEditorState,
   fetchWorkspaces,
   selectWorkspace,
 } from '../services/workspaceApi.js';
+import { deleteLine } from '../services/lineApi.js';
+import { PRACTICE_EDITOR_URL, startPractice } from '../domains/practice/startPractice.js';
 
 const listRoot = document.getElementById('workspace-select-list');
 const emptyState = document.getElementById('workspace-empty-state');
@@ -11,6 +14,7 @@ const message = document.getElementById('workspace-select-message');
 const nameInput = document.getElementById('workspace-name-input');
 const createButton = document.getElementById('workspace-create-btn');
 const logoutButton = document.getElementById('workspace-select-logout-btn');
+const practiceButton = document.getElementById('practice-start-btn');
 
 // 화면 HTML은 공개이므로, 세션이 없으면 로그인으로 이동하는 동안 데이터를 요청하지 않는다
 const session = await requireSession();
@@ -42,6 +46,19 @@ nameInput?.addEventListener('keydown', (event) => {
 });
 
 logoutButton?.addEventListener('click', () => logout());
+
+practiceButton?.addEventListener('click', async () => {
+  practiceButton.disabled = true;
+  setMessage('Preparing an empty practice workspace.', false);
+
+  try {
+    await startPractice({ fetchWorkspaces, createWorkspace, selectWorkspace, fetchWorkspaceEditorState, deleteLine });
+    window.location.href = PRACTICE_EDITOR_URL;
+  } catch (error) {
+    setMessage(error.message || 'Failed to open the practice workspace.', true);
+    practiceButton.disabled = false;
+  }
+});
 
 async function renderWorkspaces() {
   try {
