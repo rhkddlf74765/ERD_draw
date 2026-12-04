@@ -164,6 +164,18 @@ export function WorkspaceView({
       <TopBar
         workspaceName={workspaceName}
         sqlDialect={settings.sqlDialect}
+        settingsOpen={settings.open}
+        settingsMenu={(
+          <SettingsMenu
+            open={settings.open}
+            sqlDialect={settings.sqlDialect}
+            dialects={settings.dialects}
+            loading={settings.loadingDialects}
+            saving={settings.savingDialect}
+            onDialectChange={settings.changeDialect}
+            onClose={settings.close}
+          />
+        )}
         onToggleSettings={settings.toggle}
         onOpenWorkspaces={onOpenWorkspaces}
         onLogout={onLogout}
@@ -241,15 +253,6 @@ export function WorkspaceView({
         </section>
       </main>
 
-      <SettingsMenu
-        open={settings.open}
-        sqlDialect={settings.sqlDialect}
-        dialects={settings.dialects}
-        loading={settings.loadingDialects}
-        saving={settings.savingDialect}
-        onDialectChange={settings.changeDialect}
-        onClose={settings.close}
-      />
       <WorkspaceModal
         open={workspaceModalOpen}
         workspaces={workspaces}
