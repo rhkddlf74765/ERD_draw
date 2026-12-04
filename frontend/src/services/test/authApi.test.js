@@ -33,7 +33,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
   let location;
 
   beforeEach(() => {
-    location = { href: '' };
+    location = { href: '', replace: vi.fn() };
     vi.stubGlobal('window', { location });
     vi.clearAllMocks();
   });
@@ -43,7 +43,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
   });
 
   describe('requireSession', () => {
-    it('재발급이 거부되면 세션 정보를 지우고 로그인 화면으로 보낸다', async () => {
+    it('재발급이 거부되면 세션 정보를 지우고, 이 화면을 방문 기록에 남기지 않고 로그인 화면으로 바꾼다', async () => {
       // given
       stubFetch({ '/api/auth/me': () => status(401), '/api/auth/refresh': () => status(401) });
 
@@ -52,7 +52,8 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
 
       // then
       expect(session).toBeNull();
-      expect(location.href).toBe('/login');
+      expect(location.replace).toHaveBeenCalledWith('/login');
+      expect(location.href).toBe('');
       expect(clearStoredSession).toHaveBeenCalled();
     });
 
@@ -66,6 +67,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
       // then
       expect(session).toBeNull();
       expect(location.href).toBe('');
+      expect(location.replace).not.toHaveBeenCalled();
       expect(clearStoredSession).not.toHaveBeenCalled();
       expect(showServiceNotice).toHaveBeenCalledWith(expect.any(String), { reload: true });
     });
@@ -79,12 +81,13 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
 
       // then
       expect(location.href).toBe('');
+      expect(location.replace).not.toHaveBeenCalled();
       expect(showServiceNotice).toHaveBeenCalled();
     });
   });
 
   describe('logout', () => {
-    it('서버가 세션을 폐기하면 세션 정보를 지우고 로그인 화면으로 보낸다', async () => {
+    it('서버가 세션을 폐기하면 세션 정보를 지우고, 이 화면을 방문 기록에 남기지 않고 로그인 화면으로 바꾼다', async () => {
       // given
       stubFetch({ '/api/auth/logout': () => status(204) });
 
@@ -93,7 +96,8 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
 
       // then
       expect(done).toBe(true);
-      expect(location.href).toBe('/login');
+      expect(location.replace).toHaveBeenCalledWith('/login');
+      expect(location.href).toBe('');
       expect(clearStoredSession).toHaveBeenCalled();
     });
 
@@ -107,6 +111,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
       // then
       expect(done).toBe(false);
       expect(location.href).toBe('');
+      expect(location.replace).not.toHaveBeenCalled();
       expect(clearStoredSession).not.toHaveBeenCalled();
       expect(showServiceNotice).toHaveBeenCalled();
     });
