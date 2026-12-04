@@ -49,12 +49,34 @@ public class AuthController {
     private final CsrfTokenRepository csrfTokenRepository;
     private final SecurityErrorHandler securityErrorHandler;
 
+    /** 로그인 뒤 이동할 곳으로 받는 유일한 값. 임의 주소를 받으면 다른 사이트로 보내는 open redirect가 된다 */
+    private static final String NEXT_PRACTICE = "practice";
+    private static final String WORKSPACE_SELECT_PATH = "/workspace/select";
+    /** 워크스페이스 선택 화면이 열리자마자 빈 실습 작업 공간을 만들고 편집기로 이동하게 하는 주소 */
+    private static final String PRACTICE_START_PATH = "/workspace/select?start=practice";
+
+    /**
+     * 로그인 화면을 보여 준다. 이미 로그인했으면 워크스페이스 선택으로 보낸다.
+     * {@code next=practice}로 들어오면 로그인 폼이 그 값을 다시 보내도록 화면에 알려, 로그인 뒤 실습이 바로 시작되게 한다.
+     * 이미 로그인한 경우에는 {@code next}를 따르지 않는다. 로그인 뒤 실습 편집기에서 뒤로가기로 이 주소에 돌아오면
+     * 실습이 다시 시작되어 진행 중인 실습 작업 공간이 비워지기 때문이다.
+     *
+     * @param userDetails 로그인한 사용자. 로그인하지 않았으면 null
+     * @param next        로그인 뒤 이동할 곳. {@code practice}만 인정하고 나머지는 무시한다
+     * @param model       실습으로 이어질지를 화면에 넘길 모델
+     * @return 로그인 뷰, 또는 워크스페이스 선택으로의 redirect
+     */
     @GetMapping("/login")
     @Hidden
-    public String loginPage(@AuthenticationPrincipal UserDetails userDetails) {
+    public String loginPage(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(required = false) String next,
+            Model model
+    ) {
         if (userDetails != null) {
-            return "redirect:/workspace/select";
+            return "redirect:" + WORKSPACE_SELECT_PATH;
         }
+        model.addAttribute("practiceNext", isPracticeNext(next));
         return "login";
     }
 
@@ -105,18 +127,22 @@ public class AuthController {
      * 성공하면 CSRF 토큰을 교체해, 로그인 전에 심어 둔 토큰을 로그인 후에 쓸 수 없게 한다.
      * 실패·제한·장애는 이메일 원문 없이 계정 해시 앞 8자리와 함께 로그에 남긴다(무차별 대입 확인용).
      *
+     * {@code next=practice}면 성공 뒤 실습을 바로 시작하는 주소로 보내고, 실패·제한·장애 화면에서도 그 값을 이어 간다.
+     *
      * @param email    이메일
      * @param password 비밀번호
+     * @param next     로그인 뒤 이동할 곳. {@code practice}만 인정하고 나머지는 무시한다
      * @param request  CSRF 토큰을 만들 요청
      * @param response 쿠키와 제한 응답 헤더를 담을 응답
-     * @param model    제한 시 남은 시간이나 장애 안내를 화면에 넘길 모델
-     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect, 제한되거나 장애면 로그인 뷰
+     * @param model    제한 시 남은 시간이나 장애 안내, 실습으로 이어질지를 화면에 넘길 모델
+     * @return 성공하면 워크스페이스 선택(또는 실습 시작), 실패하면 로그인 페이지로의 redirect, 제한되거나 장애면 로그인 뷰
      */
     @PostMapping("/login")
     @Hidden
     public String handleLogin(
             @RequestParam String email,
             @RequestParam String password,
+            @RequestParam(required = false) String next,
             HttpServletRequest request,
             HttpServletResponse response,
             Model model
@@ -125,7 +151,7 @@ public class AuthController {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
             authCookieManager.issue(response, payload.accessToken(), payload.refreshToken());
             rotateCsrfToken(request, response);
-            return "redirect:/workspace/select";
+            return "redirect:" + afterLoginPath(next);
         } catch (LoginRateLimitedException exception) {
             securityErrorHandler.recordLoginFailure(
                     SecurityErrorCode.LOGIN_RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS.value(), request, email);
@@ -133,18 +159,46 @@ public class AuthController {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
             model.addAttribute("retryAfterMinutes", Math.ceilDiv(retryAfterSeconds, 60));
+            model.addAttribute("practiceNext", isPracticeNext(next));
             return "login";
         } catch (AuthStoreUnavailableException exception) {
             securityErrorHandler.recordLoginFailure(
                     SecurityErrorCode.AUTH_STORE_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE.value(), request, email);
             response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
             model.addAttribute("authUnavailable", true);
+            model.addAttribute("practiceNext", isPracticeNext(next));
             return "login";
         } catch (IllegalArgumentException exception) {
             securityErrorHandler.recordLoginFailure(
                     SecurityErrorCode.LOGIN_FAILED, HttpStatus.FOUND.value(), request, email);
+            if (isPracticeNext(next)) {
+                return "redirect:/login?error&next=" + NEXT_PRACTICE;
+            }
             return "redirect:/login?error";
         }
+    }
+
+    /**
+     * 로그인 뒤 이동할 경로를 정한다.
+     *
+     * @param next 요청에 담긴 이동할 곳
+     * @return {@code practice}면 실습 시작 주소, 그 밖에는 워크스페이스 선택 주소
+     */
+    private String afterLoginPath(String next) {
+        if (isPracticeNext(next)) {
+            return PRACTICE_START_PATH;
+        }
+        return WORKSPACE_SELECT_PATH;
+    }
+
+    /**
+     * 로그인 뒤 실습으로 이어져야 하는지 확인한다.
+     *
+     * @param next 요청에 담긴 이동할 곳
+     * @return {@code practice}와 정확히 같으면 true
+     */
+    private boolean isPracticeNext(String next) {
+        return NEXT_PRACTICE.equals(next);
     }
 
     @PostMapping("/api/auth/signup")

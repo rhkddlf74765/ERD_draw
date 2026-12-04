@@ -12,6 +12,7 @@
     <div class="auth-brand">ERD Editor</div>
     <h1>Log in</h1>
     <p class="auth-description">Sign in to continue working on your ERD workspaces.</p>
+    <p class="auth-description" th:if="${practiceNext}">The guided practice starts right after you log in.</p>
 
     <div class="auth-message visible error" th:if="${param.error != null}">invalid email or password</div>
     <div class="auth-message visible error" th:if="${retryAfterMinutes != null}"
@@ -20,6 +21,7 @@
       login is temporarily unavailable. please try again in a moment</div>
 
     <form class="auth-form" method="post" th:action="@{/login}">
+      <input type="hidden" name="next" value="practice" th:if="${practiceNext}" />
       <label class="auth-field">
         <span>Email</span>
         <input type="email" name="email" placeholder="you@example.com" required />
