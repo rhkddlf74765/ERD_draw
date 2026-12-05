@@ -25,10 +25,27 @@
 
   <div class="docs-layout">
     <nav class="docs-toc" aria-label="Contents">
-      <p class="docs-toc-title">Syntax</p>
+      <p class="docs-toc-title">Basics</p>
       <ul>
         <li><a href="#overview">Overview</a></li>
         <li><a href="#entity">Entity</a></li>
+        <li><a href="#attribute">Attribute</a></li>
+        <li><a href="#types">Types</a></li>
+        <li><a href="#constraints">Constraints</a></li>
+        <li><a href="#composite">Composite attribute</a></li>
+        <li><a href="#multivalued">Multivalued attribute</a></li>
+      </ul>
+      <p class="docs-toc-title">Relationships</p>
+      <ul>
+        <li><a href="#relationship">Relationship</a></li>
+        <li><a href="#nary">N-ary relationship</a></li>
+        <li><a href="#recursive">Recursive relationship</a></li>
+        <li><a href="#relationship-attributes">Relationship attributes</a></li>
+      </ul>
+      <p class="docs-toc-title">More</p>
+      <ul>
+        <li><a href="#common-errors">Common errors</a></li>
+        <li><a href="#full-example">Full example</a></li>
       </ul>
     </nav>
 
@@ -37,6 +54,7 @@
       <p class="docs-lead">
         Each section shows the general form under <strong>Syntax</strong> and a line you can type under <strong>Example</strong>.
         Words in angle brackets, like <span class="docs-placeholder">&lt;entity_name&gt;</span>, are placeholders for your own names.
+        Parts in square brackets with <code>...</code> are optional and can repeat.
       </p>
 
       <section class="docs-section" id="overview" aria-labelledby="overview-title">
@@ -47,7 +65,7 @@
         </p>
         <ul class="docs-rules">
           <li>One line declares one thing: an entity, an attribute or a relationship.</li>
-          <li>An attribute line belongs to the nearest <code>Entity</code> or <code>Relation</code> line above it.</li>
+          <li>An attribute line belongs to the nearest <code>Entity</code> or <code>Relation</code> line above it, so the first line cannot be an attribute.</li>
           <li>Keywords are case-sensitive. Write <code>Entity</code>, <code>Relation</code> and constraint and type names exactly as shown.</li>
           <li>Names start with a letter or <code>_</code> and may contain letters, digits and <code>_</code>.</li>
         </ul>
@@ -70,6 +88,243 @@ name VARCHAR NOT NULL</code></pre>
           <li>The line holds the keyword and one name, nothing else.</li>
           <li>An entity cannot share its name with another entity or relationship in the same workspace.</li>
         </ul>
+      </section>
+
+      <section class="docs-section" id="attribute" aria-labelledby="attribute-title">
+        <h2 id="attribute-title">Attribute</h2>
+        <p>
+          Adds an attribute to the entity or relationship above it. It is drawn as an ellipse and becomes a column.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code><span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> [<span class="docs-placeholder">&lt;constraint&gt;</span> ...]</code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Member
+id INT PK
+email VARCHAR UNIQUE NOT NULL
+points INT DEFAULT 0</code></pre>
+      </section>
+
+      <section class="docs-section" id="types" aria-labelledby="types-title">
+        <h2 id="types-title">Types</h2>
+        <p>The type comes right after the name. The SQL column is generated for PostgreSQL.</p>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th scope="col">Type</th><th scope="col">PostgreSQL column</th><th scope="col">Use for</th></tr></thead>
+            <tbody>
+              <tr><td><code>INT</code></td><td><code>INTEGER</code></td><td>Whole numbers</td></tr>
+              <tr><td><code>BIGINT</code></td><td><code>BIGINT</code></td><td>Large whole numbers</td></tr>
+              <tr><td><code>FLOAT</code></td><td><code>REAL</code></td><td>Decimal numbers</td></tr>
+              <tr><td><code>DOUBLE</code></td><td><code>DOUBLE PRECISION</code></td><td>Decimal numbers with more precision</td></tr>
+              <tr><td><code>VARCHAR</code></td><td><code>VARCHAR</code></td><td>Text</td></tr>
+              <tr><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code></td><td>True or false</td></tr>
+              <tr><td><code>DATE</code></td><td><code>DATE</code></td><td>A calendar date</td></tr>
+              <tr><td><code>DATETIME</code></td><td><code>TIMESTAMP</code></td><td>A date and time</td></tr>
+              <tr><td><code>TIMESTAMP</code></td><td><code>TIMESTAMP</code></td><td>A date and time</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="docs-section" id="constraints" aria-labelledby="constraints-title">
+        <h2 id="constraints-title">Constraints</h2>
+        <p>Constraints follow the type. You can put several on one line, in any order.</p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code><span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> PK
+<span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> UNIQUE NOT NULL
+<span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> DEFAULT <span class="docs-placeholder">&lt;value&gt;</span></code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Enrollment
+studentId INT PK
+courseId INT PK
+grade VARCHAR NOT NULL
+active BOOLEAN DEFAULT true</code></pre>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th scope="col">Constraint</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>PK</code></td><td>Primary key. Marking several attributes <code>PK</code> makes a composite key, like <code>(studentId, courseId)</code> above.</td></tr>
+              <tr><td><code>UNIQUE</code></td><td>No two rows can have the same value.</td></tr>
+              <tr><td><code>NOT NULL</code></td><td>A value is required.</td></tr>
+              <tr><td><code>DEFAULT <span class="docs-placeholder">&lt;value&gt;</span></code></td><td>The value used when none is given. The value must match the type (see below).</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th scope="col">Type</th><th scope="col">Default value</th><th scope="col">Example</th></tr></thead>
+            <tbody>
+              <tr><td><code>INT</code>, <code>BIGINT</code></td><td>A whole number</td><td><code>points INT DEFAULT 0</code></td></tr>
+              <tr><td><code>FLOAT</code>, <code>DOUBLE</code></td><td>A number</td><td><code>rate DOUBLE DEFAULT 1.5</code></td></tr>
+              <tr><td><code>BOOLEAN</code></td><td><code>true</code> or <code>false</code></td><td><code>active BOOLEAN DEFAULT true</code></td></tr>
+              <tr><td><code>VARCHAR</code></td><td>Text in single quotes</td><td><code>nickname VARCHAR DEFAULT 'guest'</code></td></tr>
+              <tr><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td>A value in single quotes</td><td><code>joined DATE DEFAULT '2024-01-01'</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="docs-section" id="composite" aria-labelledby="composite-title">
+        <h2 id="composite-title">Composite attribute</h2>
+        <p>
+          An attribute made of parts, like an address with a city and a street.
+          Declare it with <code>COMPOSITE</code>, then add each part below it as <code>Name.part</code>.
+          In the tables, each part becomes its own column.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code>COMPOSITE <span class="docs-placeholder">&lt;composite_name&gt;</span>
+<span class="docs-placeholder">&lt;composite_name&gt;</span>.<span class="docs-placeholder">&lt;part_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> [<span class="docs-placeholder">&lt;constraint&gt;</span> ...]</code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Member
+id INT PK
+COMPOSITE Address
+Address.city VARCHAR
+Address.street VARCHAR NOT NULL</code></pre>
+        <ul class="docs-rules">
+          <li>The <code>COMPOSITE</code> line holds the keyword and one name only. It has no type.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="multivalued" aria-labelledby="multivalued-title">
+        <h2 id="multivalued-title">Multivalued attribute</h2>
+        <p>
+          An attribute that can hold several values, like phone numbers. Add <code>[]</code> right after the type.
+          In the tables, it gets a separate table, such as <code>Member_phones</code>, linked to the entity by its primary key.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code><span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span>[]</code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Member
+id INT PK
+phones VARCHAR[]</code></pre>
+      </section>
+
+      <section class="docs-section" id="relationship" aria-labelledby="relationship-title">
+        <h2 id="relationship-title">Relationship</h2>
+        <p>
+          Connects entities. It is drawn as a diamond. Each participant is written in square brackets
+          with its cardinality and participation, and participants are joined with <code>--</code>.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code>Relation <span class="docs-placeholder">&lt;relationship_name&gt;</span> <span class="docs-placeholder">&lt;participant&gt;</span> -- <span class="docs-placeholder">&lt;participant&gt;</span></code></pre>
+        <p class="docs-syntax-note">where <span class="docs-placeholder">&lt;participant&gt;</span> is</p>
+        <pre class="docs-code"><code>[<span class="docs-placeholder">&lt;entity_name&gt;</span> <span class="docs-placeholder">&lt;ONE|MANY&gt;</span> <span class="docs-placeholder">&lt;TOTAL|PARTIAL&gt;</span>]</code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Member
+id INT PK
+Entity Book
+isbn VARCHAR PK
+Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]</code></pre>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th scope="col">Part</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>ONE</code> / <code>MANY</code></td><td>Cardinality: how many of this entity one item on the other side can be related to. Above, a book is borrowed by one member, and a member can borrow many books.</td></tr>
+              <tr><td><code>TOTAL</code> / <code>PARTIAL</code></td><td>Participation: <code>TOTAL</code> means every item of this entity must take part, <code>PARTIAL</code> means taking part is optional.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="docs-label">What the tables look like</p>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th scope="col">Cardinality</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>ONE -- MANY</code></td><td>The <code>MANY</code> side gets a foreign key to the <code>ONE</code> side. Above, <code>Book</code> gets <code>Borrows.Member.id</code>. If the <code>MANY</code> side is <code>TOTAL</code>, the foreign key is <code>NOT NULL</code>.</td></tr>
+              <tr><td><code>MANY -- MANY</code></td><td>A separate table named after the relationship holds the keys of both sides.</td></tr>
+              <tr><td><code>ONE -- ONE</code></td><td>One side gets a <code>UNIQUE</code> foreign key to the other.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="docs-rules">
+          <li>Every entity in the line must already be declared above it.</li>
+          <li>Each participating entity needs a <code>PK</code> attribute before the tables can be generated.</li>
+          <li>A relationship cannot share its name with an entity or another relationship.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="nary" aria-labelledby="nary-title">
+        <h2 id="nary-title">N-ary relationship</h2>
+        <p>
+          A relationship among three or more entities. Keep adding <code>-- [...]</code> to the same line.
+          It always becomes a separate table. Participants marked <code>MANY</code> form its primary key.
+          With one <code>ONE</code> participant, as below, the table records exactly one professor for each student and course.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code>Relation <span class="docs-placeholder">&lt;relationship_name&gt;</span> <span class="docs-placeholder">&lt;participant&gt;</span> -- <span class="docs-placeholder">&lt;participant&gt;</span> -- <span class="docs-placeholder">&lt;participant&gt;</span> ...</code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Relation Takes [Student MANY PARTIAL] -- [Course MANY PARTIAL] -- [Professor ONE PARTIAL]</code></pre>
+      </section>
+
+      <section class="docs-section" id="recursive" aria-labelledby="recursive-title">
+        <h2 id="recursive-title">Recursive relationship</h2>
+        <p>
+          The same entity can appear more than once in a relationship, like a course that requires other courses.
+          The columns are numbered to tell them apart, such as <code>Course_1.id</code> and <code>Course_2.id</code>.
+        </p>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Course
+id INT PK
+Relation Requires [Course MANY PARTIAL] -- [Course MANY PARTIAL]</code></pre>
+      </section>
+
+      <section class="docs-section" id="relationship-attributes" aria-labelledby="relationship-attributes-title">
+        <h2 id="relationship-attributes-title">Relationship attributes</h2>
+        <p>
+          Attribute lines right after a <code>Relation</code> line belong to the relationship, like the date a book was borrowed.
+          In a two-entity relationship with a <code>ONE</code> side, the column goes to the table that holds the foreign key, named like
+          <code>Borrows.borrowedAt</code>. When the relationship has its own table (<code>MANY -- MANY</code> or N-ary),
+          the column goes there.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code>Relation <span class="docs-placeholder">&lt;relationship_name&gt;</span> <span class="docs-placeholder">&lt;participant&gt;</span> -- <span class="docs-placeholder">&lt;participant&gt;</span>
+<span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> [<span class="docs-placeholder">&lt;constraint&gt;</span> ...]</code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
+borrowedAt DATE</code></pre>
+      </section>
+
+      <section class="docs-section" id="common-errors" aria-labelledby="common-errors-title">
+        <h2 id="common-errors-title">Common errors</h2>
+        <p>A line with an error is not applied. Fix the line and press Enter again.</p>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th scope="col">You wrote</th><th scope="col">What happens</th><th scope="col">Write instead</th></tr></thead>
+            <tbody>
+              <tr><td><code>entity Book</code></td><td>Keywords are case-sensitive, so this is read as an attribute named <code>entity</code> with the unknown type <code>Book</code>.</td><td><code>Entity Book</code></td></tr>
+              <tr><td>An attribute on the first line</td><td>There is no entity above it to belong to.</td><td>Start with an <code>Entity</code> line.</td></tr>
+              <tr><td><code>title VARCHAR NOT</code></td><td><code>NOT</code> must be followed by <code>NULL</code>.</td><td><code>title VARCHAR NOT NULL</code></td></tr>
+              <tr><td><code>pages INT DEFAULT 'many'</code></td><td>The default value does not match the type.</td><td><code>pages INT DEFAULT 0</code></td></tr>
+              <tr><td><code>[Book ONE]</code></td><td>Each participant needs both cardinality and participation.</td><td><code>[Book ONE PARTIAL]</code></td></tr>
+              <tr><td>A <code>Relation</code> line before its entities</td><td>Entities must be declared before a relationship uses them.</td><td>Move the <code>Entity</code> lines above it.</td></tr>
+              <tr><td>An entity without <code>PK</code> in a relationship</td><td>The tables cannot be generated because the foreign key has nothing to point to.</td><td>Add <code>PK</code> to one of its attributes.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="docs-section" id="full-example" aria-labelledby="full-example-title">
+        <h2 id="full-example-title">Full example</h2>
+        <p>
+          A small library: members borrow books, and authors write books.
+          Type these lines into a workspace, one line at a time, to see the diagram, the tables and the SQL.
+        </p>
+        <pre class="docs-code"><code>Entity Member
+id INT PK
+name VARCHAR NOT NULL
+email VARCHAR UNIQUE NOT NULL
+COMPOSITE Address
+Address.city VARCHAR
+Address.street VARCHAR
+phones VARCHAR[]
+Entity Book
+isbn VARCHAR PK
+title VARCHAR NOT NULL
+pages INT DEFAULT 0
+Entity Author
+id INT PK
+name VARCHAR NOT NULL
+Relation Writes [Author MANY PARTIAL] -- [Book MANY TOTAL]
+Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
+borrowedAt DATE</code></pre>
       </section>
     </main>
   </div>
