@@ -54,8 +54,10 @@ export async function requireSession() {
 
   if (!session) {
     // 이 화면을 방문 기록에서 로그인 화면으로 바꿔치기한다. 그래야 로그인 화면에서 뒤로가기를 눌렀을 때
-    // 다시 이 화면으로 와서 로그인 화면으로 튕기는 일 없이 그 전 화면으로 돌아간다
-    window.location.replace('/login');
+    // 다시 이 화면으로 와서 로그인 화면으로 튕기는 일 없이 그 전 화면으로 돌아간다.
+    // 지금 경로를 returnTo로 붙여, 로그인 뒤 이 화면으로 돌아오게 한다
+    const { pathname, search } = window.location;
+    window.location.replace(`/login?returnTo=${encodeURIComponent(pathname + search)}`);
     return null;
   }
 

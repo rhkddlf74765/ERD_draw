@@ -33,7 +33,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
   let location;
 
   beforeEach(() => {
-    location = { href: '', replace: vi.fn() };
+    location = { href: '', pathname: '/index', search: '?practice=1', replace: vi.fn() };
     vi.stubGlobal('window', { location });
     vi.clearAllMocks();
   });
@@ -43,7 +43,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
   });
 
   describe('requireSession', () => {
-    it('재발급이 거부되면 세션 정보를 지우고, 이 화면을 방문 기록에 남기지 않고 로그인 화면으로 바꾼다', async () => {
+    it('재발급이 거부되면 세션 정보를 지우고, 이 화면을 방문 기록에 남기지 않고 현재 경로를 returnTo로 붙여 로그인 화면으로 바꾼다', async () => {
       // given
       stubFetch({ '/api/auth/me': () => status(401), '/api/auth/refresh': () => status(401) });
 
@@ -52,7 +52,7 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
 
       // then
       expect(session).toBeNull();
-      expect(location.replace).toHaveBeenCalledWith('/login');
+      expect(location.replace).toHaveBeenCalledWith('/login?returnTo=%2Findex%3Fpractice%3D1');
       expect(location.href).toBe('');
       expect(clearStoredSession).toHaveBeenCalled();
     });
