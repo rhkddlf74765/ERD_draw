@@ -4,6 +4,7 @@ import com.example.ERD_generator.auth.AuthCookieManager;
 import com.example.ERD_generator.auth.AuthService;
 import com.example.ERD_generator.auth.AuthStoreUnavailableException;
 import com.example.ERD_generator.auth.LoginRateLimitedException;
+import com.example.ERD_generator.auth.ReturnPath;
 import com.example.ERD_generator.auth.SecurityErrorCode;
 import com.example.ERD_generator.auth.SecurityErrorHandler;
 import com.example.ERD_generator.auth.dto.AuthRequest;
@@ -49,12 +50,28 @@ public class AuthController {
     private final CsrfTokenRepository csrfTokenRepository;
     private final SecurityErrorHandler securityErrorHandler;
 
+    /**
+     * 로그인 화면을 보여 준다. 이미 로그인했으면 돌아갈 경로로 바로 보낸다.
+     * 돌아갈 경로는 로그인 폼이 숨은 입력으로 다시 보내, 로그인 뒤 그 화면으로 돌아가게 한다.
+     * 어떤 화면인지는 알지 않고, 같은 사이트 경로인지만 {@link ReturnPath}로 확인한다.
+     *
+     * @param userDetails 로그인한 사용자. 로그인하지 않았으면 null
+     * @param returnTo    로그인 뒤 돌아갈 경로. 없거나 받을 수 없는 값이면 기본 경로
+     * @param model       돌아갈 경로를 화면에 넘길 모델
+     * @return 로그인 뷰, 또는 돌아갈 경로로의 redirect
+     */
     @GetMapping("/login")
     @Hidden
-    public String loginPage(@AuthenticationPrincipal UserDetails userDetails) {
+    public String loginPage(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(required = false) String returnTo,
+            Model model
+    ) {
+        ReturnPath returnPath = ReturnPath.of(returnTo);
         if (userDetails != null) {
-            return "redirect:/workspace/select";
+            return "redirect:" + returnPath.value();
         }
+        model.addAttribute("returnTo", returnPath.value());
         return "login";
     }
 
@@ -105,27 +122,32 @@ public class AuthController {
      * 성공하면 CSRF 토큰을 교체해, 로그인 전에 심어 둔 토큰을 로그인 후에 쓸 수 없게 한다.
      * 실패·제한·장애는 이메일 원문 없이 계정 해시 앞 8자리와 함께 로그에 남긴다(무차별 대입 확인용).
      *
+     * 성공하면 돌아갈 경로로 보내고, 실패·제한·장애로 로그인 화면을 다시 보일 때도 그 경로를 이어 간다.
+     *
      * @param email    이메일
      * @param password 비밀번호
+     * @param returnTo 로그인 뒤 돌아갈 경로. 없거나 받을 수 없는 값이면 기본 경로
      * @param request  CSRF 토큰을 만들 요청
      * @param response 쿠키와 제한 응답 헤더를 담을 응답
-     * @param model    제한 시 남은 시간이나 장애 안내를 화면에 넘길 모델
-     * @return 성공하면 워크스페이스 선택, 실패하면 로그인 페이지로의 redirect, 제한되거나 장애면 로그인 뷰
+     * @param model    제한 시 남은 시간이나 장애 안내, 돌아갈 경로를 화면에 넘길 모델
+     * @return 성공하면 돌아갈 경로, 실패하면 로그인 페이지로의 redirect, 제한되거나 장애면 로그인 뷰
      */
     @PostMapping("/login")
     @Hidden
     public String handleLogin(
             @RequestParam String email,
             @RequestParam String password,
+            @RequestParam(required = false) String returnTo,
             HttpServletRequest request,
             HttpServletResponse response,
             Model model
     ) {
+        ReturnPath returnPath = ReturnPath.of(returnTo);
         try {
             AuthPayload payload = authService.login(new AuthRequest(email, password));
             authCookieManager.issue(response, payload.accessToken(), payload.refreshToken());
             rotateCsrfToken(request, response);
-            return "redirect:/workspace/select";
+            return "redirect:" + returnPath.value();
         } catch (LoginRateLimitedException exception) {
             securityErrorHandler.recordLoginFailure(
                     SecurityErrorCode.LOGIN_RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS.value(), request, email);
@@ -133,17 +155,22 @@ public class AuthController {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
             model.addAttribute("retryAfterMinutes", Math.ceilDiv(retryAfterSeconds, 60));
+            model.addAttribute("returnTo", returnPath.value());
             return "login";
         } catch (AuthStoreUnavailableException exception) {
             securityErrorHandler.recordLoginFailure(
                     SecurityErrorCode.AUTH_STORE_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE.value(), request, email);
             response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
             model.addAttribute("authUnavailable", true);
+            model.addAttribute("returnTo", returnPath.value());
             return "login";
         } catch (IllegalArgumentException exception) {
             securityErrorHandler.recordLoginFailure(
                     SecurityErrorCode.LOGIN_FAILED, HttpStatus.FOUND.value(), request, email);
-            return "redirect:/login?error";
+            if (returnPath.isDefault()) {
+                return "redirect:/login?error";
+            }
+            return "redirect:/login?error&returnTo=" + returnPath.encoded();
         }
     }
 

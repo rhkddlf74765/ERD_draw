@@ -33,6 +33,7 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
     /**
      * 인증이 필요한 요청에 인증 정보가 없을 때 응답한다.
      * API 요청은 401을 받아야 프론트가 토큰을 재발급할 수 있고, 화면 요청은 로그인 화면으로 보낸다.
+     * 화면 요청은 요청한 경로를 {@code returnTo}로 붙여, 로그인 뒤 그 화면으로 돌아오게 한다.
      * 위조·깨진 토큰일 때만 기록한다. 토큰 만료와 토큰 없음(로그인 전 확인 등)은 정상 흐름이라,
      * 모두 남기면 로그가 정상 요청으로 가득 차 위조 시도가 묻힌다.
      *
@@ -51,7 +52,21 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
         }
 
         recordIfInvalidToken(HttpServletResponse.SC_FOUND, request);
-        response.sendRedirect(LOGIN_PAGE);
+        response.sendRedirect(LOGIN_PAGE + "?returnTo=" + ReturnPath.of(requestedPath(request)).encoded());
+    }
+
+    /**
+     * 요청한 경로를 쿼리까지 포함해 돌려준다.
+     *
+     * @param request 요청
+     * @return 쿼리가 있으면 {@code 경로?쿼리}, 없으면 경로
+     */
+    private String requestedPath(HttpServletRequest request) {
+        String query = request.getQueryString();
+        if (query == null) {
+            return request.getRequestURI();
+        }
+        return request.getRequestURI() + "?" + query;
     }
 
     /**

@@ -16,6 +16,7 @@ import com.example.ERD_generator.auth.dto.AuthPayload;
 import com.example.ERD_generator.auth.dto.AuthResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -77,6 +78,60 @@ class AuthControllerTest {
                         .param("password", "wrong-password"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Nested
+    @DisplayName("로그인 뒤 돌아갈 경로")
+    class ReturnTo {
+
+        @Test
+        @DisplayName("returnTo가 같은 사이트 경로면 로그인 뒤 그 경로로 이동한다")
+        void loginWithReturnTo_redirectsToIt() throws Exception {
+            // given
+            when(authService.login(any())).thenReturn(
+                    new AuthPayload("jwt-token", "refresh-token", new AuthResponse(3L, "Alice", "alice@example.com", "USER"))
+            );
+
+            // when & then
+            mockMvc.perform(post("/login")
+                            .param("email", "alice@example.com")
+                            .param("password", "password123")
+                            .param("returnTo", "/workspace/select?start=practice"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/workspace/select?start=practice"));
+        }
+
+        @Test
+        @DisplayName("returnTo가 다른 사이트 주소면 무시하고 워크스페이스 선택으로 이동한다")
+        void loginWithExternalReturnTo_ignoresIt() throws Exception {
+            // given
+            when(authService.login(any())).thenReturn(
+                    new AuthPayload("jwt-token", "refresh-token", new AuthResponse(3L, "Alice", "alice@example.com", "USER"))
+            );
+
+            // when & then
+            mockMvc.perform(post("/login")
+                            .param("email", "alice@example.com")
+                            .param("password", "password123")
+                            .param("returnTo", "https://evil.example"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/workspace/select"));
+        }
+
+        @Test
+        @DisplayName("로그인에 실패하면 로그인 화면으로 돌아가도 returnTo를 유지한다")
+        void loginFailureWithReturnTo_keepsIt() throws Exception {
+            // given
+            when(authService.login(any())).thenThrow(new IllegalArgumentException("invalid email or password"));
+
+            // when & then
+            mockMvc.perform(post("/login")
+                            .param("email", "alice@example.com")
+                            .param("password", "wrong-password")
+                            .param("returnTo", "/index"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/login?error&returnTo=/index"));
+        }
     }
 
     @Test

@@ -20,6 +20,7 @@
       login is temporarily unavailable. please try again in a moment</div>
 
     <form class="auth-form" method="post" th:action="@{/login}">
+      <input type="hidden" name="returnTo" th:value="${returnTo}" />
       <label class="auth-field">
         <span>Email</span>
         <input type="email" name="email" placeholder="you@example.com" required />
@@ -35,7 +36,7 @@
 
     <div class="auth-footer">
       <span>Need an account?</span>
-      <a th:href="@{/signup}">Sign up</a>
+      <a th:href="@{/signup(returnTo=${returnTo})}">Sign up</a>
     </div>
   </section>
 </main>

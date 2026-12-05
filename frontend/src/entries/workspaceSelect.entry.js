@@ -18,7 +18,11 @@ const practiceButton = document.getElementById('practice-start-btn');
 
 // 화면 HTML은 공개이므로, 세션이 없으면 로그인으로 이동하는 동안 데이터를 요청하지 않는다
 const session = await requireSession();
-if (session) {
+if (session && isPracticeStartRequested()) {
+  // 첫 화면의 실습 버튼(또는 그 버튼을 거친 로그인)으로 왔다. 목록을 그리지 않고 바로 실습을 연다.
+  // 이 화면을 방문 기록에서 바꿔치기해, 편집기에서 뒤로가기를 눌러도 실습이 다시 시작되지 않게 한다
+  await launchPractice({ replaceHistory: true });
+} else if (session) {
   await renderWorkspaces();
 }
 
@@ -47,18 +51,41 @@ nameInput?.addEventListener('keydown', (event) => {
 
 logoutButton?.addEventListener('click', () => logout());
 
-practiceButton?.addEventListener('click', async () => {
-  practiceButton.disabled = true;
+practiceButton?.addEventListener('click', () => launchPractice({ replaceHistory: false }));
+
+/**
+ * 빈 실습 작업 공간을 준비하고 편집기의 실습 화면으로 이동한다. 실패하면 이 화면에 오류를 보여 주고 목록을 그린다.
+ *
+ * @param {{replaceHistory: boolean}} options replaceHistory가 true면 이 화면을 방문 기록에 남기지 않는다
+ */
+async function launchPractice({ replaceHistory }) {
+  if (practiceButton) {
+    practiceButton.disabled = true;
+  }
   setMessage('Preparing an empty practice workspace.', false);
 
   try {
     await startPractice({ fetchWorkspaces, createWorkspace, selectWorkspace, fetchWorkspaceEditorState, deleteLine });
-    window.location.href = PRACTICE_EDITOR_URL;
   } catch (error) {
     setMessage(error.message || 'Failed to open the practice workspace.', true);
-    practiceButton.disabled = false;
+    if (practiceButton) {
+      practiceButton.disabled = false;
+    }
+    await renderWorkspaces();
+    return;
   }
-});
+
+  if (replaceHistory) {
+    window.location.replace(PRACTICE_EDITOR_URL);
+    return;
+  }
+  window.location.href = PRACTICE_EDITOR_URL;
+}
+
+/** 주소에 ?start=practice가 있으면 true */
+function isPracticeStartRequested() {
+  return new URLSearchParams(window.location.search).get('start') === 'practice';
+}
 
 async function renderWorkspaces() {
   try {
