@@ -12,6 +12,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         landing: 'src/entries/landing.entry.js',
+        docs: 'src/entries/docs.entry.js',
         signup: 'src/entries/signup.entry.js',
         workspaceSelect: 'src/entries/workspaceSelect.entry.js',
         workspace: 'src/entries/workspace.entry.jsx',

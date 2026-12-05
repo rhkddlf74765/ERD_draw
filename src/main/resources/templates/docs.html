@@ -29,18 +29,27 @@
       <ul>
         <li><a href="#overview">Overview</a></li>
         <li><a href="#entity">Entity</a></li>
-        <li><a href="#attribute">Attribute</a></li>
-        <li><a href="#types">Types</a></li>
-        <li><a href="#constraints">Constraints</a></li>
-        <li><a href="#composite">Composite attribute</a></li>
-        <li><a href="#multivalued">Multivalued attribute</a></li>
-      </ul>
-      <p class="docs-toc-title">Relationships</p>
-      <ul>
-        <li><a href="#relationship">Relationship</a></li>
-        <li><a href="#nary">N-ary relationship</a></li>
-        <li><a href="#recursive">Recursive relationship</a></li>
-        <li><a href="#relationship-attributes">Relationship attributes</a></li>
+        <li>
+          <details class="docs-toc-group">
+            <summary><a href="#attribute">Attribute</a></summary>
+            <ul>
+              <li><a href="#types">Types</a></li>
+              <li><a href="#constraints">Constraints</a></li>
+              <li><a href="#composite">Composite attribute</a></li>
+              <li><a href="#multivalued">Multivalued attribute</a></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details class="docs-toc-group">
+            <summary><a href="#relationship">Relationship</a></summary>
+            <ul>
+              <li><a href="#nary">N-ary relationship</a></li>
+              <li><a href="#recursive">Recursive relationship</a></li>
+              <li><a href="#relationship-attributes">Relationship attributes</a></li>
+            </ul>
+          </details>
+        </li>
       </ul>
       <p class="docs-toc-title">More</p>
       <ul>
@@ -105,7 +114,7 @@ points INT DEFAULT 0</code></pre>
       </section>
 
       <section class="docs-section" id="types" aria-labelledby="types-title">
-        <h2 id="types-title">Types</h2>
+        <h3 id="types-title">Types</h3>
         <p>The type comes right after the name. The SQL column is generated for PostgreSQL.</p>
         <div class="docs-table-wrap">
           <table class="docs-table">
@@ -126,7 +135,7 @@ points INT DEFAULT 0</code></pre>
       </section>
 
       <section class="docs-section" id="constraints" aria-labelledby="constraints-title">
-        <h2 id="constraints-title">Constraints</h2>
+        <h3 id="constraints-title">Constraints</h3>
         <p>Constraints follow the type. You can put several on one line, in any order.</p>
         <p class="docs-label">Syntax</p>
         <pre class="docs-code"><code><span class="docs-placeholder">&lt;attribute_name&gt;</span> <span class="docs-placeholder">&lt;TYPE&gt;</span> PK
@@ -164,7 +173,7 @@ active BOOLEAN DEFAULT true</code></pre>
       </section>
 
       <section class="docs-section" id="composite" aria-labelledby="composite-title">
-        <h2 id="composite-title">Composite attribute</h2>
+        <h3 id="composite-title">Composite attribute</h3>
         <p>
           An attribute made of parts, like an address with a city and a street.
           Declare it with <code>COMPOSITE</code>, then add each part below it as <code>Name.part</code>.
@@ -185,7 +194,7 @@ Address.street VARCHAR NOT NULL</code></pre>
       </section>
 
       <section class="docs-section" id="multivalued" aria-labelledby="multivalued-title">
-        <h2 id="multivalued-title">Multivalued attribute</h2>
+        <h3 id="multivalued-title">Multivalued attribute</h3>
         <p>
           An attribute that can hold several values, like phone numbers. Add <code>[]</code> right after the type.
           In the tables, it gets a separate table, such as <code>Member_phones</code>, linked to the entity by its primary key.
@@ -242,7 +251,7 @@ Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]</code></pre>
       </section>
 
       <section class="docs-section" id="nary" aria-labelledby="nary-title">
-        <h2 id="nary-title">N-ary relationship</h2>
+        <h3 id="nary-title">N-ary relationship</h3>
         <p>
           A relationship among three or more entities. Keep adding <code>-- [...]</code> to the same line.
           It always becomes a separate table. Participants marked <code>MANY</code> form its primary key.
@@ -255,7 +264,7 @@ Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]</code></pre>
       </section>
 
       <section class="docs-section" id="recursive" aria-labelledby="recursive-title">
-        <h2 id="recursive-title">Recursive relationship</h2>
+        <h3 id="recursive-title">Recursive relationship</h3>
         <p>
           The same entity can appear more than once in a relationship, like a course that requires other courses.
           The columns are numbered to tell them apart, such as <code>Course_1.id</code> and <code>Course_2.id</code>.
@@ -267,7 +276,7 @@ Relation Requires [Course MANY PARTIAL] -- [Course MANY PARTIAL]</code></pre>
       </section>
 
       <section class="docs-section" id="relationship-attributes" aria-labelledby="relationship-attributes-title">
-        <h2 id="relationship-attributes-title">Relationship attributes</h2>
+        <h3 id="relationship-attributes-title">Relationship attributes</h3>
         <p>
           Attribute lines right after a <code>Relation</code> line belong to the relationship, like the date a book was borrowed.
           In a two-entity relationship with a <code>ONE</code> side, the column goes to the table that holds the foreign key, named like
@@ -329,6 +338,6 @@ borrowedAt DATE</code></pre>
     </main>
   </div>
 
-  <script type="module" th:src="@{/dist/assets/landing.js}"></script>
+  <script type="module" th:src="@{/dist/assets/docs.js}"></script>
 </body>
 </html>

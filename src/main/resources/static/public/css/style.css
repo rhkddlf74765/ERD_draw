@@ -1949,6 +1949,49 @@ button {
   margin-top: 20px;
 }
 
+/* 목차의 접히는 그룹. 이름은 본문 절 링크이고, 화살표를 눌러도 펼치고 접는다 */
+.docs-toc-group summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.docs-toc-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-toc-group summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: -14px;
+  border-right: 1.5px solid var(--landing-dim);
+  border-bottom: 1.5px solid var(--landing-dim);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.docs-toc-group[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.docs-toc-group ul {
+  padding-left: 14px;
+  border-left: 1px solid var(--landing-line);
+}
+
+.docs-toc-group ul a {
+  font-size: 14px;
+}
+
+.docs-section h3 {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+
 /* 표가 화면보다 넓으면 표만 가로로 스크롤한다 */
 .docs-table-wrap {
   margin-top: 20px;
@@ -2001,10 +2044,20 @@ button {
     position: static;
   }
 
-  .docs-toc ul {
+  .docs-toc > ul {
     display: flex;
     flex-wrap: wrap;
     gap: 0 18px;
+  }
+
+  /* 화살표가 왼쪽 여백 밖으로 나가지 않게 한다 */
+  .docs-toc-group summary::before {
+    margin-left: 0;
+  }
+
+  /* 펼친 그룹은 한 줄을 다 쓰고, 하위 절은 그 아래 세로로 놓는다 */
+  .docs-toc > ul > li:has(.docs-toc-group[open]) {
+    flex-basis: 100%;
   }
 
   .docs-content h1 {
