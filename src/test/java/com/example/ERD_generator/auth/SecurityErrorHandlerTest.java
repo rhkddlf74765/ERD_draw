@@ -75,17 +75,18 @@ class SecurityErrorHandlerTest {
         }
 
         @Test
-        @DisplayName("화면 요청은 로그인 화면으로 보낸다")
+        @DisplayName("화면 요청은 요청한 경로를 returnTo로 붙여 로그인 화면으로 보낸다")
         void pageRequestRedirectsToLogin() throws Exception {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/workspace/3");
+            request.setQueryString("tab=sql");
             MockHttpServletResponse response = new MockHttpServletResponse();
 
             // when
             handler.commence(request, response, new InsufficientAuthenticationException("no token"));
 
             // then
-            assertThat(response.getRedirectedUrl()).isEqualTo("/login");
+            assertThat(response.getRedirectedUrl()).isEqualTo("/login?returnTo=/workspace/3?tab%3Dsql");
         }
 
         @Test
