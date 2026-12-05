@@ -14,6 +14,7 @@ const TEMPLATES_DIR = join(FRONTEND_ROOT, '../src/main/resources/templates');
  * - signedIn: 화면 스크립트가 requireSession으로 로그인을 확인하고, 안 되어 있으면 현재 경로를 returnTo로 붙여 로그인 화면으로 보낸다
  */
 const PAGE_ACCESS = Object.freeze({
+  'docs.html': 'public',
   'landing.html': 'public',
   'login.html': 'public',
   'signup.html': 'public',

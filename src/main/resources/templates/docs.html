@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSL syntax · ERD Editor</title>
+  <link rel="preload" th:href="@{/public/fonts/manrope-latin.woff2}" as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="stylesheet" th:href="@{/public/css/style.css}" />
+</head>
+<body class="landing-page docs-page">
+  <header>
+    <div class="landing-header-inner">
+      <a class="landing-brand" th:href="@{/}">ERD Editor</a>
+      <nav class="landing-nav" aria-label="main">
+        <a th:href="@{/docs}" aria-current="page">Docs</a>
+        <a th:href="@{/login(returnTo='/workspace/select')}" data-signed-in-href="/workspace/select">Workspaces</a>
+        <a href="https://github.com/rhkddlf74765/ERD_draw">GitHub</a>
+      </nav>
+      <div class="landing-actions" id="landing-actions">
+        <a class="landing-link-btn" th:href="@{/login(returnTo='/docs')}">Log in</a>
+        <a class="landing-pill landing-pill-light" th:href="@{/signup(returnTo='/docs')}">Sign up</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <nav class="docs-toc" aria-label="Contents">
+      <p class="docs-toc-title">Syntax</p>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#entity">Entity</a></li>
+      </ul>
+    </nav>
+
+    <main class="docs-content">
+      <h1>DSL syntax</h1>
+      <p class="docs-lead">
+        Each section shows the general form under <strong>Syntax</strong> and a line you can type under <strong>Example</strong>.
+        Words in angle brackets, like <span class="docs-placeholder">&lt;entity_name&gt;</span>, are placeholders for your own names.
+      </p>
+
+      <section class="docs-section" id="overview" aria-labelledby="overview-title">
+        <h2 id="overview-title">Overview</h2>
+        <p>
+          You describe a design one line at a time. Press Enter to apply a line.
+          The ER diagram, the relational model and the SQL are all generated from the same lines.
+        </p>
+        <ul class="docs-rules">
+          <li>One line declares one thing: an entity, an attribute or a relationship.</li>
+          <li>An attribute line belongs to the nearest <code>Entity</code> or <code>Relation</code> line above it.</li>
+          <li>Keywords are case-sensitive. Write <code>Entity</code>, <code>Relation</code> and constraint and type names exactly as shown.</li>
+          <li>Names start with a letter or <code>_</code> and may contain letters, digits and <code>_</code>.</li>
+        </ul>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Student
+id INT PK
+name VARCHAR NOT NULL</code></pre>
+      </section>
+
+      <section class="docs-section" id="entity" aria-labelledby="entity-title">
+        <h2 id="entity-title">Entity</h2>
+        <p>
+          Declares an entity. It is drawn as a rectangle in the ER diagram and becomes a table in the relational model.
+        </p>
+        <p class="docs-label">Syntax</p>
+        <pre class="docs-code"><code>Entity <span class="docs-placeholder">&lt;entity_name&gt;</span></code></pre>
+        <p class="docs-label">Example</p>
+        <pre class="docs-code"><code>Entity Student</code></pre>
+        <ul class="docs-rules">
+          <li>The line holds the keyword and one name, nothing else.</li>
+          <li>An entity cannot share its name with another entity or relationship in the same workspace.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" th:src="@{/dist/assets/landing.js}"></script>
+</body>
+</html>
