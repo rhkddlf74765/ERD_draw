@@ -164,7 +164,7 @@ class GlobalExceptionHandlerTest {
             // then
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody().message())
-                    .isEqualTo("[3번째 줄] 참여 엔티티 'B'의 카디널리티(ONE 또는 MANY)가 없습니다");
+                    .isEqualTo("[Line 3] Cardinality (ONE or MANY) is missing for participant 'B'");
         }
 
         @Test
@@ -184,7 +184,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("아직 오류 ID가 없는 파싱 오류는 UNCLASSIFIED로 로그에 남긴다")
         void logsUnclassifiedWithoutErrorId(CapturedOutput output) {
             // given
-            ParseException exception = new ParseException("[1번째 줄] Invalid token type IDENTIFIER", 0);
+            ParseException exception = new ParseException("[Line 1] Invalid token type IDENTIFIER", 0);
 
             // when
             handler.handleSyntaxError(exception);
