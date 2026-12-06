@@ -52,7 +52,15 @@ public class RelationshipType extends SchemaElement {
         return visitor.visitRelationship(this);
     }
 
-    // update mapping type and verify dominant and subordinate
+    /**
+     * 참여자 수와 카디널리티로 매핑 타입을 정하고, 참여자마다 FK를 가질 쪽(SUBORDINATE)과 참조될 쪽(DOMINANT)을 정한다.
+     * 1:N에서는 MANY 쪽이 FK를 가진다.
+     * 1:1에서 한쪽만 TOTAL이면 TOTAL 쪽이 FK를 가진다. 그래야 FK를 NOT NULL로 둘 수 있어 "반드시 참여"가 테이블에 남는다.
+     * 1:1에서 참여 제약이 같으면 두 번째 참여자가 FK를 가진다.
+     * M:N과 3개 이상이 참여하는 관계는 모두 DOMINANT이고, 관계 테이블이 따로 생긴다.
+     *
+     * @throws IllegalArgumentException 참여자가 없거나 2명보다 적은 경우
+     */
     public void updateMappingType(){
 
 
@@ -102,15 +110,15 @@ public class RelationshipType extends SchemaElement {
             // 1:1 관계
             mappingType = RelationMappingType.ONE_TO_ONE;
 
-            // 참여 제약 조건(Total/Partial)에 따라 주인을 결정
+            // 참여 제약 조건이 다르면 TOTAL 쪽이 FK를 가진다 (FK가 NOT NULL이 되어 전체 참여가 테이블에 남는다)
             if (!p1.getParticipation().equals(p2.getParticipation())){
                 if (p1.getParticipation().equals(Participation.TOTAL)){
-                    p2.setRoleType(RelationRoleType.SUBORDINATE);
-                    p1.setRoleType(RelationRoleType.DOMINANT);
+                    p1.setRoleType(RelationRoleType.SUBORDINATE);
+                    p2.setRoleType(RelationRoleType.DOMINANT);
                 }
                 else {
-                    p2.setRoleType(RelationRoleType.DOMINANT);
-                    p1.setRoleType(RelationRoleType.SUBORDINATE);
+                    p1.setRoleType(RelationRoleType.DOMINANT);
+                    p2.setRoleType(RelationRoleType.SUBORDINATE);
                 }
             }
             else {
