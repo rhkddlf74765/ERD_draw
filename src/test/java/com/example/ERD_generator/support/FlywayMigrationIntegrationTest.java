@@ -39,6 +39,24 @@ class FlywayMigrationIntegrationTest extends AbstractIntegrationTest {
             group by c.oid, c.conrelid
             """;
 
+    /**
+     * 현재 스키마에서 workspace_id 열이 있는데 workspaces를 가리키는 외래 키가 없는 테이블을 찾는다.
+     */
+    private static final String WORKSPACE_TABLES_WITHOUT_FOREIGN_KEY = """
+            select col.table_name
+            from information_schema.columns col
+            where col.table_schema = current_schema()
+              and col.column_name = 'workspace_id'
+              and not exists (
+                  select 1 from pg_constraint c
+                  join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+                  where c.contype = 'f'
+                    and c.conrelid = (current_schema() || '.' || col.table_name)::regclass
+                    and c.confrelid = (current_schema() || '.workspaces')::regclass
+                    and a.attname = 'workspace_id'
+              )
+            """;
+
     @Autowired
     private Flyway flyway;
 
@@ -67,6 +85,18 @@ class FlywayMigrationIntegrationTest extends AbstractIntegrationTest {
         // then
         assertThat(withoutIndex)
                 .as("부모 행을 지울 때 자식 테이블 전체를 훑게 된다. 새 마이그레이션에 인덱스를 추가한다")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("workspace_id 열이 있는 모든 테이블은 workspaces를 가리키는 외래 키가 있다")
+    void everyWorkspaceTableReferencesWorkspaces() {
+        // when
+        List<String> withoutForeignKey = jdbcTemplate.queryForList(WORKSPACE_TABLES_WITHOUT_FOREIGN_KEY, String.class);
+
+        // then
+        assertThat(withoutForeignKey)
+                .as("작업 공간을 지워도 이 테이블의 행이 남는다. 새 마이그레이션에 ON DELETE CASCADE 외래 키를 추가한다")
                 .isEmpty();
     }
 }
