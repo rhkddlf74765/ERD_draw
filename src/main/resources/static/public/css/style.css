@@ -1216,6 +1216,22 @@ button {
   width: min(460px, 100%);
 }
 
+/* 로그인·회원가입·작업 공간 선택 화면의 상단 메뉴. 맨 위에 붙이고, 카드는 남은 공간 가운데에 둔다 */
+.auth-page:has(> .site-header) {
+  grid-template-rows: auto 1fr;
+  padding: 0;
+}
+
+.auth-page > .site-header {
+  justify-self: stretch;
+  align-self: start;
+}
+
+.auth-page:has(> .site-header) > .auth-shell {
+  padding: 24px 24px 64px;
+  box-sizing: border-box;
+}
+
 .auth-card {
   background: var(--panel);
   padding: 34px;
@@ -1304,6 +1320,17 @@ button {
 
 .workspace-select-page {
   padding: 32px 16px;
+}
+
+.workspace-select-page:has(> .site-header) {
+  padding: 0;
+}
+
+.workspace-select-page:has(> .site-header) > .workspace-select-shell {
+  width: 100%;
+  padding: 8px 16px 64px;
+  box-sizing: border-box;
+  align-self: start;
 }
 
 .workspace-select-shell {

@@ -8,24 +8,7 @@
   <link rel="stylesheet" th:href="@{/public/css/style.css}" />
 </head>
 <body class="landing-page docs-page">
-  <header>
-    <div class="landing-header-inner">
-      <a class="landing-brand" th:href="@{/}">ERD Editor</a>
-      <nav class="landing-nav" aria-label="main">
-        <a th:href="@{/docs}" aria-current="page">Docs</a>
-        <a th:href="@{/login(returnTo='/workspace/select')}" data-signed-in-href="/workspace/select">Workspaces</a>
-        <a href="https://github.com/rhkddlf74765/ERD_draw">GitHub</a>
-      </nav>
-      <div class="landing-actions" id="landing-actions" data-session="pending">
-        <a class="landing-link-btn" th:href="@{/login(returnTo='/docs')}">Log in</a>
-        <a class="landing-pill landing-pill-light" th:href="@{/signup(returnTo='/docs')}">Sign up</a>
-      </div>
-      <div class="landing-actions landing-account" id="landing-account" hidden>
-        <span class="landing-account-name" id="landing-account-name"></span>
-        <button type="button" class="landing-pill landing-pill-light" id="landing-logout-btn">Log out</button>
-      </div>
-    </div>
-  </header>
+  <header th:replace="~{fragments/site-header :: header('docs', 'session', '/docs')}"></header>
 
   <div class="docs-layout">
     <nav class="docs-toc" aria-label="Contents">
