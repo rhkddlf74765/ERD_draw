@@ -74,11 +74,18 @@ public class RelationalContextLoader {
         return new RelationalMappingContext(loadedTables);
     }
 
+    /**
+     * 매핑에 필요한 외부 테이블이 모두 불러와졌는지 확인한다.
+     *
+     * @param required 필요한 테이블 이름
+     * @param loaded   저장소에서 찾은 테이블 (이름 → 테이블)
+     * @throws EntityNotFoundException 찾지 못한 테이블이 있는 경우
+     */
     private void validateExternalTables(Set<String> required, Map<String, SchemaTable> loaded) {
         if (required.size() != loaded.size()) {
             Set<String> missing = new HashSet<>(required);
             missing.removeAll(loaded.keySet());
-            throw new EntityNotFoundException("필요한 외부 테이블을 찾을 수 없음: " + missing);
+            throw new EntityNotFoundException("Required tables were not found: " + missing);
         }
     }
 

@@ -36,7 +36,7 @@ public class RelationalMappingSpecifier implements BaseConverter<MappingRequest<
         SchemaElement source = request.source();
 
         if (!workspaceId.equals(source.getWorkspaceId())) {
-            throw new IllegalArgumentException("요청 유저와 스키마 소유자 불일치");
+            throw new IllegalArgumentException("The schema element does not belong to the requested workspace");
         }
 
         // 최상위 클래스에서 딱 한 번만 생성되고 하위 컨버터들에게 전달하여 내용을 채운다.

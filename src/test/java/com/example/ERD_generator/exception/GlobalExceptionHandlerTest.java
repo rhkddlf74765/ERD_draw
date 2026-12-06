@@ -85,7 +85,7 @@ class GlobalExceptionHandlerTest {
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getCode()).isEqualTo("D001");
-        assertThat(response.getBody().getMessage()).isEqualTo("지원하지 않는 SQL 방언입니다: MYSQL");
+        assertThat(response.getBody().getMessage()).isEqualTo("Unsupported SQL dialect: MYSQL");
     }
 
     @Test
@@ -101,7 +101,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getCode()).isEqualTo("R001");
         assertThat(response.getBody().getMessage())
-                .isEqualTo("엔티티 'Student'에 기본 키(PK)가 없어 관계를 테이블로 만들 수 없습니다. 속성 하나에 PK를 붙여 주세요.");
+                .isEqualTo("Entity 'Student' has no primary key, so its relationship cannot be turned into tables. Add PK to one of its attributes.");
     }
 
     @Test
