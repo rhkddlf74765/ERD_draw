@@ -53,7 +53,7 @@ public class ForeignKeyColumnGroup extends AbstractColumnGroup{
                 .anyMatch(member -> Objects.equals(member.getLocalColumn(), localColumn));
 
         if (alreadyExists) {
-            throw new IllegalArgumentException("FK 그룹에 동일 로컬 컬럼을 중복 추가할 수 없습니다: " + localColumn.getName());
+            throw new IllegalArgumentException("Local column is already in this FK group: " + localColumn.getName());
         }
 
         members.add(new ForeignKeyColumnMember(this, localColumn, referencedColumn, members.size()));
@@ -66,11 +66,11 @@ public class ForeignKeyColumnGroup extends AbstractColumnGroup{
 
     private void validatePair(SchemaColumn localColumn, SchemaColumn referencedColumn) {
         if (ownerTable != null && !Objects.equals(localColumn.getOwnerTable(), ownerTable)) {
-            throw new IllegalArgumentException("FK의 로컬 컬럼은 소유 테이블의 컬럼이어야 합니다.");
+            throw new IllegalArgumentException("An FK local column must belong to the owning table.");
         }
 
         if (referencedTable != null && !Objects.equals(referencedColumn.getOwnerTable(), referencedTable)) {
-            throw new IllegalArgumentException("FK의 참조 컬럼은 참조 테이블의 컬럼이어야 합니다.");
+            throw new IllegalArgumentException("An FK referenced column must belong to the referenced table.");
         }
     }
 

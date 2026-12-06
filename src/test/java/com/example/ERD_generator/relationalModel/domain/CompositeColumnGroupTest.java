@@ -59,7 +59,7 @@ public class CompositeColumnGroupTest {
 
         assertThatThrownBy(() -> group.addColumn(city))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("같은 테이블");
+                .hasMessageContaining("columns of one table");
     }
 
 }
