@@ -1,3 +1,3 @@
-import { showSignedInHeader } from '../views/siteHeader.js';
+import { showSessionHeader } from '../views/siteHeader.js';
 
-await showSignedInHeader();
+await showSessionHeader();

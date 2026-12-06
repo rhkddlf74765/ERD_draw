@@ -1503,6 +1503,40 @@ button {
   gap: 10px;
 }
 
+/* 로그인 확인이 끝날 때까지 자리는 두고 숨긴다(siteHeader.js). 스크립트가 실패해도 3초 뒤에는 보인다 */
+.landing-actions[data-session="pending"] {
+  visibility: hidden;
+  animation: landing-session-fallback 0s linear 3s forwards;
+}
+
+@keyframes landing-session-fallback {
+  to {
+    visibility: visible;
+  }
+}
+
+/* display: flex가 hidden 속성을 덮지 않게 한다 */
+.landing-actions[hidden] {
+  display: none;
+}
+
+.landing-account-name {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--landing-muted);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 버튼으로 쓴 알약(Log out)이 링크 알약과 같아 보이게 한다 */
+.landing-pill-light:is(button) {
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
 .landing-link-btn {
   padding: 11px 16px;
   color: var(--landing-text);

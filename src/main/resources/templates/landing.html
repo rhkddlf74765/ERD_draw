@@ -16,9 +16,13 @@
         <a th:href="@{/login(returnTo='/workspace/select')}" data-signed-in-href="/workspace/select">Workspaces</a>
         <a href="https://github.com/rhkddlf74765/ERD_draw">GitHub</a>
       </nav>
-      <div class="landing-actions" id="landing-actions">
+      <div class="landing-actions" id="landing-actions" data-session="pending">
         <a class="landing-link-btn" th:href="@{/login(returnTo='/')}" id="landing-login-link">Log in</a>
         <a class="landing-pill landing-pill-light" th:href="@{/signup(returnTo='/')}" id="landing-signup-link">Sign up</a>
+      </div>
+      <div class="landing-actions landing-account" id="landing-account" hidden>
+        <span class="landing-account-name" id="landing-account-name"></span>
+        <button type="button" class="landing-pill landing-pill-light" id="landing-logout-btn">Log out</button>
       </div>
     </div>
   </header>
