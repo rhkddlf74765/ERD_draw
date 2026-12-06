@@ -157,8 +157,8 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
         // Rel 1: 1:1 (Entity_1 - Entity_2)
         RelationshipType rel1 = new RelationshipType("Rel_1_to_1", userId);
         rel1.setParticipants(List.of(
-                new RelationshipParticipant(Cardinality.ONE, entities.get(0), Participation.TOTAL),
-                new RelationshipParticipant(Cardinality.ONE, entities.get(1), Participation.PARTIAL)
+                new RelationshipParticipant(Cardinality.ONE, entities.get(0), Participation.PARTIAL),
+                new RelationshipParticipant(Cardinality.ONE, entities.get(1), Participation.TOTAL)
         ));
         relationships.add(rel1);
 
@@ -273,7 +273,7 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
         assertThat(entity3FkColumn).isNotNull();
         assertThat(entity3FkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isFalse();
 
-        // (5) 1:1 관계 검증 - Entity_2에 Entity_1.id FK 추가
+        // (5) 1:1 관계 검증 - TOTAL 쪽인 Entity_2에 Entity_1.id FK 추가
         SchemaTable entity2Table = schemaTableRepository
                 .findByTableNameAndWorkspaceId("Entity_2", userId)
                 .orElseThrow();
@@ -291,5 +291,8 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
 
         // 1:1이면 단일 FK 컬럼에 UNIQUE가 붙는 현재 구조를 검증
         assertThat(entity2FkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+
+        // TOTAL 쪽이 FK를 가지므로 FK는 비어 있을 수 없다
+        assertThat(entity2FkColumn.hasConstraint(ConstraintType.NOT_NULL)).isTrue();
     }
 }
