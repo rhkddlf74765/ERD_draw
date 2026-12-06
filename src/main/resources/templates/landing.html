@@ -16,9 +16,13 @@
         <a th:href="@{/login(returnTo='/workspace/select')}" data-signed-in-href="/workspace/select">Workspaces</a>
         <a href="https://github.com/rhkddlf74765/ERD_draw">GitHub</a>
       </nav>
-      <div class="landing-actions" id="landing-actions">
+      <div class="landing-actions" id="landing-actions" data-session="pending">
         <a class="landing-link-btn" th:href="@{/login(returnTo='/')}" id="landing-login-link">Log in</a>
         <a class="landing-pill landing-pill-light" th:href="@{/signup(returnTo='/')}" id="landing-signup-link">Sign up</a>
+      </div>
+      <div class="landing-actions landing-account" id="landing-account" hidden>
+        <span class="landing-account-name" id="landing-account-name"></span>
+        <button type="button" class="landing-pill landing-pill-light" id="landing-logout-btn">Log out</button>
       </div>
     </div>
   </header>
@@ -31,7 +35,7 @@
         Type one line per entity, attribute or relationship. The diagram, the tables and the SQL follow.
       </p>
       <div class="landing-cta">
-        <a class="landing-pill landing-pill-primary" th:href="@{/login(returnTo='/workspace/select?start=practice')}" data-signed-in-href="/workspace/select?start=practice">Start the guided practice</a>
+        <a class="landing-pill landing-pill-primary" th:href="@{/login(returnTo='/index?practice=start')}" data-signed-in-href="/index?practice=start">Start the guided practice</a>
         <a class="landing-pill landing-pill-outline" href="https://github.com/rhkddlf74765/ERD_draw">View on GitHub</a>
       </div>
       <figure class="landing-demo">
@@ -72,7 +76,7 @@
     <section class="landing-practice" aria-labelledby="landing-practice-title">
       <h2 id="landing-practice-title">Learn the syntax in about 10 minutes</h2>
       <p>A guided practice in the editor walks you through entities, attributes and relationships, one line at a time.</p>
-      <a class="landing-pill landing-pill-primary" th:href="@{/login(returnTo='/workspace/select?start=practice')}" data-signed-in-href="/workspace/select?start=practice">Try the practice</a>
+      <a class="landing-pill landing-pill-primary" th:href="@{/login(returnTo='/index?practice=start')}" data-signed-in-href="/index?practice=start">Try the practice</a>
     </section>
   </main>
 

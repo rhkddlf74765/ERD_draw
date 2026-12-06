@@ -101,6 +101,28 @@ describe('세션 확인과 로그아웃의 장애 처리', () => {
       expect(clearStoredSession).toHaveBeenCalled();
     });
 
+    it('돌아갈 경로를 주면 로그아웃 뒤 그 경로로 바꾼다', async () => {
+      // given
+      stubFetch({ '/api/auth/logout': () => status(204) });
+
+      // when
+      await logout({ redirectTo: '/docs' });
+
+      // then
+      expect(location.replace).toHaveBeenCalledWith('/docs');
+    });
+
+    it('버튼 클릭 이벤트가 그대로 넘어와도 로그인 화면으로 바꾼다', async () => {
+      // given
+      stubFetch({ '/api/auth/logout': () => status(204) });
+
+      // when
+      await logout({ type: 'click', target: {} });
+
+      // then
+      expect(location.replace).toHaveBeenCalledWith('/login');
+    });
+
     it('서버가 503이면 로그아웃한 것처럼 이동하지 않고 다시 시도하도록 안내한다', async () => {
       // given
       stubFetch({ '/api/auth/logout': () => status(503) });

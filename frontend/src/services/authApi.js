@@ -65,12 +65,16 @@ export async function requireSession() {
 }
 
 /**
- * 이 기기를 로그아웃한다. 서버가 세션을 폐기했을 때만 로그인 화면으로 보낸다.
+ * 이 기기를 로그아웃한다. 서버가 세션을 폐기했을 때만 다음 화면으로 보낸다.
  * 실패를 성공처럼 처리하면 화면만 로그아웃되고 서버의 세션은 남는다.
+ * 편집 화면처럼 로그인이 필요한 화면은 로그인 화면으로, 첫 화면·문서처럼 공개 화면은 그 화면으로 돌아간다.
  *
+ * @param {{redirectTo?: string}} [options] redirectTo: 로그아웃 뒤 갈 경로. 문자열이 아니면 로그인 화면.
+ *   버튼 onClick에 그대로 넘기면 클릭 이벤트가 들어오므로 문자열인지 확인한다
  * @returns {Promise<boolean>} 로그아웃했으면 true, 실패해 안내를 띄웠으면 false
  */
-export async function logout() {
+export async function logout(options) {
+  const redirectTo = typeof options?.redirectTo === 'string' ? options.redirectTo : '/login';
   try {
     await requestJson('/api/auth/logout', { method: 'POST' });
   } catch {
@@ -80,7 +84,7 @@ export async function logout() {
 
   clearStoredSession();
   // 로그아웃한 화면을 방문 기록에 남기지 않는다. 남기면 뒤로가기로 돌아와 로그인 화면으로 다시 튕긴다
-  window.location.replace('/login');
+  window.location.replace(redirectTo);
   return true;
 }
 

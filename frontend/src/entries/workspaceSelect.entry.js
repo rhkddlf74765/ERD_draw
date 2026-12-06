@@ -1,12 +1,10 @@
 import { logout, requireSession } from '../services/authApi.js';
 import {
   createWorkspace,
-  fetchWorkspaceEditorState,
   fetchWorkspaces,
   selectWorkspace,
 } from '../services/workspaceApi.js';
-import { deleteLine } from '../services/lineApi.js';
-import { PRACTICE_EDITOR_URL, startPractice } from '../domains/practice/startPractice.js';
+import { PRACTICE_START_URL } from '../domains/practice/startPractice.js';
 
 const listRoot = document.getElementById('workspace-select-list');
 const emptyState = document.getElementById('workspace-empty-state');
@@ -16,14 +14,19 @@ const createButton = document.getElementById('workspace-create-btn');
 const logoutButton = document.getElementById('workspace-select-logout-btn');
 const practiceButton = document.getElementById('practice-start-btn');
 
-// 화면 HTML은 공개이므로, 세션이 없으면 로그인으로 이동하는 동안 데이터를 요청하지 않는다
-const session = await requireSession();
-if (session && isPracticeStartRequested()) {
-  // 첫 화면의 실습 버튼(또는 그 버튼을 거친 로그인)으로 왔다. 목록을 그리지 않고 바로 실습을 연다.
-  // 이 화면을 방문 기록에서 바꿔치기해, 편집기에서 뒤로가기를 눌러도 실습이 다시 시작되지 않게 한다
-  await launchPractice({ replaceHistory: true });
-} else if (session) {
-  await renderWorkspaces();
+// 예전 실습 주소(?start=practice)로 온 북마크·로그인 복귀는 편집기의 실습 주소로 넘긴다.
+// 이 화면을 그리지 않고 방문 기록에서도 바꿔치기해, 선택 화면이 잠깐 보였다 넘어가지 않게 한다
+if (new URLSearchParams(window.location.search).get('start') === 'practice') {
+  window.location.replace(PRACTICE_START_URL);
+} else {
+  // 화면 HTML은 공개이므로, 세션이 없으면 로그인으로 이동하는 동안 데이터를 요청하지 않는다
+  // 로그인이 확인되고 목록까지 그린 뒤에 화면을 보여 준다. 먼저 보여 주면 로그인으로 넘어가거나 목록이 채워질 때 화면이 번쩍인다
+  const session = await requireSession();
+  if (session) {
+    showPracticeFailureIfAny();
+    await renderWorkspaces();
+    document.querySelector('.workspace-select-shell')?.removeAttribute('data-session');
+  }
 }
 
 createButton?.addEventListener('click', async () => {
@@ -51,40 +54,23 @@ nameInput?.addEventListener('keydown', (event) => {
 
 logoutButton?.addEventListener('click', () => logout());
 
-practiceButton?.addEventListener('click', () => launchPractice({ replaceHistory: false }));
+// 실습 준비는 편집기가 한다. 이 화면에서 준비하면 이 화면을 한 번 더 거쳐 편집기로 넘어가기 때문이다
+practiceButton?.addEventListener('click', () => {
+  window.location.href = PRACTICE_START_URL;
+});
 
 /**
- * 빈 실습 작업 공간을 준비하고 편집기의 실습 화면으로 이동한다. 실패하면 이 화면에 오류를 보여 주고 목록을 그린다.
- *
- * @param {{replaceHistory: boolean}} options replaceHistory가 true면 이 화면을 방문 기록에 남기지 않는다
+ * 편집기에서 실습 준비에 실패해 돌아왔으면(?practice=failed) 안내를 보여 준다.
+ * 주소에서 표시를 지워, 새로 고쳤을 때 같은 안내가 다시 뜨지 않게 한다.
  */
-async function launchPractice({ replaceHistory }) {
-  if (practiceButton) {
-    practiceButton.disabled = true;
-  }
-  setMessage('Preparing an empty practice workspace.', false);
-
-  try {
-    await startPractice({ fetchWorkspaces, createWorkspace, selectWorkspace, fetchWorkspaceEditorState, deleteLine });
-  } catch (error) {
-    setMessage(error.message || 'Failed to open the practice workspace.', true);
-    if (practiceButton) {
-      practiceButton.disabled = false;
-    }
-    await renderWorkspaces();
+function showPracticeFailureIfAny() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('practice') !== 'failed') {
     return;
   }
-
-  if (replaceHistory) {
-    window.location.replace(PRACTICE_EDITOR_URL);
-    return;
-  }
-  window.location.href = PRACTICE_EDITOR_URL;
-}
-
-/** 주소에 ?start=practice가 있으면 true */
-function isPracticeStartRequested() {
-  return new URLSearchParams(window.location.search).get('start') === 'practice';
+  setMessage('Failed to open the practice workspace. Please try again.', true);
+  url.searchParams.delete('practice');
+  window.history.replaceState(null, '', url.pathname + url.search);
 }
 
 async function renderWorkspaces() {
