@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Introduction (/docs). 옛 주소 /docs#절로 오면 docs.entry.js가 새 주소로 보낸다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">
+      ERD Editor turns plain-text lines into an ER diagram, a relational model and PostgreSQL SQL.
+      You write the design once, and all three results come from the same lines.
+    </p>
+
+    <div class="docs-flow">
+      <div class="docs-flow-step"><span class="docs-flow-number">1</span><strong>Type a line</strong><code>Entity Student</code></div>
+      <div class="docs-flow-arrow" aria-hidden="true">→</div>
+      <div class="docs-flow-step"><span class="docs-flow-number">2</span><strong>ER diagram</strong><span>Updates on each Enter</span></div>
+      <div class="docs-flow-arrow" aria-hidden="true">→</div>
+      <div class="docs-flow-step"><span class="docs-flow-number">3</span><strong>Relational model</strong><span>Keys and foreign keys derived</span></div>
+      <div class="docs-flow-arrow" aria-hidden="true">→</div>
+      <div class="docs-flow-step"><span class="docs-flow-number">4</span><strong>SQL</strong><span>CREATE TABLE statements</span></div>
+    </div>
+
+    <figure th:replace="~{fragments/docs-parts :: figure('editor-library-example.png', 'Screenshot', 'The editor with the library example',
+      'All four panels open: DSL Editor on the left, ER-Diagram, Relational Model and SQL on the right. 1280px wide, no annotations. Same image as the landing page is fine.')}"></figure>
+
+    <section class="docs-section" id="who-it-is-for">
+      <h2>Who it is for</h2>
+      <ul class="docs-rules">
+        <li><strong>Students</strong> learning ER modeling and how an ER diagram becomes tables.</li>
+        <li><strong>Developers</strong> who want to sketch a schema before writing migrations.</li>
+        <li><strong>Teachers</strong> who need examples where the diagram, the tables and the SQL always match.</li>
+      </ul>
+    </section>
+
+    <section class="docs-section" id="what-you-can-do">
+      <h2>What you can do</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">Task</th><th scope="col">Read</th></tr></thead>
+          <tbody>
+            <tr><td>Describe entities, attributes and relationships as lines</td><td><a href="/docs/syntax">DSL syntax</a></td></tr>
+            <tr><td>Check the design as an ER diagram, zoom, move shapes, export SVG</td><td><a href="/docs/er-diagram">ER diagram</a></td></tr>
+            <tr><td>Turn the diagram into tables with keys and foreign keys</td><td><a href="/docs/relational-model">Relational model</a></td></tr>
+            <tr><td>Copy CREATE TABLE statements</td><td><a href="/docs/sql">SQL</a></td></tr>
+            <tr><td>Learn exactly how each ER construct becomes tables</td><td><a href="/docs/mapping">ER to tables: mapping rules</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="docs-section" id="not-yet">
+      <h2>What it does not do yet</h2>
+      <p>Saying this up front saves you from searching.</p>
+      <ul class="docs-rules">
+        <li>Import an existing SQL schema</li>
+        <li>Generate SQL for databases other than PostgreSQL</li>
+        <li>Weak entities and specialization (ISA)</li>
+      </ul>
+    </section>
+
+    <section class="docs-section" id="start-here">
+      <h2>Start here</h2>
+      <div class="docs-cards">
+        <a class="docs-card" href="/docs/guide"><span class="docs-card-title">Quick start</span><span class="docs-card-text">Build a small library and get its SQL. About 10 minutes.</span></a>
+        <a class="docs-card" href="/docs/syntax"><span class="docs-card-title">DSL syntax</span><span class="docs-card-text">Every line form, with examples.</span></a>
+      </div>
+    </section>
+  </th:block>
+</body>
+</html>
