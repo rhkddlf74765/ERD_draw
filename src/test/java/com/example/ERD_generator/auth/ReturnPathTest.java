@@ -19,7 +19,7 @@ class ReturnPathTest {
     class Accepted {
 
         @ParameterizedTest
-        @ValueSource(strings = {"/", "/index", "/workspace/select?start=practice"})
+        @ValueSource(strings = {"/", "/index", "/workspace/select?start=practice", "/index?practice=start"})
         @DisplayName("같은 사이트의 화면 경로는 쿼리까지 그대로 쓴다")
         void keepsSameSitePath(String raw) {
             // given & when

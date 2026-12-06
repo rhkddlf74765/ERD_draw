@@ -9,6 +9,12 @@ import {
   selectWorkspace,
   updateWorkspace,
 } from '../services/workspaceApi.js';
+import { deleteLine } from '../services/lineApi.js';
+import {
+  PRACTICE_FAILED_URL,
+  isPracticeStartRequested,
+  prepareEditorPractice,
+} from '../domains/practice/startPractice.js';
 import { WorkspaceView } from '../views/workspace/WorkspaceView.jsx';
 
 const rootElement = document.getElementById('workspace-root');
@@ -19,7 +25,8 @@ if (!rootElement) {
 
 // 세션이 없으면 로그인으로 이동 중이거나 장애 안내를 띄운 상태이므로 편집기를 그리지 않는다
 const session = await requireSession();
-if (session) {
+const ready = session && await preparePracticeIfRequested();
+if (ready) {
   const initialState = await loadInitialWorkspaceState();
 
   createRoot(rootElement).render(
@@ -154,6 +161,25 @@ function WorkspaceEditorApp({
       practice={isPracticeRequested()}
     />
   );
+}
+
+/**
+ * 실습 버튼(/index?practice=start)으로 왔으면 실습 작업 공간을 준비한다.
+ * 작업 공간 선택 화면을 거치지 않고 편집기에서 바로 실습을 열기 위해서다.
+ * 준비에 실패하면 작업 공간 선택 화면으로 보내 안내를 보여 준다.
+ *
+ * @returns {Promise<boolean>} 편집기를 그려도 되면 true, 다른 화면으로 보냈으면 false
+ */
+async function preparePracticeIfRequested() {
+  if (!isPracticeStartRequested(window.location.search)) {
+    return true;
+  }
+  const api = { fetchWorkspaces, createWorkspace, selectWorkspace, fetchWorkspaceEditorState, deleteLine };
+  if (await prepareEditorPractice(api, window.history)) {
+    return true;
+  }
+  window.location.replace(PRACTICE_FAILED_URL);
+  return false;
 }
 
 async function loadInitialWorkspaceState() {

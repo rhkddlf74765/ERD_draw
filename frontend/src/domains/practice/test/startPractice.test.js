@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PRACTICE_WORKSPACE_NAME, startPractice } from '../startPractice.js';
+import {
+  PRACTICE_EDITOR_URL,
+  PRACTICE_WORKSPACE_NAME,
+  isPracticeStartRequested,
+  prepareEditorPractice,
+  startPractice,
+} from '../startPractice.js';
 
 /**
  * 작업 공간 목록과 작업 공간별 줄을 메모리에 두는 가짜 API.
@@ -142,5 +148,46 @@ describe('실습 시작', () => {
     // then
     await expect(attempt).rejects.toThrow('network');
     expect(api.createWorkspace).not.toHaveBeenCalled();
+  });
+});
+
+describe('편집기에서 실습 바로 시작', () => {
+  it('주소에 practice=start가 있을 때만 실습 준비를 요청한 것으로 본다', () => {
+    // given
+    const searches = ['?practice=start', '?practice=1', ''];
+
+    // when
+    const requested = searches.map(isPracticeStartRequested);
+
+    // then
+    expect(requested).toEqual([true, false, false]);
+  });
+
+  it('실습 작업 공간을 준비하면 주소를 실습 안내 주소로 바꾼다', async () => {
+    // given
+    const api = fakeApi();
+    const history = { replaceState: vi.fn() };
+
+    // when
+    const prepared = await prepareEditorPractice(api, history);
+
+    // then
+    expect(prepared).toBe(true);
+    expect(api.selectWorkspace).toHaveBeenCalledWith('new-1');
+    expect(history.replaceState).toHaveBeenCalledWith(null, '', PRACTICE_EDITOR_URL);
+  });
+
+  it('준비에 실패하면 주소를 바꾸지 않고 실패를 알린다', async () => {
+    // given
+    const api = fakeApi();
+    api.fetchWorkspaces.mockRejectedValue(new Error('network'));
+    const history = { replaceState: vi.fn() };
+
+    // when
+    const prepared = await prepareEditorPractice(api, history);
+
+    // then
+    expect(prepared).toBe(false);
+    expect(history.replaceState).not.toHaveBeenCalled();
   });
 });
