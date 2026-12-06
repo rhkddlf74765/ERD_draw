@@ -48,7 +48,7 @@ public class LineGapSortKeyPolicy implements SortKeyPolicy {
         }
 
         if (previous == null) {
-            throw new IllegalStateException("앞쪽에 sortKey를 생성할 공간이 없습니다.");
+            throw new IllegalStateException("No room to create a sort key before the first line.");
         }
 
         if (next == null) {
