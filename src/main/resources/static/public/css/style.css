@@ -1509,6 +1509,12 @@ button {
   animation: landing-session-fallback 0s linear 3s forwards;
 }
 
+/* 작업 공간 선택 화면도 로그인과 목록 확인이 끝날 때까지 숨긴다(workspaceSelect.entry.js) */
+.workspace-select-shell[data-session="pending"] {
+  visibility: hidden;
+  animation: landing-session-fallback 0s linear 3s forwards;
+}
+
 @keyframes landing-session-fallback {
   to {
     visibility: visible;

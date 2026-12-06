@@ -20,10 +20,12 @@ if (new URLSearchParams(window.location.search).get('start') === 'practice') {
   window.location.replace(PRACTICE_START_URL);
 } else {
   // 화면 HTML은 공개이므로, 세션이 없으면 로그인으로 이동하는 동안 데이터를 요청하지 않는다
+  // 로그인이 확인되고 목록까지 그린 뒤에 화면을 보여 준다. 먼저 보여 주면 로그인으로 넘어가거나 목록이 채워질 때 화면이 번쩍인다
   const session = await requireSession();
   if (session) {
     showPracticeFailureIfAny();
     await renderWorkspaces();
+    document.querySelector('.workspace-select-shell')?.removeAttribute('data-session');
   }
 }
 
