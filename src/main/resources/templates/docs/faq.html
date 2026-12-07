@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* FAQ (/docs/faq). 답은 코드로 확인한 것만 쓴다. 확인하지 못한 것은 TODO(confirm) 주석으로 남겼다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">Short answers to questions that come up often.</p>
+
+    <div class="docs-faq">
+      <details>
+        <summary>Do I need an account?</summary>
+        <p>The docs are public. The editor and the guided practice need an account.</p>
+      </details>
+      <details>
+        <summary>Where is my design stored?</summary>
+        <p>On the server, per workspace. Each line is saved when you press Enter.</p>
+        <!--/* TODO(confirm): 보관 기간과 계정 삭제 시 처리 */-->
+      </details>
+      <details>
+        <summary>Which databases does the SQL work with?</summary>
+        <p>PostgreSQL. It is the only dialect in SQL Settings today.</p>
+      </details>
+      <details>
+        <summary>Can I import an existing schema?</summary>
+        <p>Not yet. You describe the design with lines.</p>
+      </details>
+      <details>
+        <summary>Can I export the diagram as an image?</summary>
+        <p>Yes. Use Export SVG on the ER diagram panel. The relational model has no export yet.</p>
+      </details>
+      <details>
+        <summary>Are weak entities or specialization supported?</summary>
+        <p>Not yet. The syntax has entities, attributes and relationships only.</p>
+      </details>
+      <details>
+        <summary>Can I share a workspace?</summary>
+        <p>Not yet. A workspace is visible only to the account that created it.</p>
+      </details>
+      <details>
+        <summary>Where do I report a bug?</summary>
+        <p><a href="/feedback?type=bug">Send feedback</a>, or open an issue on <a href="https://github.com/rhkddlf74765/ERD_draw/issues">GitHub</a>.</p>
+      </details>
+      <!--/* TODO(confirm): "Is it free?" 질문은 요금 정책이 코드에 없어 뺐다 */-->
+    </div>
+  </th:block>
+</body>
+</html>

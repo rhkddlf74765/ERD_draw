@@ -8,13 +8,13 @@ public record SqlDialectProperties(
     public SqlDialectProperties {
         if (maxIdentifierLength <= 0) {
             throw new IllegalArgumentException(
-                    "maxIdentifierLength는 0보다 커야 합니다."
+                    "maxIdentifierLength must be greater than 0."
             );
         }
 
         if (identifierLengthUnit == null) {
             throw new IllegalArgumentException(
-                    "identifierLengthUnit은 null일 수 없습니다."
+                    "identifierLengthUnit must not be null."
             );
         }
     }

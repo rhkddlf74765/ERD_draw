@@ -34,7 +34,7 @@ public record SqlPreparationContext(
 
             if (columns.isEmpty()) {
                 throw new IllegalArgumentException(
-                        "Table에는 최소 하나의 column이 필요합니다."
+                        "A table needs at least one column."
                 );
             }
 
@@ -44,7 +44,7 @@ public record SqlPreparationContext(
             for (Column column : columns) {
                 if (!columnNames.add(column.name())) {
                     throw new IllegalArgumentException(
-                            "중복된 column 이름입니다: "
+                            "Duplicate column name: "
                                     + column.name()
                     );
                 }
@@ -99,14 +99,14 @@ public record SqlPreparationContext(
                 case VARCHAR, CHAR -> {
                     if (length != null && length <= 0) {
                         throw new IllegalArgumentException(
-                                "length는 0보다 커야 합니다."
+                                "length must be greater than 0."
                         );
                     }
 
                     if (precision != null || scale != null) {
                         throw new IllegalArgumentException(
                                 family
-                                        + "에는 precision/scale을 사용할 수 없습니다."
+                                        + " does not take precision/scale."
                         );
                     }
                 }
@@ -114,25 +114,25 @@ public record SqlPreparationContext(
                 case DECIMAL -> {
                     if (length != null) {
                         throw new IllegalArgumentException(
-                                "DECIMAL에는 length를 사용할 수 없습니다."
+                                "DECIMAL does not take length."
                         );
                     }
 
                     if (precision != null && precision <= 0) {
                         throw new IllegalArgumentException(
-                                "precision은 0보다 커야 합니다."
+                                "precision must be greater than 0."
                         );
                     }
 
                     if (scale != null && precision == null) {
                         throw new IllegalArgumentException(
-                                "scale을 지정하려면 precision이 필요합니다."
+                                "scale needs precision."
                         );
                     }
 
                     if (scale != null && scale < 0) {
                         throw new IllegalArgumentException(
-                                "현재 지원 범위에서 scale은 음수일 수 없습니다."
+                                "scale must not be negative."
                         );
                     }
 
@@ -141,7 +141,7 @@ public record SqlPreparationContext(
                             && scale > precision) {
 
                         throw new IllegalArgumentException(
-                                "scale은 precision보다 클 수 없습니다."
+                                "scale must not be greater than precision."
                         );
                     }
                 }
@@ -153,7 +153,7 @@ public record SqlPreparationContext(
 
                         throw new IllegalArgumentException(
                                 family
-                                        + "에는 length/precision/scale을 지정할 수 없습니다."
+                                        + " does not take length/precision/scale."
                         );
                     }
                 }
@@ -182,7 +182,7 @@ public record SqlPreparationContext(
                         new BigDecimal(value);
                     } catch (NumberFormatException e) {
                         throw new IllegalArgumentException(
-                                "올바른 NUMBER default가 아닙니다.",
+                                "Not a valid NUMBER default.",
                                 e
                         );
                     }
@@ -195,7 +195,7 @@ public record SqlPreparationContext(
                             && !value.equalsIgnoreCase("false")) {
 
                         throw new IllegalArgumentException(
-                                "BOOLEAN default는 true 또는 false여야 합니다."
+                                "BOOLEAN default must be true or false."
                         );
                     }
                 }
@@ -207,7 +207,7 @@ public record SqlPreparationContext(
                     if (value != null) {
                         throw new IllegalArgumentException(
                                 type
-                                        + "에는 별도의 value를 지정하지 않습니다."
+                                        + " takes no separate value."
                         );
                     }
                 }
@@ -224,7 +224,7 @@ public record SqlPreparationContext(
         if (value.isBlank()) {
             throw new IllegalArgumentException(
                     fieldName
-                            + "은 비어 있을 수 없습니다."
+                            + " must not be blank."
             );
         }
     }

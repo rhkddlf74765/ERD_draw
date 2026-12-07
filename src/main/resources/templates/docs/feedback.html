@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/*
+    의견 보내기 (/feedback) 본문. 제목과 사이드바는 문서 틀(docs.html)이 그린다.
+    주소로 미리 고를 수 있다: ?type=bug|question|idea|docs, ?page=<보고할 문서 주소>, ?from=editor(편집기에서 왔을 때만 DSL 첨부를 보인다)
+    보내기는 feedback.entry.js → services/feedbackApi.js의 sendFeedback(POST /api/feedback)이 한다
+  */-->
+  <th:block th:fragment="content">
+    <form class="feedback-form" id="feedback-form" novalidate>
+      <p class="docs-lead">Found a bug, stuck on the syntax, or missing a feature? Tell us here. No account needed.</p>
+
+      <fieldset class="feedback-types">
+        <legend>What is it about?</legend>
+        <div class="feedback-type-grid">
+          <label class="feedback-type"><input type="radio" name="type" value="bug" checked /><span><strong>Bug</strong><span>Something broke or looks wrong</span></span></label>
+          <label class="feedback-type"><input type="radio" name="type" value="question" /><span><strong>Question</strong><span>Syntax or how to use the editor</span></span></label>
+          <label class="feedback-type"><input type="radio" name="type" value="idea" /><span><strong>Idea</strong><span>A feature you would like</span></span></label>
+          <label class="feedback-type"><input type="radio" name="type" value="docs" /><span><strong>Docs error</strong><span>A page is wrong or unclear</span></span></label>
+        </div>
+      </fieldset>
+
+      <label class="feedback-label" for="feedback-message">Your message</label>
+      <textarea id="feedback-message" class="feedback-input" rows="6" maxlength="5000" required
+                placeholder="What did you type, what did you expect, and what happened instead?"></textarea>
+
+      <label class="feedback-attach" id="feedback-attach" hidden>
+        <input type="checkbox" id="feedback-attach-dsl" />
+        <span>
+          <span class="feedback-attach-title">Attach the DSL lines of my current workspace</span>
+          <span class="feedback-attach-text">Shown only when you come from the editor. Used only to reproduce the bug, never published.</span>
+        </span>
+      </label>
+
+      <label class="feedback-label" for="feedback-email">Email <span class="feedback-optional">(optional, if you want a reply)</span></label>
+      <input type="email" id="feedback-email" class="feedback-input" placeholder="you@example.com" autocomplete="email" />
+
+      <details class="feedback-extra">
+        <summary>Also sent with your message</summary>
+        <ul>
+          <li>The page you came from</li>
+          <li>Browser and operating system</li>
+          <li>App version</li>
+        </ul>
+      </details>
+
+      <p class="feedback-error" id="feedback-error" role="alert" hidden></p>
+
+      <div class="feedback-actions">
+        <button type="submit" class="landing-pill landing-pill-light feedback-submit" id="feedback-submit">Send feedback</button>
+        <span class="feedback-alt">Prefer a public thread? <a href="https://github.com/rhkddlf74765/ERD_draw/issues/new">Open a GitHub issue</a></span>
+      </div>
+    </form>
+
+    <section class="feedback-done" id="feedback-done" role="status" hidden>
+      <h2>Thanks, we got it</h2>
+      <p class="docs-lead">Your feedback has been sent. If you left an email, we will reply there.</p>
+      <p><a href="/docs">Back to the docs</a></p>
+    </section>
+  </th:block>
+</body>
+</html>

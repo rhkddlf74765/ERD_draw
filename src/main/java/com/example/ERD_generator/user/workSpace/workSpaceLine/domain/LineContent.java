@@ -64,7 +64,7 @@ public class LineContent {
      */
     private void validateContent(String content) {
         if (content == null) {
-            throw new IllegalArgumentException("라인 내용은 null일 수 없습니다.");
+            throw new IllegalArgumentException("Line content must not be null.");
         }
     }
 
@@ -75,7 +75,7 @@ public class LineContent {
      */
     private void validateIndent(int indent) {
         if (indent < 0) {
-            throw new IllegalArgumentException("들여쓰기는 음수일 수 없습니다.");
+            throw new IllegalArgumentException("Indent must not be negative.");
         }
     }
 

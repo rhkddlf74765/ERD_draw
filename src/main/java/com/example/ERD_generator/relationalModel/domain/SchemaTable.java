@@ -67,7 +67,7 @@ public class SchemaTable {
 
     public void removeColumn(SchemaColumn column) {
         if (isColumnUsedInAnyGroup(column)) {
-            throw new IllegalStateException("그룹에서 사용 중인 컬럼은 먼저 그룹에서 제거해야 합니다: " + column.getName());
+            throw new IllegalStateException("Remove the column from its group first: " + column.getName());
         }
         columns.remove(column);
         column.detachFromTable();
@@ -163,7 +163,7 @@ public class SchemaTable {
                 .anyMatch(column -> column.getName().equals(columnName));
 
         if (duplicated) {
-            throw new IllegalArgumentException("같은 테이블 내 컬럼명 중복: " + columnName);
+            throw new IllegalArgumentException("Duplicate column name in the same table: " + columnName);
         }
     }
 }

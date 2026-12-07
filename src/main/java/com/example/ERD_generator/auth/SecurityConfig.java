@@ -91,8 +91,8 @@ public class SecurityConfig {
                         // 에러 디스패치에는 JWT 필터가 돌지 않는다. 막으면 쓰기 요청의 401, 405가 /login redirect로 바뀐다
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/login", "/signup", "/api/auth/signup").permitAll()
-                        // 문법 문서는 가입 전에 읽을 수 있어야 한다. 정적인 설명만 있다
-                        .requestMatchers(HttpMethod.GET, "/docs").permitAll()
+                        // 문서와 의견 보내기 화면은 가입 전에 읽을 수 있어야 한다. 정적인 설명만 있다. 없는 페이지는 컨트롤러가 404로 답한다
+                        .requestMatchers(HttpMethod.GET, "/docs", "/docs/*", "/docs/images/**", "/feedback").permitAll()
                         // Access 토큰이 만료된 상태에서도 재발급과 로그아웃을 할 수 있어야 한다
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         // 데이터 없는 화면 HTML. Access가 만료돼도 JS가 실행되어 재발급할 수 있어야 한다

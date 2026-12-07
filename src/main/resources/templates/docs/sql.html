@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* SQL (/docs/sql). 예시 출력은 Quick start 줄을 로컬 앱에서 실제로 생성한 결과다. 제약 이름의 해시는 같은 입력이면 같다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">Get SQL writes CREATE TABLE statements from the relational model. Copy them into your database tool.</p>
+
+    <ol class="docs-steps">
+      <li>
+        <h3>Draw the relational model</h3>
+        <p>See <a href="/docs/relational-model">Relational model</a>.</p>
+      </li>
+      <li>
+        <h3>Check the dialect</h3>
+        <p>The <strong>Dialect</strong> button in the top bar opens <strong>SQL Settings</strong> with the <strong>SQL Dialect</strong> list. PostgreSQL is the only dialect today.</p>
+      </li>
+      <li>
+        <h3>Click Get SQL</h3>
+        <p>The statements appear in the SQL panel.</p>
+      </li>
+      <li>
+        <h3>Click Copy</h3>
+        <p>You will see "SQL copied."</p>
+      </li>
+    </ol>
+    <figure th:replace="~{fragments/docs-parts :: figure('sql-panel.png', 'Screenshot', 'SQL panel',
+      'SQL panel with the library SQL. Number 1 Dialect button, 2 SQL Dialect list open, 3 Get SQL, 4 Copy.')}"></figure>
+
+    <section class="docs-section" id="example-output">
+      <h2>Example output</h2>
+      <p>The SQL for the <a href="/docs/guide">Quick start</a> lines. Keys and foreign keys are added with <code>ALTER TABLE</code> after the tables.</p>
+      <p class="docs-label">PostgreSQL</p>
+      <pre class="docs-code"><code>CREATE TABLE "Book" (
+    "Borrows.Member.id" INTEGER,
+    "isbn" VARCHAR,
+    "title" VARCHAR NOT NULL
+);
+
+CREATE TABLE "Member" (
+    "id" INTEGER,
+    "name" VARCHAR NOT NULL
+);
+
+ALTER TABLE "Book" ADD CONSTRAINT "pk_Book_cae572546bece2d08edb2039" PRIMARY KEY ("isbn");
+
+ALTER TABLE "Member" ADD CONSTRAINT "pk_Member_f6fb2b96bb9fd0b5d06472e3" PRIMARY KEY ("id");
+
+ALTER TABLE "Book" ADD CONSTRAINT "fk_Book_Borrows.Member.id_Member_0be3cd42cbaaf154f11ae0dc" FOREIGN KEY ("Borrows.Member.id") REFERENCES "Member" ("id");</code></pre>
+    </section>
+
+    <section class="docs-section" id="run-it">
+      <h2>Run it</h2>
+      <p class="docs-label">PostgreSQL</p>
+      <pre class="docs-code"><code>psql -d mydb -f library.sql</code></pre>
+    </section>
+
+    <section class="docs-section" id="types">
+      <h2>Types</h2>
+      <p>How each DSL type becomes a column type is in <a href="/docs/syntax#types">DSL syntax: Types</a>.</p>
+    </section>
+
+    <section class="docs-section" id="when-something-goes-wrong">
+      <h2>When something goes wrong</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">Message</th><th scope="col">Do this</th></tr></thead>
+          <tbody>
+            <tr><td>No SQL has been generated yet.</td><td>Click Get SQL.</td></tr>
+            <tr><td>There is no SQL to copy.</td><td>Click Get SQL first, then Copy.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </th:block>
+</body>
+</html>

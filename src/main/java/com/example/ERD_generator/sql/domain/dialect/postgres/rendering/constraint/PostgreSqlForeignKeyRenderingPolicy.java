@@ -95,7 +95,7 @@ public final class PostgreSqlForeignKeyRenderingPolicy
 
             case UNSPECIFIED ->
                     throw new IllegalStateException(
-                            "UNSPECIFIED는 SQL로 렌더링하지 않습니다."
+                            "UNSPECIFIED is not rendered to SQL."
                     );
         };
     }

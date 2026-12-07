@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Common errors (/docs/common-errors). 줄 오류 표는 예전 /docs#common-errors 절을 그대로 옮겼다. 편집기 문구는 화면 코드와 같은 글자로 쓴다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">A line with an error is not applied. Find what you wrote in the left column.</p>
+
+    <section class="docs-section" id="line-errors">
+      <h2>Line errors</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">You wrote</th><th scope="col">What happens</th><th scope="col">Write instead</th></tr></thead>
+          <tbody>
+            <tr><td><code>entity Book</code></td><td>Keywords are case-sensitive, so this is read as an attribute named <code>entity</code> with the unknown type <code>Book</code>.</td><td><code>Entity Book</code></td></tr>
+            <tr><td>An attribute on the first line</td><td>There is no entity above it to belong to.</td><td>Start with an <code>Entity</code> line.</td></tr>
+            <tr><td><code>title VARCHAR NOT</code></td><td><code>NOT</code> must be followed by <code>NULL</code>.</td><td><code>title VARCHAR NOT NULL</code></td></tr>
+            <tr><td><code>pages INT DEFAULT 'many'</code></td><td>The default value does not match the type.</td><td><code>pages INT DEFAULT 0</code></td></tr>
+            <tr><td><code>[Book ONE]</code></td><td>Each participant needs both cardinality and participation.</td><td><code>[Book ONE PARTIAL]</code></td></tr>
+            <tr><td>A <code>Relation</code> line before its entities</td><td>Entities must be declared before a relationship uses them.</td><td>Move the <code>Entity</code> lines above it.</td></tr>
+            <tr><td>An entity without <code>PK</code> in a relationship</td><td>The tables cannot be generated because the foreign key has nothing to point to.</td><td>Add <code>PK</code> to one of its attributes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="docs-section" id="editor-messages">
+      <h2>Editor messages</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">Message</th><th scope="col">Meaning</th><th scope="col">Do this</th></tr></thead>
+          <tbody>
+            <tr><td>The line could not be saved.</td><td>The server did not save the line.</td><td>Press Enter on the line again.</td></tr>
+            <tr><td>Line data could not be loaded. Reopen the workspace and try again.</td><td>The workspace did not load.</td><td>Reopen it from Workspaces.</td></tr>
+            <tr><td>The ER diagram is empty.</td><td>No Entity line is applied.</td><td>Type an Entity line.</td></tr>
+            <tr><td>Click Generate to create the relational model.</td><td>Tables not drawn yet.</td><td>Click Generate.</td></tr>
+            <tr><td>No SQL has been generated yet.</td><td>SQL not generated yet.</td><td>Click Get SQL.</td></tr>
+            <tr><td>Something went wrong while processing the request.</td><td>An unexpected server error.</td><td><a href="/feedback?type=bug">Report it</a> with the line you typed.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Still stuck? <a href="/feedback">Send feedback</a>.</p>
+    </section>
+  </th:block>
+</body>
+</html>
