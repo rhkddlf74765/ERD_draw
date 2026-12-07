@@ -1,0 +1,59 @@
+name: 버그
+description: 문서나 의도와 다르게 동작하는 문제
+title: "[bug] "
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제목에는 해결 방법이 아니라 현상을 씁니다. 예: `[bug] TIME 타입 속성이 있으면 SQL 생성이 500을 응답한다`
+        보안 취약점은 이 양식이 아니라 비공개 제보로 알려 주세요. 이메일, 토큰, 서버 주소, 비밀값은 쓰지 않습니다.
+  - type: input
+    id: notion
+    attributes:
+      label: 노션
+      description: 노션 항목 이름 (주소는 쓰지 않습니다). 운영 중 발견한 버그는 같은 날 노션에 추가합니다
+  - type: input
+    id: version
+    attributes:
+      label: 발생 버전·환경
+      description: 예) v0.2.0, Chrome 131, 운영 사이트
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+      description: 입력한 DSL 줄이나 누른 버튼을 순서대로
+      value: |
+        1. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 동작
+      description: 근거가 되는 문법 문서 위치가 있으면 함께 적습니다
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 동작
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그·traceId
+      description: 화면의 오류 메시지나 응답의 traceId
+      render: text
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      value: |
+        - [ ] 재현 방법대로 했을 때 기대 동작이 나온다
+        - [ ] 이 경우를 검증하는 테스트가 추가되고 통과한다
+    validations:
+      required: true

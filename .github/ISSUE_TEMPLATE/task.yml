@@ -1,0 +1,42 @@
+name: 작업
+description: 기능 추가, 성능 개선, 리팩터링, 테스트, 문서, 설정 작업
+title: "[feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제목은 `[<type>] <한 줄>` 형식입니다. type은 feature, perf, security, refactor, test, ci, docs, chore 중 하나입니다.
+        제목에는 결과로 무엇이 가능해지는지를 씁니다. 예: `[feature] DSL에서 TEXT 타입을 쓸 수 있다`
+        이메일, 토큰, 서버 주소, 비밀값은 쓰지 않습니다.
+  - type: input
+    id: notion
+    attributes:
+      label: 노션
+      description: 이 작업의 노션 항목 이름 (주소는 쓰지 않습니다)
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 배경
+      description: 왜 필요한가
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      description: 닫을 수 있는 형태로, 검증 방법이 드러나게 씁니다
+      value: |
+        - [ ] 
+        - [ ] 관련 테스트가 추가되고 통과한다
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 범위 밖
+      description: 이번에 하지 않는 것. 없으면 "없음"
+      value: 없음
+    validations:
+      required: true
