@@ -10,6 +10,7 @@ public record WorkspaceEditorLoadResponse(
         Long id,
         String name,
         String sqlDialect,
+        boolean practice,
         List<WorkSpaceLinePayload> lines,
         DiagramView erdDiagram
 ) {
@@ -22,6 +23,7 @@ public record WorkspaceEditorLoadResponse(
                 workSpace.getId(),
                 workSpace.getName(),
                 workSpace.getSqlDialect().name(),
+                workSpace.isPractice(),
                 toLinePayloads(orderedLines),
                 erdDiagram
         );

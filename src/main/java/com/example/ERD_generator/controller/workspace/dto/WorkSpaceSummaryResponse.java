@@ -18,6 +18,7 @@ public record WorkSpaceSummaryResponse(
         Long id,
         String name,
         boolean selected,
+        boolean practice,
         SqlDialect sqlDialect,
         LocalDateTime createdAt,
         LocalDateTime updatedAt

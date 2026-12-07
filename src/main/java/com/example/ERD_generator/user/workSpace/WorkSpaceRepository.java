@@ -25,6 +25,7 @@ public interface WorkSpaceRepository extends JpaRepository<WorkSpace, Long> {
                 workspace.id,
                 workspace.name,
                 workspace.selected,
+                workspace.practice,
                 workspace.sqlDialect,
                 workspace.createdAt,
                 workspace.updatedAt

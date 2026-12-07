@@ -57,6 +57,13 @@ public class WorkSpace {
     private SqlDialect sqlDialect = SqlDialect.POSTGRESQL;
 
     /**
+     * 단계별 실습용 작업 공간인지. 사용자마다 하나만 둘 수 있다(V4의 부분 유니크 인덱스).
+     * 실습을 이어서 할 작업 공간을 이름이 아니라 이 값으로 찾는다.
+     */
+    @Column(nullable = false)
+    private boolean practice;
+
+    /**
      * 워크스페이스가 처음 저장된 시각이다.
      */
     @Column(nullable = false)
@@ -104,6 +111,19 @@ public class WorkSpace {
         return new WorkSpace(name, sqlDialect);
     }
 
+
+    /**
+     * 단계별 실습용 작업 공간을 만든다. SQL 방언은 실습 단계가 쓰는 PostgreSQL이다.
+     *
+     * @param name 작업 공간 이름
+     * @return 실습 표시가 켜진 작업 공간
+     * @throws IllegalArgumentException 이름이 비어 있는 경우
+     */
+    public static WorkSpace createPractice(String name) {
+        WorkSpace workSpace = new WorkSpace(requireName(name), SqlDialect.POSTGRESQL);
+        workSpace.practice = true;
+        return workSpace;
+    }
 
     /**
      * 팩터리 메서드에서만 사용하는 생성자이다.
@@ -181,6 +201,22 @@ public class WorkSpace {
      */
     public void setOwner(User owner) {
         this.owner = owner;
+    }
+
+    /**
+     * 실습을 마친 작업 공간을 일반 작업 공간으로 남긴다. 새 이름으로 바꾸고 실습 표시를 끈다.
+     * 표시를 끄면 다음 실습은 이 작업 공간이 아니라 새 실습 작업 공간에서 시작한다.
+     *
+     * @param name 남길 이름
+     * @throws IllegalStateException 실습 작업 공간이 아닌 경우
+     * @throws IllegalArgumentException 이름이 비어 있는 경우
+     */
+    public void keepAsWorkspace(String name) {
+        if (!practice) {
+            throw new IllegalStateException("workspace is not a practice workspace");
+        }
+        this.name = requireName(name);
+        this.practice = false;
     }
 
     /**

@@ -9,6 +9,7 @@ import java.util.List;
 
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -59,6 +60,69 @@ class WorkSpaceTest {
 
         assertThat(workSpace.getName()).isEqualTo("Workspace A");
         assertThat(workSpace.getSqlDialect()).isEqualTo(SqlDialect.POSTGRESQL);
+    }
+
+
+    @Nested
+    @DisplayName("실습 작업 공간")
+    class Practice {
+
+        @Test
+        @DisplayName("실습 작업 공간으로 만들면 실습 표시가 켜진다")
+        void createPracticeMarksPractice() {
+            // when
+            WorkSpace workSpace = WorkSpace.createPractice("Tutorial - Practice");
+
+            // then
+            assertThat(workSpace.isPractice()).isTrue();
+        }
+
+        @Test
+        @DisplayName("일반 작업 공간은 실습 표시가 꺼져 있다")
+        void createDoesNotMarkPractice() {
+            // when
+            WorkSpace workSpace = WorkSpace.create(request("Workspace A", null));
+
+            // then
+            assertThat(workSpace.isPractice()).isFalse();
+        }
+
+        @Test
+        @DisplayName("실습 작업 공간을 남기면 새 이름으로 바뀌고 실습 표시가 꺼진다")
+        void keepRenamesAndClearsPractice() {
+            // given
+            WorkSpace workSpace = WorkSpace.createPractice("Tutorial - Practice");
+
+            // when
+            workSpace.keepAsWorkspace(" Library ");
+
+            // then
+            assertThat(workSpace.getName()).isEqualTo("Library");
+            assertThat(workSpace.isPractice()).isFalse();
+        }
+
+        @Test
+        @DisplayName("남길 때 이름이 비어 있으면 예외가 발생하고 실습 표시는 그대로다")
+        void keepRejectsBlankName() {
+            // given
+            WorkSpace workSpace = WorkSpace.createPractice("Tutorial - Practice");
+
+            // when & then
+            assertThatThrownBy(() -> workSpace.keepAsWorkspace(" "))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(workSpace.isPractice()).isTrue();
+        }
+
+        @Test
+        @DisplayName("실습 작업 공간이 아니면 남기기를 할 수 없다")
+        void keepRejectsNonPractice() {
+            // given
+            WorkSpace workSpace = WorkSpace.create(request("Workspace A", null));
+
+            // when & then
+            assertThatThrownBy(() -> workSpace.keepAsWorkspace("Library"))
+                    .isInstanceOf(IllegalStateException.class);
+        }
     }
 
     private WorkSpaceUpsertRequest request(String name, SqlDialect sqlDialect) {
