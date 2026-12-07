@@ -30,7 +30,7 @@
 | 4.1.0 | 2026-12-02 | 스모크 테스트에 고정 계정 방식과 정리 단계 추가: `SMOKE_EMAIL`·`SMOKE_PASSWORD`가 있으면 그 계정으로 로그인부터 하고(운영), 없으면 지금처럼 회원가입부터 한다(CI). 하나만 있으면 실패. 끝에(중간에 실패해도) 만든 작업 공간을 지우고 로그아웃한다. workflow 파일은 그대로. 자동 배포 2단계 | - |
 | 4.2.0 | 2026-12-03 | `deploy` 추가: `release-image`가 main push로 성공하면 `production` 환경 승인을 기다렸다가, GitHub OIDC로 받은 AWS 자격 증명으로 배포 전용 SSM 문서(`erd-draw-deploy`)를 실행해 서버의 `deploy.sh`로 배포하고, 운영 주소에서 고정 계정 스모크 테스트를 한다. 스모크 실패 시 직전 이미지로 롤백. 수동 실행(재배포·롤백). merge 조건과 무관. `.gitleaks.toml` 예외에 workflow 권한 값(`read`·`write`·`none`) 추가 | - |
 | 4.2.1 | 2026-12-03 | `deploy`의 배포 역할 ARN(계정 ID 포함)과 인스턴스 ID를 환경 변수에서 환경 Secrets로 옮김. 변수는 단계 환경변수로 공개 실행 로그에 출력되고, 단계 안에서 가리기(`add-mask`)는 그 출력 뒤에야 적용되어 첫 실행 로그에 남았다. 가리기 단계 제거, 두 값이 없으면 배포 전에 멈춤. 동작 범위 같음 | - |
-| 4.2.2 | 2026-12-08 | 2.1 작업 흐름의 역할을 실제와 맞춤(브랜치·커밋·push·PR 생성은 Claude, merge는 사용자). 5.3에 저장소 merge 설정 기록: merge commit만 허용, merge 커밋 제목·본문 = PR 제목·본문, 뒤처진 브랜치는 Update with rebase | - |
+| 4.2.2 | 2026-12-08 | 2.1 작업 흐름의 역할을 실제와 맞춤(브랜치·커밋·push·PR 생성은 Claude, merge는 사용자). 5.3에 저장소 merge 설정 기록: merge commit만 허용, merge 커밋 제목·본문 = PR 제목·본문, 뒤처진 브랜치는 Update with rebase | #39 |
 
 ## 1. 현재 CI 구성
 
