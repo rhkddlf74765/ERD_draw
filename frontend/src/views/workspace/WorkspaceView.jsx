@@ -162,7 +162,6 @@ export function WorkspaceView({
       data-practice-target={resolvePracticeTarget(practiceTour)}
     >
       <TopBar
-        workspaceName={workspaceName}
         sqlDialect={settings.sqlDialect}
         settingsOpen={settings.open}
         settingsMenu={(

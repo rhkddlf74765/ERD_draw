@@ -108,7 +108,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
                 "Entity Profile",
                 "profile_id INT PK",
                 "bio VARCHAR DEFAULT 'none'",
-                "Relation HasProfile [Account ONE TOTAL] -- [Profile ONE PARTIAL]"
+                "Relation HasProfile [Account ONE PARTIAL] -- [Profile ONE TOTAL]"
         );
 
         assertThat(result.tablesByName()).containsKeys("Account", "Profile");
@@ -134,6 +134,8 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
 
         assertThat(profile.getColumnByName("HasProfile.Account.tenant_id").hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
         assertThat(profile.getColumnByName("HasProfile.Account.account_id").hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
+        assertThat(profile.getColumnByName("HasProfile.Account.tenant_id").hasConstraint(ConstraintType.NOT_NULL)).isTrue();
+        assertThat(profile.getColumnByName("HasProfile.Account.account_id").hasConstraint(ConstraintType.NOT_NULL)).isTrue();
 
         assertThat(profile.getCompositeColumnGroups()).hasSize(1);
         CompositeColumnGroup uqGroup = profile.getCompositeColumnGroups().get(0);

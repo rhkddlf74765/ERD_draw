@@ -8,9 +8,9 @@
   <link rel="stylesheet" th:href="@{/public/css/style.css}" />
 </head>
 <body class="auth-page">
+  <header th:replace="~{fragments/site-header :: header(null, 'login', null)}"></header>
   <main class="auth-shell">
     <section class="auth-card">
-      <div class="auth-brand">ERD Editor</div>
       <h1>Sign up</h1>
       <p class="auth-description">After your account is created, you will be sent to the login page.</p>
 
