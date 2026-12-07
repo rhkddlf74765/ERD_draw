@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* ER to tables: mapping rules (/docs/mapping). 모든 "You get"은 같은 줄을 로컬 앱에서 실제로 생성한 관계형 모델과 맞춘다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">How each ER construct becomes tables. Every rule shows the line you write and the tables you get.</p>
+
+    <div class="docs-table-wrap">
+      <table class="docs-table">
+        <thead><tr><th scope="col">Case</th><th scope="col">Result in short</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#one-to-many">1:N</a></td><td>FK on the MANY side</td></tr>
+          <tr><td><a href="#many-to-many">M:N</a></td><td>New table</td></tr>
+          <tr><td><a href="#one-to-one">1:1</a></td><td>UNIQUE FK on one side</td></tr>
+          <tr><td><a href="#n-ary">N-ary</a></td><td>New table</td></tr>
+          <tr><td><a href="#recursive">Recursive</a></td><td>Numbered columns</td></tr>
+          <tr><td><a href="#multivalued">Multivalued</a></td><td>New table Entity_attr</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="docs-map" id="one-to-many">
+      <h3>One to many (1:N)</h3>
+      <p>The MANY side gets a foreign key to the ONE side.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Member</div>
+              <div class="docs-mini-table-column"><u>id</u> <span class="docs-tag">PK</span></div>
+            </div>
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Book</div>
+              <div class="docs-mini-table-column"><u>isbn</u> <span class="docs-tag">PK</span></div>
+              <div class="docs-mini-table-column">Borrows.Member.id <span class="docs-tag docs-tag-fk">FK → Member.id</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="total-many-side">
+      <h3>TOTAL on the MANY side</h3>
+      <p>If every item on the MANY side must take part, its foreign key is NOT NULL.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Borrows [Member ONE PARTIAL] -- [Book MANY TOTAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Book</div>
+              <div class="docs-mini-table-column"><u>isbn</u> <span class="docs-tag">PK</span></div>
+              <div class="docs-mini-table-column">Borrows.Member.id <span class="docs-tag docs-tag-fk">FK → Member.id</span> NOT NULL</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="many-to-many">
+      <h3>Many to many (M:N)</h3>
+      <p>A separate table named after the relationship holds the keys of both sides. Together they form its primary key.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Writes [Author MANY PARTIAL] -- [Book MANY TOTAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Author</div>
+              <div class="docs-mini-table-column"><u>id</u> <span class="docs-tag">PK</span></div>
+            </div>
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Book</div>
+              <div class="docs-mini-table-column"><u>isbn</u> <span class="docs-tag">PK</span></div>
+            </div>
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Writes</div>
+              <div class="docs-mini-table-column"><u>Author.id</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Author.id</span></div>
+              <div class="docs-mini-table-column"><u>Book.isbn</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Book.isbn</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="one-to-one">
+      <h3>One to one (1:1)</h3>
+      <p>One side gets a UNIQUE foreign key to the other. When only one side is TOTAL, the TOTAL side gets it, because every row there must point to the other side. When both sides have the same participation, as here, the second entity in the line gets it.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Has [Member ONE PARTIAL] -- [Card ONE PARTIAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Card</div>
+              <div class="docs-mini-table-column"><u>id</u> <span class="docs-tag">PK</span></div>
+              <div class="docs-mini-table-column">Has.Member.id <span class="docs-tag docs-tag-fk">FK → Member.id</span> UNIQUE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="n-ary">
+      <h3>N-ary</h3>
+      <p>Always a separate table. MANY participants form its primary key.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Takes [Student MANY PARTIAL] -- [Course MANY PARTIAL] -- [Professor ONE PARTIAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Takes</div>
+              <div class="docs-mini-table-column"><u>Student.id</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Student.id</span></div>
+              <div class="docs-mini-table-column"><u>Course.id</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Course.id</span></div>
+              <div class="docs-mini-table-column">Professor.id <span class="docs-tag docs-tag-fk">FK → Professor.id</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="recursive">
+      <h3>Recursive</h3>
+      <p>The same entity twice: columns are numbered.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Requires [Course MANY PARTIAL] -- [Course MANY PARTIAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Requires</div>
+              <div class="docs-mini-table-column"><u>Course_1.id</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Course.id</span></div>
+              <div class="docs-mini-table-column"><u>Course_2.id</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Course.id</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="relationship-attribute">
+      <h3>Relationship attribute</h3>
+      <p>The column goes to the table that holds the foreign key, or to the relationship's own table for M:N and N-ary.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]
+borrowedAt DATE</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Book</div>
+              <div class="docs-mini-table-column"><u>isbn</u> <span class="docs-tag">PK</span></div>
+              <div class="docs-mini-table-column">Borrows.Member.id <span class="docs-tag docs-tag-fk">FK → Member.id</span></div>
+              <div class="docs-mini-table-column">Borrows.borrowedAt</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="composite">
+      <h3>Composite attribute</h3>
+      <p>Each part becomes its own column, named after the part. The composite itself has no column.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Entity Member
+id INT PK
+COMPOSITE Address
+Address.city VARCHAR
+Address.street VARCHAR</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Member</div>
+              <div class="docs-mini-table-column"><u>id</u> <span class="docs-tag">PK</span></div>
+              <div class="docs-mini-table-column">city</div>
+              <div class="docs-mini-table-column">street</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-map" id="multivalued">
+      <h3>Multivalued attribute</h3>
+      <p>A separate table linked to the entity by its primary key. The key and the value together form its primary key.</p>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">You write</p>
+          <pre class="docs-code"><code>Entity Member
+id INT PK
+phones VARCHAR[]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">You get</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Member</div>
+              <div class="docs-mini-table-column"><u>id</u> <span class="docs-tag">PK</span></div>
+            </div>
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Member_phones</div>
+              <div class="docs-mini-table-column"><u>Member.id</u> <span class="docs-tag">PK</span> <span class="docs-tag docs-tag-fk">FK → Member.id</span></div>
+              <div class="docs-mini-table-column"><u>phones</u> <span class="docs-tag">PK</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </th:block>
+</body>
+</html>

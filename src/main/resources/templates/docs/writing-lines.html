@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Writing lines (/docs/writing-lines). 줄 수정·삭제는 DslLine.jsx(Enter로 다시 적용, X로 삭제)와 맞춘다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">Type one line, press Enter, and only that line is applied. The diagram and the saved design update right away.</p>
+
+    <figure th:replace="~{fragments/docs-parts :: figure('writing-lines-typing.gif', 'GIF', 'Typing a line',
+      'GIF, 5 seconds or less: type &quot;name VARCHAR NOT NULL&quot; under Entity Member, press Enter, a new ellipse appears.')}"></figure>
+
+    <section class="docs-section" id="rules">
+      <h2>Rules for every line</h2>
+      <ul class="docs-rules">
+        <li>One line declares one thing.</li>
+        <li>An attribute belongs to the nearest Entity or Relation line above it, so the first line must be an Entity.</li>
+        <li>Declare entities before a Relation line uses them.</li>
+        <li>Keywords and types are case-sensitive.</li>
+      </ul>
+    </section>
+
+    <section class="docs-section" id="change-or-remove">
+      <h2>Change or remove a line</h2>
+      <p>
+        To change a line, click it, edit the text and press Enter. The new text replaces the old one.
+        To remove a line, click the <strong>X</strong> button at the right of the line.
+      </p>
+      <figure th:replace="~{fragments/docs-parts :: figure('writing-lines-editing.png', 'Screenshot', 'Editing a line',
+        'Crop of the DSL Editor while a line is being edited.')}"></figure>
+    </section>
+
+    <section class="docs-section" id="not-applied">
+      <h2>When a line is not applied</h2>
+      <p>A line with an error stays in the editor and is not applied. Fix it and press Enter again.</p>
+      <figure th:replace="~{fragments/docs-parts :: figure('writing-lines-error.png', 'Screenshot', 'Line with an error',
+        'Crop of the DSL Editor with &quot;entity Book&quot; (lower case) and the error message shown for it.')}"></figure>
+      <p>The full list is on <a href="/docs/common-errors">Common errors</a>.</p>
+    </section>
+  </th:block>
+</body>
+</html>

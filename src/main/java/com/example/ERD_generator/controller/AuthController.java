@@ -88,18 +88,6 @@ public class AuthController {
     }
 
     /**
-     * DSL 문법 문서 화면을 돌려준다.
-     * 처음 온 사람이 가입 전에 문법을 읽어 볼 수 있도록 로그인 없이 연다. 정적인 설명만 담고 사용자 데이터는 넣지 않는다.
-     *
-     * @return 뷰 이름
-     */
-    @GetMapping("/docs")
-    @Hidden
-    public String docsPage() {
-        return "docs";
-    }
-
-    /**
      * 워크스페이스 선택 화면의 HTML을 돌려준다.
      * Access 토큰이 만료돼도 화면의 JS가 재발급할 수 있도록 공개하므로, 이 템플릿에 사용자 데이터를 넣으면 안 된다.
      *

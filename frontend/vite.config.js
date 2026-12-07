@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         landing: 'src/entries/landing.entry.js',
         docs: 'src/entries/docs.entry.js',
+        feedback: 'src/entries/feedback.entry.js',
         signup: 'src/entries/signup.entry.js',
         workspaceSelect: 'src/entries/workspaceSelect.entry.js',
         workspace: 'src/entries/workspace.entry.jsx',
