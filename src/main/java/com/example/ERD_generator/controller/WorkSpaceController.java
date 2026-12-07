@@ -1,6 +1,7 @@
 package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
+import com.example.ERD_generator.controller.workspace.dto.WorkspaceKeepRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
@@ -86,6 +87,38 @@ public class WorkSpaceController {
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
     ) {
         return ResponseEntity.ok(workSpaceLifecycleService.selectWorkspace(userDetails.getId(), workspaceId));
+    }
+
+    /**
+     * 인증된 사용자의 실습 작업 공간을 선택한다. 없으면 만든다. 줄은 비우지 않아 이어서 할 수 있다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @return 선택된 실습 작업 공간
+     */
+    @PostMapping("/practice")
+    @Operation(summary = "Start practice", description = "Selects the practice workspace, creating it if none exists. Lines are kept so the practice can resume.")
+    public ResponseEntity<WorkspaceSelectedResponse> startPractice(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return ResponseEntity.ok(workSpaceLifecycleService.startPractice(userDetails.getId()));
+    }
+
+    /**
+     * 실습을 마친 작업 공간을 새 이름의 일반 작업 공간으로 남긴다.
+     *
+     * @param userDetails 인증 사용자 정보
+     * @param workspaceId 남길 실습 작업 공간 id
+     * @param request 남길 이름
+     * @return 바뀐 작업 공간
+     */
+    @PostMapping("/{workspaceId}/keep")
+    @Operation(summary = "Keep practice workspace", description = "Renames the practice workspace and turns it into a regular workspace.")
+    public ResponseEntity<WorkspaceUpdatedResponse> keepPractice(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
+            @RequestBody WorkspaceKeepRequest request
+    ) {
+        return ResponseEntity.ok(workSpaceLifecycleService.keepPractice(userDetails.getId(), workspaceId, request.name()));
     }
 
     /**

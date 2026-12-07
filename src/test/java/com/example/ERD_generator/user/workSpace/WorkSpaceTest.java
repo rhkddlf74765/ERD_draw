@@ -1,6 +1,7 @@
 package com.example.ERD_generator.user.workSpace;
 
 import com.example.ERD_generator.support.UnitTest;
+import com.example.ERD_generator.exception.BusinessException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -121,7 +122,7 @@ class WorkSpaceTest {
 
             // when & then
             assertThatThrownBy(() -> workSpace.keepAsWorkspace("Library"))
-                    .isInstanceOf(IllegalStateException.class);
+                    .isInstanceOf(BusinessException.class);
         }
     }
 

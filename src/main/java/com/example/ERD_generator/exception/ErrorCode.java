@@ -15,6 +15,9 @@ public enum ErrorCode {
     DUPLICATE_ENTITYTYPE_NAME(HttpStatus.CONFLICT, "S006", "entity name duplicated"),
     DUPLICATE_RELATIONSHIPTYPE_NAME(HttpStatus.CONFLICT, "S007", "relationshipType name duplicated"),
 
+    // 작업 공간 오류
+    NOT_PRACTICE_WORKSPACE(HttpStatus.CONFLICT, "W001", "workspace is not a practice workspace"),
+
     // SQL 생성 오류
     UNSUPPORTED_SQL_DIALECT(HttpStatus.BAD_REQUEST, "D001", "unsupported sql dialect"),
 

@@ -37,6 +37,14 @@ public interface WorkSpaceRepository extends JpaRepository<WorkSpace, Long> {
     List<WorkSpaceSummaryResponse> findWorkspaceSummariesByOwnerIdOrderByUpdatedAtDesc(@Param("ownerId") Long ownerId);
 
     /**
+     * 사용자의 실습 작업 공간을 찾는다. 사용자당 하나뿐이다(V4의 부분 유니크 인덱스).
+     *
+     * @param ownerId 소유 사용자 id
+     * @return 실습 작업 공간. 없으면 빈 값
+     */
+    Optional<WorkSpace> findByOwnerIdAndPracticeTrue(Long ownerId);
+
+    /**
      * 특정 사용자의 워크스페이스 엔티티를 최근 수정 시각 내림차순으로 조회한다.
      *
      * @param ownerId 소유 사용자 id

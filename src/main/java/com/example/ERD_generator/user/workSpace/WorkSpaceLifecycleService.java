@@ -6,6 +6,7 @@ import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedRespon
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
+import com.example.ERD_generator.exception.BusinessException;
 import com.example.ERD_generator.diagram.application.port.out.ErDiagramRepository;
 import com.example.ERD_generator.diagram.domain.erd.ErDiagramFactory;
 import com.example.ERD_generator.exception.UnsupportedSqlDialectException;
@@ -25,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class WorkSpaceLifecycleService {
+
+    /** 새로 만드는 실습 작업 공간의 이름. 실습 작업 공간은 이름이 아니라 practice 표시로 찾는다. */
+    static final String PRACTICE_WORKSPACE_NAME = "Tutorial - Practice";
 
     private final UserRepository userRepository;
     private final WorkSpaceRepository workSpaceRepository;
@@ -119,6 +123,60 @@ public class WorkSpaceLifecycleService {
 
         user.removeWorkSpace(workSpace);
         userRepository.save(user);
+    }
+
+    /**
+     * 사용자의 실습 작업 공간을 선택한다. 없으면 새로 만든다.
+     * 줄은 비우지 않는다. 실습은 이어서 하기 때문이다.
+     * 사용자 행을 잠가, 동시에 두 번 요청해도 실습 작업 공간이 둘 생기지 않고 두 번째 요청이 첫 번째가 만든 것을 선택한다.
+     *
+     * @param userId 인증된 사용자 id
+     * @return 선택된 실습 작업 공간
+     * @throws IllegalArgumentException 사용자가 없는 경우
+     */
+    @Transactional
+    public WorkspaceSelectedResponse startPractice(Long userId) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalArgumentException("user not found"));
+        WorkSpace practice = workSpaceRepository.findByOwnerIdAndPracticeTrue(userId)
+                .orElseGet(() -> createPracticeWorkspace(user));
+
+        user.selectWorkSpace(practice);
+        return WorkspaceSelectedResponse.from(practice);
+    }
+
+    /**
+     * 실습을 마친 작업 공간을 새 이름의 일반 작업 공간으로 남긴다. 다음 실습은 새 실습 작업 공간에서 시작한다.
+     *
+     * @param userId 인증된 사용자 id
+     * @param workspaceId 남길 실습 작업 공간 id
+     * @param name 남길 이름
+     * @return 바뀐 작업 공간
+     * @throws IllegalArgumentException 그 사용자의 작업 공간이 없거나 이름이 비어 있는 경우
+     * @throws BusinessException 실습 작업 공간이 아닌 경우 (NOT_PRACTICE_WORKSPACE, 409)
+     */
+    @Transactional
+    public WorkspaceUpdatedResponse keepPractice(Long userId, Long workspaceId, String name) {
+        WorkSpace workSpace = getRequiredWorkspace(workspaceId, userId);
+
+        workSpace.keepAsWorkspace(name);
+
+        return WorkspaceUpdatedResponse.from(workSpace);
+    }
+
+    /**
+     * 실습 작업 공간을 만든다. 일반 작업 공간처럼 첫 빈 줄과 ER 다이어그램을 함께 만든다.
+     *
+     * @param user 소유 사용자
+     * @return 저장된 실습 작업 공간
+     */
+    private WorkSpace createPracticeWorkspace(User user) {
+        WorkSpace practice = WorkSpace.createPractice(PRACTICE_WORKSPACE_NAME);
+        user.addWorkSpace(practice);
+        workSpaceRepository.save(practice);
+        workSpaceLineEditor.initializeLines(practice.getId());
+        erDiagramRepository.save(erDiagramFactory.create(practice.getId()));
+        return practice;
     }
 
     private User getRequiredUser(Long userId) {

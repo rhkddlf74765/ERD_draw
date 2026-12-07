@@ -1,5 +1,8 @@
 package com.example.ERD_generator.user.workSpace;
 
+import com.example.ERD_generator.exception.BusinessException;
+import com.example.ERD_generator.exception.ErrorCode;
+
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
@@ -208,12 +211,12 @@ public class WorkSpace {
      * 표시를 끄면 다음 실습은 이 작업 공간이 아니라 새 실습 작업 공간에서 시작한다.
      *
      * @param name 남길 이름
-     * @throws IllegalStateException 실습 작업 공간이 아닌 경우
+     * @throws BusinessException 실습 작업 공간이 아닌 경우 (NOT_PRACTICE_WORKSPACE, 409)
      * @throws IllegalArgumentException 이름이 비어 있는 경우
      */
     public void keepAsWorkspace(String name) {
         if (!practice) {
-            throw new IllegalStateException("workspace is not a practice workspace");
+            throw new BusinessException("Only the practice workspace can be kept this way.", ErrorCode.NOT_PRACTICE_WORKSPACE);
         }
         this.name = requireName(name);
         this.practice = false;
