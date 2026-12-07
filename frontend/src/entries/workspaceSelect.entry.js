@@ -5,6 +5,7 @@ import {
   selectWorkspace,
 } from '../services/workspaceApi.js';
 import { PRACTICE_START_URL } from '../domains/practice/startPractice.js';
+import { formatUpdatedAt } from '../views/workspaceSelect/formatUpdatedAt.js';
 
 const listRoot = document.getElementById('workspace-select-list');
 const emptyState = document.getElementById('workspace-empty-state');
@@ -167,7 +168,7 @@ function appendSelectedBadge(root, workspace) {
 
 function appendUpdatedAt(root, workspace) {
   const updatedAt = document.createElement('span');
-  updatedAt.textContent = `Updated: ${formatDate(workspace.updatedAt)}`;
+  updatedAt.textContent = `Updated: ${formatUpdatedAt(workspace.updatedAt)}`;
   root.appendChild(updatedAt);
 }
 
@@ -190,24 +191,4 @@ function setMessage(text, isError) {
 
   message.textContent = text;
   message.className = `auth-message visible${isError ? ' error' : ''}`;
-}
-
-function formatDate(value) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return new Intl.DateTimeFormat('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
 }
