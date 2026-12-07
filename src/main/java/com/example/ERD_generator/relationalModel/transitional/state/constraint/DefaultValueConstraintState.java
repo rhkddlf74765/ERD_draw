@@ -14,14 +14,14 @@ public record DefaultValueConstraintState(
     public DefaultValueConstraintState {
         Objects.requireNonNull(
                 type,
-                "DEFAULT type은 null일 수 없습니다."
+                "DEFAULT type must not be null."
         );
 
         switch (type) {
             case STRING ->
                     Objects.requireNonNull(
                             value,
-                            "STRING DEFAULT는 값을 가져야 합니다."
+                            "STRING DEFAULT needs a value."
                     );
 
             case NUMBER ->
@@ -36,7 +36,7 @@ public record DefaultValueConstraintState(
 
                 if (value != null) {
                     throw new IllegalArgumentException(
-                            type + "은 별도의 value를 가지지 않습니다."
+                            type + " takes no separate value."
                     );
                 }
             }
@@ -51,14 +51,14 @@ public record DefaultValueConstraintState(
     private static void validateNumber(String value) {
         Objects.requireNonNull(
                 value,
-                "NUMBER DEFAULT는 값을 가져야 합니다."
+                "NUMBER DEFAULT needs a value."
         );
 
         try {
             new BigDecimal(value);
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(
-                    "올바른 숫자가 아닙니다: " + value,
+                    "Not a valid number: " + value,
                     e
             );
         }
@@ -67,14 +67,14 @@ public record DefaultValueConstraintState(
     private static void validateBoolean(String value) {
         Objects.requireNonNull(
                 value,
-                "BOOLEAN DEFAULT는 값을 가져야 합니다."
+                "BOOLEAN DEFAULT needs a value."
         );
 
         if (!value.equalsIgnoreCase("true")
                 && !value.equalsIgnoreCase("false")) {
 
             throw new IllegalArgumentException(
-                    "BOOLEAN DEFAULT 값은 true 또는 false여야 합니다."
+                    "BOOLEAN DEFAULT must be true or false."
             );
         }
     }

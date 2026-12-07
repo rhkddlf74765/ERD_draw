@@ -28,7 +28,7 @@ public class SchemaTableTest {
 
         assertThatThrownBy(() -> table.addColumn(new SchemaColumn("member_id", anyType())))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("중복")
+                .hasMessageContaining("Duplicate column name")
                 .hasMessageContaining("member_id");
     }
 
@@ -73,7 +73,7 @@ public class SchemaTableTest {
 
         assertThatThrownBy(() -> table.removeColumn(orderId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("그룹에서 사용 중인 컬럼");
+                .hasMessageContaining("Remove the column from its group");
     }
 
     @Test

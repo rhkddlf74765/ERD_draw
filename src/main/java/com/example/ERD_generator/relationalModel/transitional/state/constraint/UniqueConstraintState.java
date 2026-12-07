@@ -14,12 +14,12 @@ public record UniqueConstraintState(
     public UniqueConstraintState {
         Objects.requireNonNull(
                 columns,
-                "UNIQUE columns는 null일 수 없습니다."
+                "UNIQUE columns must not be null."
         );
 
         if (columns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "UNIQUE는 최소 하나의 컬럼을 가져야 합니다."
+                    "UNIQUE needs at least one column."
             );
         }
 
@@ -27,7 +27,7 @@ public record UniqueConstraintState(
                 != columns.size()) {
 
             throw new IllegalArgumentException(
-                    "UNIQUE 컬럼은 중복될 수 없습니다."
+                    "UNIQUE columns must not repeat."
             );
         }
 
