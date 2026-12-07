@@ -1,6 +1,7 @@
 package com.example.ERD_generator.relationalModel.domain;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.support.TestWorkspaces;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
@@ -38,7 +39,7 @@ public class SchemaTableIntegrationTest extends AbstractIntegrationTest {
         // 7. PK 그룹이 존재하는지, PK 컬럼 순서가 유지되는지 확인
 
         // 테이블 생성
-        SchemaTable table = new SchemaTable("order_item", 1L);
+        SchemaTable table = new SchemaTable("order_item", TestWorkspaces.create(em));
 
         // 컬럼 추가
         SchemaColumn orderId = new SchemaColumn("order_id", AttributeType.INT);
@@ -91,7 +92,8 @@ public class SchemaTableIntegrationTest extends AbstractIntegrationTest {
         // 9. 자식 테이블을 DB에 저장하고 flush/clear 수행
         // 10. DB에서 다시 조회한 후 컬럼, FK 그룹, Composite 그룹이 모두 유지되는지 확인
 
-        SchemaTable parent = new SchemaTable("orders", 1L);
+        Long workspaceId = TestWorkspaces.create(em);
+        SchemaTable parent = new SchemaTable("orders", workspaceId);
 
         SchemaColumn parentId = new SchemaColumn("id", AttributeType.INT);
         SchemaColumn parentCode = new SchemaColumn("code", AttributeType.VARCHAR);
@@ -106,7 +108,7 @@ public class SchemaTableIntegrationTest extends AbstractIntegrationTest {
         em.persist(parent);
         em.flush();
 
-        SchemaTable child = new SchemaTable("order_item", 1L);
+        SchemaTable child = new SchemaTable("order_item", workspaceId);
 
         SchemaColumn childId = new SchemaColumn("child_id", AttributeType.INT);
         SchemaColumn orderId = new SchemaColumn("orders.id", AttributeType.INT);

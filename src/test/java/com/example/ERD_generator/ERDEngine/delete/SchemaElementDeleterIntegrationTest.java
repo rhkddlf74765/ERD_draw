@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.support.TestWorkspaces;
+import jakarta.persistence.EntityManager;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
@@ -28,7 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @DisplayName("스키마 요소 삭제 (DB 연동)")
 class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
 
-    private static final Long WORKSPACE_ID = 101L;
+    private Long workspaceId;
 
     @Autowired
     private SchemaElementDeleter deleter;
@@ -42,12 +44,16 @@ class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private AttributeRepository attributeRepository;
 
+    @Autowired
+    private EntityManager em;
+
     private MockedStatic<SecurityUtil> security;
 
     @BeforeEach
     void setUp() {
+        workspaceId = TestWorkspaces.create(em);
         security = mockStatic(SecurityUtil.class);
-        security.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(WORKSPACE_ID);
+        security.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
     }
 
     @AfterEach
@@ -58,13 +64,13 @@ class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("정렬된 삭제 대상 id 목록을 전달하면 해당 SchemaElement들을 순서대로 삭제한다")
     void deleteAllInOrder() {
-        EntityType user = new EntityType("User", WORKSPACE_ID);
-        user.addAttribute(new SingleAttribute("email", WORKSPACE_ID, AttributeType.VARCHAR));
-        EntityType product = new EntityType("Product", WORKSPACE_ID);
+        EntityType user = new EntityType("User", workspaceId);
+        user.addAttribute(new SingleAttribute("email", workspaceId, AttributeType.VARCHAR));
+        EntityType product = new EntityType("Product", workspaceId);
         entityTypeRepository.save(user);
         entityTypeRepository.save(product);
 
-        RelationshipType relationship = new RelationshipType("Orders", WORKSPACE_ID);
+        RelationshipType relationship = new RelationshipType("Orders", workspaceId);
         relationship.setParticipants(List.of(
                 new RelationshipParticipant(Cardinality.ONE, user, Participation.TOTAL),
                 new RelationshipParticipant(Cardinality.MANY, product, Participation.PARTIAL)
@@ -86,8 +92,8 @@ class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Attribute 삭제 시 owner에서 분리된다")
     void deleteAttribute() {
-        EntityType user = new EntityType("User", WORKSPACE_ID);
-        SingleAttribute email = new SingleAttribute("email", WORKSPACE_ID, AttributeType.VARCHAR);
+        EntityType user = new EntityType("User", workspaceId);
+        SingleAttribute email = new SingleAttribute("email", workspaceId, AttributeType.VARCHAR);
         user.addAttribute(email);
         entityTypeRepository.saveAndFlush(user);
 
@@ -95,7 +101,7 @@ class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
 
         deleter.delete(attrId);
 
-        EntityType reloaded = entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(user.getId(), WORKSPACE_ID)
+        EntityType reloaded = entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(user.getId(), workspaceId)
                 .orElseThrow();
         assertThat(attributeRepository.findById(attrId)).isEmpty();
         assertThat(reloaded.getAttributes()).isEmpty();

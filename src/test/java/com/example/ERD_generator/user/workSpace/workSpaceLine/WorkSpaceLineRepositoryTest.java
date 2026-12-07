@@ -1,6 +1,8 @@
 package com.example.ERD_generator.user.workSpace.workSpaceLine;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.support.TestWorkspaces;
+import org.junit.jupiter.api.BeforeEach;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
@@ -26,35 +28,48 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Autowired
     private jakarta.persistence.EntityManager entityManager;
 
+    private Long workspaceId;
+
+    private Long otherWorkspaceId;
+
+    /**
+     * 줄이 속할 작업 공간 두 개를 만든다. 다른 작업 공간의 줄이 섞이지 않는지 보려고 하나를 더 둔다.
+     */
+    @BeforeEach
+    void setUp() {
+        workspaceId = TestWorkspaces.create(entityManager);
+        otherWorkspaceId = TestWorkspaces.create(entityManager);
+    }
+
     @Test
     @DisplayName("countByWorkSpaceId counts only lines in requested workspace")
     void countByWorkSpaceId_countsOnlyRequestedWorkspace() {
-        saveLine(1L, "a", 0L, 0);
-        saveLine(1L, "b", 1024L, 0);
-        saveLine(2L, "c", 0L, 0);
+        saveLine(workspaceId, "a", 0L, 0);
+        saveLine(workspaceId, "b", 1024L, 0);
+        saveLine(otherWorkspaceId, "c", 0L, 0);
 
-        assertThat(repository.countByWorkSpaceId(1L)).isEqualTo(2L);
-        assertThat(repository.countByWorkSpaceId(2L)).isEqualTo(1L);
+        assertThat(repository.countByWorkSpaceId(workspaceId)).isEqualTo(2L);
+        assertThat(repository.countByWorkSpaceId(otherWorkspaceId)).isEqualTo(1L);
     }
 
     @Test
     @DisplayName("findByWorkSpaceIdAndLineId finds a line only in requested workspace")
     void findByWorkSpaceIdAndLineId_findsLineOnlyInRequestedWorkspace() {
-        WorkSpaceLine line = saveLine(1L, "entity User", 0L, 0);
+        WorkSpaceLine line = saveLine(workspaceId, "entity User", 0L, 0);
 
-        assertThat(repository.findByWorkSpaceIdAndLineId(1L, line.getLineId())).contains(line);
-        assertThat(repository.findByWorkSpaceIdAndLineId(2L, line.getLineId())).isEmpty();
+        assertThat(repository.findByWorkSpaceIdAndLineId(workspaceId, line.getLineId())).contains(line);
+        assertThat(repository.findByWorkSpaceIdAndLineId(otherWorkspaceId, line.getLineId())).isEmpty();
     }
 
     @Test
     @DisplayName("findNextLine returns first line after sort key")
     void findNextLine_returnsFirstLineAfterSortKey() {
-        saveLine(1L, "first", 0L, 0);
-        WorkSpaceLine expected = saveLine(1L, "second", 1024L, 0);
-        saveLine(1L, "third", 2048L, 0);
-        saveLine(2L, "foreign", 512L, 0);
+        saveLine(workspaceId, "first", 0L, 0);
+        WorkSpaceLine expected = saveLine(workspaceId, "second", 1024L, 0);
+        saveLine(workspaceId, "third", 2048L, 0);
+        saveLine(otherWorkspaceId, "foreign", 512L, 0);
 
-        assertThat(repository.findNextLine(1L, 0L))
+        assertThat(repository.findNextLine(workspaceId, 0L))
                 .map(WorkSpaceLine::getLineId)
                 .contains(expected.getLineId());
     }
@@ -62,11 +77,11 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("findAllByWorkSpaceIdOrderBySortKeyAsc returns ordered workspace lines")
     void findAllByWorkSpaceIdOrderBySortKeyAsc_returnsOrderedLines() {
-        WorkSpaceLine second = saveLine(1L, "second", 1024L, 0);
-        WorkSpaceLine first = saveLine(1L, "first", 0L, 0);
-        saveLine(2L, "foreign", 512L, 0);
+        WorkSpaceLine second = saveLine(workspaceId, "second", 1024L, 0);
+        WorkSpaceLine first = saveLine(workspaceId, "first", 0L, 0);
+        saveLine(otherWorkspaceId, "foreign", 512L, 0);
 
-        assertThat(repository.findAllByWorkSpaceIdOrderBySortKeyAsc(1L))
+        assertThat(repository.findAllByWorkSpaceIdOrderBySortKeyAsc(workspaceId))
                 .extracting(WorkSpaceLine::getLineId)
                 .containsExactly(first.getLineId(), second.getLineId());
     }
@@ -74,10 +89,10 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("findFirstByWorkSpaceIdOrderBySortKeyDesc returns max sort key line")
     void findFirstByWorkSpaceIdOrderBySortKeyDesc_returnsMaxSortKeyLine() {
-        saveLine(1L, "first", 0L, 0);
-        WorkSpaceLine last = saveLine(1L, "last", 2048L, 0);
+        saveLine(workspaceId, "first", 0L, 0);
+        WorkSpaceLine last = saveLine(workspaceId, "last", 2048L, 0);
 
-        assertThat(repository.findFirstByWorkSpaceIdOrderBySortKeyDesc(1L))
+        assertThat(repository.findFirstByWorkSpaceIdOrderBySortKeyDesc(workspaceId))
                 .map(WorkSpaceLine::getLineId)
                 .contains(last.getLineId());
     }
@@ -85,12 +100,12 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("countByWorkSpaceIdAndLineIdIn counts matching ids in requested workspace")
     void countByWorkSpaceIdAndLineIdIn_countsMatchingIds() {
-        WorkSpaceLine first = saveLine(1L, "first", 0L, 0);
-        WorkSpaceLine second = saveLine(1L, "second", 1024L, 0);
-        WorkSpaceLine foreign = saveLine(2L, "foreign", 0L, 0);
+        WorkSpaceLine first = saveLine(workspaceId, "first", 0L, 0);
+        WorkSpaceLine second = saveLine(workspaceId, "second", 1024L, 0);
+        WorkSpaceLine foreign = saveLine(otherWorkspaceId, "foreign", 0L, 0);
 
         long count = repository.countByWorkSpaceIdAndLineIdIn(
-                1L,
+                workspaceId,
                 List.of(first.getLineId(), second.getLineId(), foreign.getLineId())
         );
 
@@ -100,19 +115,19 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("deleteByWorkSpaceIdAndLineIdIn deletes only matching workspace lines")
     void deleteByWorkSpaceIdAndLineIdIn_deletesOnlyMatchingWorkspaceLines() {
-        WorkSpaceLine first = saveLine(1L, "first", 0L, 0);
-        WorkSpaceLine second = saveLine(1L, "second", 1024L, 0);
-        WorkSpaceLine foreign = saveLine(2L, "foreign", 0L, 0);
+        WorkSpaceLine first = saveLine(workspaceId, "first", 0L, 0);
+        WorkSpaceLine second = saveLine(workspaceId, "second", 1024L, 0);
+        WorkSpaceLine foreign = saveLine(otherWorkspaceId, "foreign", 0L, 0);
 
-        repository.deleteByWorkSpaceIdAndLineIdIn(1L, List.of(first.getLineId(), foreign.getLineId()));
+        repository.deleteByWorkSpaceIdAndLineIdIn(workspaceId, List.of(first.getLineId(), foreign.getLineId()));
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(repository.findByWorkSpaceIdAndLineId(1L, first.getLineId())).isEmpty();
-        assertThat(repository.findByWorkSpaceIdAndLineId(1L, second.getLineId()))
+        assertThat(repository.findByWorkSpaceIdAndLineId(workspaceId, first.getLineId())).isEmpty();
+        assertThat(repository.findByWorkSpaceIdAndLineId(workspaceId, second.getLineId()))
                 .map(WorkSpaceLine::getLineId)
                 .contains(second.getLineId());
-        assertThat(repository.findByWorkSpaceIdAndLineId(2L, foreign.getLineId()))
+        assertThat(repository.findByWorkSpaceIdAndLineId(otherWorkspaceId, foreign.getLineId()))
                 .map(WorkSpaceLine::getLineId)
                 .contains(foreign.getLineId());
     }
@@ -120,14 +135,14 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("findAllByWorkSpaceIdAndElementIds returns bound lines ordered by sort key")
     void findAllByWorkSpaceIdAndElementIds_returnsBoundLinesOrderedBySortKey() {
-        EntityType firstElement = saveEntity("User", 1L);
-        EntityType secondElement = saveEntity("Order", 1L);
-        WorkSpaceLine second = saveBoundLine(1L, "second", 1024L, secondElement);
-        WorkSpaceLine first = saveBoundLine(1L, "first", 0L, firstElement);
-        saveLine(1L, "unbound", 2048L, 0);
+        EntityType firstElement = saveEntity("User", workspaceId);
+        EntityType secondElement = saveEntity("Order", workspaceId);
+        WorkSpaceLine second = saveBoundLine(workspaceId, "second", 1024L, secondElement);
+        WorkSpaceLine first = saveBoundLine(workspaceId, "first", 0L, firstElement);
+        saveLine(workspaceId, "unbound", 2048L, 0);
 
         assertThat(repository.findAllByWorkSpaceIdAndElementIds(
-                1L,
+                workspaceId,
                 List.of(firstElement.getId(), secondElement.getId())
         )).extracting(WorkSpaceLine::getLineId)
                 .containsExactly(first.getLineId(), second.getLineId());
@@ -136,15 +151,15 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("findParentCandidatesBefore returns nearest bound line before sort key")
     void findParentCandidatesBefore_returnsNearestBoundLineBeforeSortKey() {
-        EntityType firstElement = saveEntity("User", 1L);
-        EntityType secondElement = saveEntity("Order", 1L);
-        saveLine(1L, "unbound", 0L, 0);
-        saveBoundLine(1L, "first", 1024L, firstElement);
-        WorkSpaceLine nearest = saveBoundLine(1L, "nearest", 2048L, secondElement);
-        saveBoundLine(1L, "after", 4096L, saveEntity("Payment", 1L));
+        EntityType firstElement = saveEntity("User", workspaceId);
+        EntityType secondElement = saveEntity("Order", workspaceId);
+        saveLine(workspaceId, "unbound", 0L, 0);
+        saveBoundLine(workspaceId, "first", 1024L, firstElement);
+        WorkSpaceLine nearest = saveBoundLine(workspaceId, "nearest", 2048L, secondElement);
+        saveBoundLine(workspaceId, "after", 4096L, saveEntity("Payment", workspaceId));
 
         List<WorkSpaceLine> candidates = repository.findParentCandidatesBefore(
-                1L,
+                workspaceId,
                 3072L,
                 PageRequest.of(0, 1)
         );
@@ -157,13 +172,13 @@ class WorkSpaceLineRepositoryTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("findSliceRowsByWorkSpaceId returns DTO slice ordered by sort key")
     void findSliceRowsByWorkSpaceId_returnsDtoSliceOrderedBySortKey() {
-        saveLine(1L, "second", 1024L, 1);
-        saveLine(1L, "first", 0L, 0);
-        saveLine(1L, "third", 2048L, 2);
-        saveLine(2L, "foreign", 0L, 0);
+        saveLine(workspaceId, "second", 1024L, 1);
+        saveLine(workspaceId, "first", 0L, 0);
+        saveLine(workspaceId, "third", 2048L, 2);
+        saveLine(otherWorkspaceId, "foreign", 0L, 0);
 
         Slice<WorkSpaceLineSliceRow> slice = repository.findSliceRowsByWorkSpaceId(
-                1L,
+                workspaceId,
                 PageRequest.of(0, 2)
         );
 

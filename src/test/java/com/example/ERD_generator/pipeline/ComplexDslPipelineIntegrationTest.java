@@ -91,6 +91,7 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
         mockedUserId = workspace.getOwner().getId();
         mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
         mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
+        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
     }
 
     @AfterEach

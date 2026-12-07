@@ -1,6 +1,7 @@
 package com.example.ERD_generator.relationalModel.domain;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.support.TestWorkspaces;
 import com.example.ERD_generator.common.type.AttributeType;
 import com.example.ERD_generator.relationalModel.domain.column.*;
 import jakarta.persistence.EntityManager;
@@ -28,7 +29,7 @@ public class RelationalModelJpaIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("SchemaTable + SchemaColumn + PrimaryKeyGroup이 PostgreSQL에 정상 저장/조회된다")
     void persistAndLoad_tableWithCompositePrimaryKey() {
-        SchemaTable table = new SchemaTable("order_item", 1L);
+        SchemaTable table = new SchemaTable("order_item", TestWorkspaces.create(em));
 
         SchemaColumn orderId = new SchemaColumn("order_id", anyType());
         SchemaColumn lineNo = new SchemaColumn("line_no", anyType());
@@ -68,7 +69,8 @@ public class RelationalModelJpaIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("ForeignKeyColumnGroup과 member 매핑이 PostgreSQL에서 순서를 유지한 채 저장/조회된다")
     void persistAndLoad_foreignKeyGroup() {
-        SchemaTable parent = new SchemaTable("orders", 1L);
+        Long workspaceId = TestWorkspaces.create(em);
+        SchemaTable parent = new SchemaTable("orders", workspaceId);
 
         SchemaColumn parentOrderId = new SchemaColumn("order_id", anyType());
         SchemaColumn parentLineNo = new SchemaColumn("line_no", anyType());
@@ -86,7 +88,7 @@ public class RelationalModelJpaIntegrationTest extends AbstractIntegrationTest {
         em.persist(parent);
         em.flush();
 
-        SchemaTable child = new SchemaTable("order_item", 1L);
+        SchemaTable child = new SchemaTable("order_item", workspaceId);
 
         SchemaColumn childId = new SchemaColumn("id", anyType());
         SchemaColumn childOrderId = new SchemaColumn("order_id", anyType());
@@ -140,7 +142,7 @@ public class RelationalModelJpaIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("CompositeColumnGroup도 PostgreSQL에 정상 저장/조회된다")
     void persistAndLoad_compositeColumnGroup() {
-        SchemaTable table = new SchemaTable("address_book", 1L);
+        SchemaTable table = new SchemaTable("address_book", TestWorkspaces.create(em));
 
         SchemaColumn id = new SchemaColumn("id", anyType());
         SchemaColumn city = new SchemaColumn("city", anyType());
