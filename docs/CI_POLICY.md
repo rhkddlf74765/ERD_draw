@@ -1,6 +1,6 @@
 # CI 정책
 
-> **CI 정책 버전: 4.2.1** (2026-12-03)
+> **CI 정책 버전: 4.2.2** (2026-12-08)
 >
 > 이 문서는 CI 관련 작업 전에 먼저 읽는 기준 문서다 (CLAUDE.md 1.5).
 > 문서와 실제 설정(`.github/workflows/*` 등)은 한 묶음으로 버전 관리하며, 항상 일치해야 한다.
@@ -30,6 +30,7 @@
 | 4.1.0 | 2026-12-02 | 스모크 테스트에 고정 계정 방식과 정리 단계 추가: `SMOKE_EMAIL`·`SMOKE_PASSWORD`가 있으면 그 계정으로 로그인부터 하고(운영), 없으면 지금처럼 회원가입부터 한다(CI). 하나만 있으면 실패. 끝에(중간에 실패해도) 만든 작업 공간을 지우고 로그아웃한다. workflow 파일은 그대로. 자동 배포 2단계 | - |
 | 4.2.0 | 2026-12-03 | `deploy` 추가: `release-image`가 main push로 성공하면 `production` 환경 승인을 기다렸다가, GitHub OIDC로 받은 AWS 자격 증명으로 배포 전용 SSM 문서(`erd-draw-deploy`)를 실행해 서버의 `deploy.sh`로 배포하고, 운영 주소에서 고정 계정 스모크 테스트를 한다. 스모크 실패 시 직전 이미지로 롤백. 수동 실행(재배포·롤백). merge 조건과 무관. `.gitleaks.toml` 예외에 workflow 권한 값(`read`·`write`·`none`) 추가 | - |
 | 4.2.1 | 2026-12-03 | `deploy`의 배포 역할 ARN(계정 ID 포함)과 인스턴스 ID를 환경 변수에서 환경 Secrets로 옮김. 변수는 단계 환경변수로 공개 실행 로그에 출력되고, 단계 안에서 가리기(`add-mask`)는 그 출력 뒤에야 적용되어 첫 실행 로그에 남았다. 가리기 단계 제거, 두 값이 없으면 배포 전에 멈춤. 동작 범위 같음 | - |
+| 4.2.2 | 2026-12-08 | 2.1 작업 흐름의 역할을 실제와 맞춤(브랜치·커밋·push·PR 생성은 Claude, merge는 사용자). 5.3에 저장소 merge 설정 기록: merge commit만 허용, merge 커밋 제목·본문 = PR 제목·본문, 뒤처진 브랜치는 Update with rebase | - |
 
 ## 1. 현재 CI 구성
 
@@ -62,7 +63,7 @@ CI에 포함되지 않는 것:
 
 ### 2.1 작업 흐름
 - `main`에 직접 push하지 않는다. 기능·수정마다 브랜치를 만들고 PR로 merge한다. 2.2.0부터 `pre-push` hook이 main 직접 push를 막는다 (3장).
-- 브랜치 생성, 커밋, push, merge는 사용자가 한다 (CLAUDE.md 1.4). Claude는 브랜치 이름과 커밋 메시지를 제안한다.
+- 브랜치 생성, 커밋, push, PR 생성은 Claude가 하고, merge는 사용자가 PR을 검토한 뒤 한다 (2026-12-07부터). `main`에는 merge commit으로 들어간다 (5.3).
 
 ### 2.2 merge 조건
 - PR은 **`ci-unit`, `ci-integration`, `ci-secrets`, `ci-docker` workflow가 모두 통과**하고, **최신 `main`과 맞춘 상태**일 때만 merge한다.
@@ -162,6 +163,7 @@ CI에 포함되지 않는 것:
   - 2026-12-01 (3.0.0, 공개 전환): `main` 브랜치 보호. 필수 검사 `unit / test`·`integration / test`·`gitleaks`, PR 필수(승인 0명), 관리자 포함, force push·삭제 금지
   - 2026-12-03 (4.2.0): 환경 `production`(필수 승인자 본인, 자기 승인 허용, 배포 브랜치 `main`만), 환경 변수 `AWS_REGION`·`PRODUCTION_URL`, 환경 Secrets `SMOKE_EMAIL`·`SMOKE_PASSWORD`·`AWS_DEPLOY_ROLE_ARN`·`DEPLOY_INSTANCE_ID`(4.2.1에서 식별자 두 개를 변수에서 Secrets로)(저장소 단위의 같은 Secrets는 지움). AWS: OIDC 공급자, 역할 `erd-draw-github-deploy`, SSM 문서 `erd-draw-deploy`(`docs/DEPLOY.md` 9장). 되돌리기: `gh api -X DELETE repos/<owner>/<repo>/environments/production`, AWS는 9.6
   - 2026-12-02 (4.0.0): 필수 검사에 `docker` 추가, 최신 main과 맞춘 뒤 merge(`strict=true`). 되돌리기: `gh api -X PATCH repos/<owner>/<repo>/branches/main/protection/required_status_checks -F strict=false -f 'contexts[]=unit / test' -f 'contexts[]=integration / test' -f 'contexts[]=gitleaks'`
+  - 2026-12-08 (4.2.2): merge 방식은 merge commit만 허용(squash·rebase merge 끔), merge 커밋 제목은 PR 제목, 본문은 PR 본문(`allow_squash_merge=false`, `allow_rebase_merge=false`, `merge_commit_title=PR_TITLE`, `merge_commit_message=PR_BODY`). 뒤처진 브랜치는 PR 화면의 "Update with rebase"로 맞춘다(기본값 merge는 `Merge branch 'main' into ...` 커밋을 만든다). 선형 이력 강제는 merge commit과 함께 쓸 수 없어 켜지 않는다. 되돌리기: `gh api -X PATCH repos/<owner>/<repo> -F allow_squash_merge=true -F allow_rebase_merge=true -f merge_commit_title=MERGE_MESSAGE -f merge_commit_message=PR_TITLE`
 
 ### 5.4 외부 Action
 - 공식(`actions/*`)이거나 유지보수가 확인된 Action만 사용한다.
