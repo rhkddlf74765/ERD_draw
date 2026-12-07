@@ -65,7 +65,7 @@ public class RelationshipType extends SchemaElement {
 
 
         if (participants == null || participants.size() < 2){
-            throw new IllegalArgumentException("관계 생성을 위해서는 최소 2개의 참여자가 필요");
+            throw new IllegalArgumentException("A relationship needs at least two participants");
         }
 
         int totalParticipants = participants.size();

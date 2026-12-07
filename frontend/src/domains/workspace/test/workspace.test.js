@@ -269,7 +269,7 @@ describe('dialect choices', () => {
     const choices = resolveDialectChoices(['POSTGRESQL'], 'MYSQL');
 
     expect(choices).toEqual([
-      { value: 'MYSQL', label: 'MYSQL (지원 안 함)', disabled: true },
+      { value: 'MYSQL', label: 'MYSQL (not supported)', disabled: true },
       { value: 'POSTGRESQL', label: 'POSTGRESQL', disabled: false },
     ]);
   });

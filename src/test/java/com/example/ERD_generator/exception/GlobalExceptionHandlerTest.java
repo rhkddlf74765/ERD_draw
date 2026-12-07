@@ -85,7 +85,7 @@ class GlobalExceptionHandlerTest {
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getCode()).isEqualTo("D001");
-        assertThat(response.getBody().getMessage()).isEqualTo("지원하지 않는 SQL 방언입니다: MYSQL");
+        assertThat(response.getBody().getMessage()).isEqualTo("Unsupported SQL dialect: MYSQL");
     }
 
     @Test
@@ -101,7 +101,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getCode()).isEqualTo("R001");
         assertThat(response.getBody().getMessage())
-                .isEqualTo("엔티티 'Student'에 기본 키(PK)가 없어 관계를 테이블로 만들 수 없습니다. 속성 하나에 PK를 붙여 주세요.");
+                .isEqualTo("Entity 'Student' has no primary key, so its relationship cannot be turned into tables. Add PK to one of its attributes.");
     }
 
     @Test
@@ -164,7 +164,7 @@ class GlobalExceptionHandlerTest {
             // then
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody().message())
-                    .isEqualTo("[3번째 줄] 참여 엔티티 'B'의 카디널리티(ONE 또는 MANY)가 없습니다");
+                    .isEqualTo("[Line 3] Cardinality (ONE or MANY) is missing for participant 'B'");
         }
 
         @Test
@@ -184,7 +184,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("아직 오류 ID가 없는 파싱 오류는 UNCLASSIFIED로 로그에 남긴다")
         void logsUnclassifiedWithoutErrorId(CapturedOutput output) {
             // given
-            ParseException exception = new ParseException("[1번째 줄] Invalid token type IDENTIFIER", 0);
+            ParseException exception = new ParseException("[Line 1] Invalid token type IDENTIFIER", 0);
 
             // when
             handler.handleSyntaxError(exception);

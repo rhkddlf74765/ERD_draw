@@ -18,7 +18,7 @@ public class MissingPrimaryKeyException extends BusinessException {
      * @param entityName PK가 없는 엔티티(테이블) 이름
      */
     public MissingPrimaryKeyException(String entityName) {
-        super("엔티티 '" + entityName + "'에 기본 키(PK)가 없어 관계를 테이블로 만들 수 없습니다. 속성 하나에 PK를 붙여 주세요.",
+        super("Entity '" + entityName + "' has no primary key, so its relationship cannot be turned into tables. Add PK to one of its attributes.",
                 ErrorCode.MISSING_PRIMARY_KEY);
         this.entityName = entityName;
     }

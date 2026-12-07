@@ -14,7 +14,7 @@ public record ColumnTypeSnapshot(
     public ColumnTypeSnapshot {
         Objects.requireNonNull(
                 family,
-                "family는 null일 수 없습니다."
+                "family must not be null."
         );
     }
 

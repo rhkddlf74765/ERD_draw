@@ -12,7 +12,7 @@ public record RelationalModelSnapshot(
     public RelationalModelSnapshot {
         Objects.requireNonNull(
                 tables,
-                "tables는 null일 수 없습니다."
+                "tables must not be null."
         );
 
         tables =
@@ -24,7 +24,7 @@ public record RelationalModelSnapshot(
     ) {
         Objects.requireNonNull(
                 states,
-                "states는 null일 수 없습니다."
+                "states must not be null."
         );
 
         return new RelationalModelSnapshot(

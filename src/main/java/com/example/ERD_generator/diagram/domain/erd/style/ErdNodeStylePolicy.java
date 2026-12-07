@@ -42,13 +42,13 @@ public final class ErdNodeStylePolicy
 
         if (!supports(type)) {
             throw new IllegalArgumentException(
-                    "지원하지 않는 ERD node type: " + type
+                    "Unsupported ERD node type: " + type
             );
         }
 
         if (!allowedShapesOf(type).contains(style.shape())) {
             throw new IllegalArgumentException(
-                    type + "에 적용할 수 없는 shape: "
+                    type + " cannot use shape: "
                             + style.shape()
             );
         }

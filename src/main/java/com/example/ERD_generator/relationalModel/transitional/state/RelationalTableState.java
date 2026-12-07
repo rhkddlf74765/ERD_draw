@@ -14,18 +14,18 @@ public record RelationalTableState(
     public RelationalTableState {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(
-                    "Table 이름은 비어 있을 수 없습니다."
+                    "Table name must not be blank."
             );
         }
 
         Objects.requireNonNull(
                 columns,
-                "columns는 null일 수 없습니다."
+                "columns must not be null."
         );
 
         Objects.requireNonNull(
                 constraints,
-                "constraints는 null일 수 없습니다."
+                "constraints must not be null."
         );
 
         columns = List.copyOf(columns);
