@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  isPracticeWorkspace,
   PRACTICE_EDITOR_URL,
   PRACTICE_WORKSPACE_NAME,
   isPracticeStartRequested,
@@ -189,5 +190,40 @@ describe('편집기에서 실습 바로 시작', () => {
     // then
     expect(prepared).toBe(false);
     expect(history.replaceState).not.toHaveBeenCalled();
+  });
+});
+
+describe('실습 작업 공간 판단', () => {
+  it('실습을 시작한 작업 공간이면 실습을 켠다', () => {
+    // given
+    const practiceWorkspaceId = 7;
+
+    // when
+    const result = isPracticeWorkspace(practiceWorkspaceId, '7');
+
+    // then
+    expect(result).toBe(true);
+  });
+
+  it('다른 작업 공간으로 옮기면 실습을 켜지 않는다', () => {
+    // given
+    const practiceWorkspaceId = 7;
+
+    // when
+    const result = isPracticeWorkspace(practiceWorkspaceId, 8);
+
+    // then
+    expect(result).toBe(false);
+  });
+
+  it('실습 주소로 열지 않았으면 어느 작업 공간에서도 실습을 켜지 않는다', () => {
+    // given
+    const practiceWorkspaceId = null;
+
+    // when
+    const result = isPracticeWorkspace(practiceWorkspaceId, 7);
+
+    // then
+    expect(result).toBe(false);
   });
 });
