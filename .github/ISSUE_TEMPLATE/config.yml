@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 보안 취약점 제보
+    url: https://github.com/rhkddlf74765/ERD_draw/security/advisories/new
+    about: 보안 취약점은 공개 이슈로 올리지 말고 비공개로 제보해 주세요. 수정이 배포된 뒤 공개합니다.

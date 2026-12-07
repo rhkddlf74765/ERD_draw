@@ -1,0 +1,18 @@
+# gh release create vX.Y.Z --generate-notes 가 PR 라벨로 릴리스 노트를 나누는 기준
+changelog:
+  categories:
+    - title: 호환성이 깨지는 변경
+      labels:
+        - breaking-change
+    - title: 새 기능
+      labels:
+        - type:feature
+        - deprecation
+    - title: 수정
+      labels:
+        - type:bug
+        - type:security
+        - type:perf
+    - title: 기타
+      labels:
+        - "*"

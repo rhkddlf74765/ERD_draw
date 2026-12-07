@@ -1,0 +1,44 @@
+name: 결정
+description: 구현 전에 방향을 정해야 하는 문제 (결과물은 코드가 아니라 결정)
+title: "[chore] "
+labels: ["needs-decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        이 이슈에서는 코드를 바꾸지 않습니다. 조사용 시험 코드는 브랜치에만 두고 merge하지 않습니다.
+        결정이 나면 노션 결정 기록을 남기고, 구현하기로 했으면 구현 이슈를 새로 만들어 번호를 댓글에 적습니다.
+  - type: input
+    id: notion
+    attributes:
+      label: 노션
+      description: 노션 항목 이름 (주소는 쓰지 않습니다)
+    validations:
+      required: true
+  - type: input
+    id: question
+    attributes:
+      label: 결정할 질문
+      description: 한 문장으로
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 선택지
+      description: 2개 이상. 각각의 장단점과 비용 (노션에 정리했다면 그 항목 이름)
+      value: |
+        1. 
+        2. 
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      value: |
+        - [ ] 하나를 골랐고 노션 결정 기록(문제, 선택지, 결정, 이유, 날짜)에 남겼다
+        - [ ] 결정 기록 이름을 댓글로 남겼다
+        - [ ] 구현하기로 했으면 구현 이슈 번호를 댓글로 남겼다. 하지 않기로 했으면 이유를 노션에 적었다
+    validations:
+      required: true
