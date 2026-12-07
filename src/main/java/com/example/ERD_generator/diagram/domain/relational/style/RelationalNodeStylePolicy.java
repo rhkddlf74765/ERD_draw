@@ -40,7 +40,7 @@ public final class RelationalNodeStylePolicy implements NodeStylePolicy<
 
         if (!supports(type)) {
             throw new IllegalArgumentException(
-                    "지원하지 않는 relational node type: "
+                    "Unsupported relational node type: "
                             + type
             );
         }
@@ -50,7 +50,7 @@ public final class RelationalNodeStylePolicy implements NodeStylePolicy<
             RelationalNodeType type
     ) {
         return new IllegalArgumentException(
-                "Relational Diagram에서 지원하지 않는 타입: "
+                "Type not supported in the relational diagram: "
                         + type
         );
     }

@@ -11,7 +11,7 @@ public record CheckConstraint(
                 || expression.isBlank()) {
 
             throw new IllegalArgumentException(
-                    "CHECK expression은 비어 있을 수 없습니다."
+                    "CHECK expression must not be blank."
             );
         }
     }

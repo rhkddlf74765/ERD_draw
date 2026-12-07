@@ -36,7 +36,7 @@ public final class RelationalModelToSqlPreparationMapper {
     ) {
         Objects.requireNonNull(
                 mappers,
-                "TableConstraintPreparationMapper 목록은 null일 수 없습니다."
+                "TableConstraintPreparationMapper list must not be null."
         );
 
         Map<
@@ -59,8 +59,8 @@ public final class RelationalModelToSqlPreparationMapper {
 
             if (previous != null) {
                 throw new IllegalArgumentException(
-                        "동일한 TableConstraintSnapshot Mapper가 "
-                                + "중복 등록되었습니다: "
+                        "A mapper for the same TableConstraintSnapshot "
+                                + "is registered twice: "
                                 + mapper.sourceType().getName()
                 );
             }
@@ -81,7 +81,7 @@ public final class RelationalModelToSqlPreparationMapper {
     ) {
         Objects.requireNonNull(
                 snapshot,
-                "RelationalModelSnapshot은 null일 수 없습니다."
+                "RelationalModelSnapshot must not be null."
         );
 
         List<SqlPreparationContext.Table> tables =
@@ -212,14 +212,14 @@ public final class RelationalModelToSqlPreparationMapper {
              */
             case TIME ->
                     throw new UnsupportedOperationException(
-                            "현재 SQL Preparation 모델은 "
-                                    + "TIME 타입을 지원하지 않습니다."
+                            "The SQL preparation model does not "
+                                    + "support the TIME type yet."
                     );
 
             case TIMEZONE ->
                     throw new UnsupportedOperationException(
-                            "현재 SQL Preparation 모델은 "
-                                    + "TIMEZONE 타입을 지원하지 않습니다."
+                            "The SQL preparation model does not "
+                                    + "support the TIMEZONE type yet."
                     );
         };
     }
@@ -250,7 +250,7 @@ public final class RelationalModelToSqlPreparationMapper {
 
         if (defaults.size() > 1) {
             throw new IllegalStateException(
-                    "하나의 Column에는 하나의 DEFAULT만 존재할 수 있습니다: "
+                    "A column can have only one DEFAULT: "
                             + column.name()
             );
         }
@@ -312,7 +312,7 @@ public final class RelationalModelToSqlPreparationMapper {
 
         if (mapper == null) {
             throw new IllegalArgumentException(
-                    "지원하지 않는 TableConstraintSnapshot입니다: "
+                    "Unsupported TableConstraintSnapshot: "
                             + snapshot.getClass().getName()
             );
         }
