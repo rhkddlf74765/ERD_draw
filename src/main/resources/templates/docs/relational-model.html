@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Relational model (/docs/relational-model). 예시 표는 로컬 앱에서 같은 줄로 실제 생성한 결과와 맞춘다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">Generate turns the ER diagram into tables. Keys, foreign keys and extra tables for relationships are added for you.</p>
+
+    <ol class="docs-steps">
+      <li>
+        <h3>Check the ER diagram</h3>
+        <p>Every entity in a relationship needs a <code>PK</code> attribute.</p>
+      </li>
+      <li>
+        <h3>Click Generate</h3>
+        <p>It is on the Relational Model panel.</p>
+      </li>
+      <li>
+        <h3>Read the tables</h3>
+        <p>
+          Each box is a table. A primary key column starts with <code>PK</code>, a foreign key column with <code>FK</code>,
+          and a column that is both starts with <code>PK/FK</code>. A line joins each table to the table its foreign key points to.
+        </p>
+      </li>
+    </ol>
+
+    <section class="docs-section" id="before-and-after">
+      <h2>Before and after</h2>
+      <div class="docs-split">
+        <div>
+          <p class="docs-label">ER (lines)</p>
+          <pre class="docs-code"><code>Entity Member
+id INT PK
+Entity Book
+isbn VARCHAR PK
+Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]</code></pre>
+        </div>
+        <div>
+          <p class="docs-label">Relational model</p>
+          <div class="docs-tables">
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Member</div>
+              <div class="docs-mini-table-column"><u>id</u> <span class="docs-tag">PK</span></div>
+            </div>
+            <div class="docs-mini-table">
+              <div class="docs-mini-table-name">Book</div>
+              <div class="docs-mini-table-column"><u>isbn</u> <span class="docs-tag">PK</span></div>
+              <div class="docs-mini-table-column">Borrows.Member.id <span class="docs-tag docs-tag-fk">FK → Member.id</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figure th:replace="~{fragments/docs-parts :: figure('relational-model-panel.png', 'Screenshot', 'Relational Model panel',
+        'Relational diagram of the full library example. Number 1 on a PK, 2 on a FK line, 3 on the Writes table made for the M:N relationship.')}"></figure>
+    </section>
+
+    <section class="docs-section" id="after-you-change-lines">
+      <h2>After you change lines</h2>
+      <p>The tables do not update by themselves. Click Generate again to update them.</p>
+    </section>
+
+    <section class="docs-section" id="when-something-goes-wrong">
+      <h2>When something goes wrong</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">You see</th><th scope="col">Why</th><th scope="col">Do this</th></tr></thead>
+          <tbody>
+            <tr><td>Click Generate to create the relational model.</td><td>The tables have not been drawn yet.</td><td>Click Generate.</td></tr>
+            <tr><td>An error about a missing key</td><td>An entity in a relationship has no PK.</td><td>Add PK to one of its attributes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Every rule behind the tables is on <a href="/docs/mapping">ER to tables: mapping rules</a>.</p>
+    </section>
+  </th:block>
+</body>
+</html>

@@ -2,7 +2,8 @@ package com.example.ERD_generator.parser.error;
 
 /**
  * DSL 문법 오류를 만드는 팩토리다. 메서드 하나가 노션 "문법 오류 정리"의 오류 ID 하나에 대응한다.
- * 메시지 형식(문법 오류 정리 1절): 문제가 되는 단어가 있으면 {@code 'X': 이유}, 빠졌으면 {@code 무엇이 없습니다}.
+ * 메시지 형식(문법 오류 정리 1절): 문제가 되는 단어가 있으면 {@code 'X': 이유}, 빠졌으면 {@code X is missing}.
+ * 화면과 문서가 영어이므로 메시지는 영어로 쓴다.
  * 줄 번호는 여기서 붙이지 않고 파서가 {@link DslSyntaxException#withLineNumber(int)}로 붙인다.
  * 아직 옮기지 않은 오류는 파서에 예전 문구로 남아 있다.
  */
@@ -22,7 +23,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException unrecognizedLetter(char letter, int offset) {
-        return new DslSyntaxException("LEX-01", "'" + letter + "': 쓸 수 없는 문자입니다", offset);
+        return new DslSyntaxException("LEX-01", "'" + letter + "': this character is not allowed", offset);
     }
 
     /**
@@ -31,7 +32,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException missingEntityName() {
-        return of("ENT-01", "엔티티 이름이 없습니다");
+        return of("ENT-01", "Entity name is missing");
     }
 
     /**
@@ -41,7 +42,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException extraAfterEntityName(String word) {
-        return of("ENT-02", "'" + word + "': 엔티티 선언은 이름 하나로 끝나야 합니다");
+        return of("ENT-02", "'" + word + "': an Entity line must end after the name");
     }
 
     /**
@@ -51,7 +52,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException missingDataType(String attributeName) {
-        return of("ATT-01", "속성 '" + attributeName + "'의 데이터 타입이 없습니다");
+        return of("ATT-01", "Data type is missing for attribute '" + attributeName + "'");
     }
 
     /**
@@ -63,7 +64,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException unsupportedDataType(String word, String attributeName) {
-        return of("ATT-02", "'" + word + "': 속성 '" + attributeName + "'의 타입으로 읽었지만 지원하지 않는 데이터 타입입니다");
+        return of("ATT-02", "'" + word + "': read as the data type of attribute '" + attributeName + "', but it is not a supported data type");
     }
 
     /**
@@ -73,7 +74,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException extraAfterCompositeName(String word) {
-        return of("ATT-06", "'" + word + "': 복합 속성 선언은 이름 하나로 끝나야 합니다");
+        return of("ATT-06", "'" + word + "': a COMPOSITE line must end after the name");
     }
 
     /**
@@ -83,7 +84,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException unsupportedConstraint(String word) {
-        return of("CON-01", "'" + word + "': 지원하지 않는 제약조건입니다");
+        return of("CON-01", "'" + word + "': not a supported constraint");
     }
 
     /**
@@ -92,7 +93,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException missingNullAfterNot() {
-        return of("CON-02", "NOT 다음에 NULL이 없습니다");
+        return of("CON-02", "NULL is missing after NOT");
     }
 
     /**
@@ -101,7 +102,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException missingDefaultValue() {
-        return of("DEF-01", "DEFAULT 다음에 기본값이 없습니다");
+        return of("DEF-01", "Default value is missing after DEFAULT");
     }
 
     /**
@@ -111,7 +112,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException invalidCardinality(String word) {
-        return of("REL-05", "'" + word + "': 카디널리티는 ONE 또는 MANY여야 합니다");
+        return of("REL-05", "'" + word + "': cardinality must be ONE or MANY");
     }
 
     /**
@@ -121,7 +122,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException missingCardinality(String entityName) {
-        return of("REL-06", "참여 엔티티 '" + entityName + "'의 카디널리티(ONE 또는 MANY)가 없습니다");
+        return of("REL-06", "Cardinality (ONE or MANY) is missing for participant '" + entityName + "'");
     }
 
     /**
@@ -131,7 +132,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException invalidParticipation(String word) {
-        return of("REL-07", "'" + word + "': 참여 방식은 TOTAL 또는 PARTIAL이어야 합니다");
+        return of("REL-07", "'" + word + "': participation must be TOTAL or PARTIAL");
     }
 
     /**
@@ -141,7 +142,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException missingParticipation(String entityName) {
-        return of("REL-08", "참여 엔티티 '" + entityName + "'의 참여 방식(TOTAL 또는 PARTIAL)이 없습니다");
+        return of("REL-08", "Participation (TOTAL or PARTIAL) is missing for participant '" + entityName + "'");
     }
 
     /**
@@ -151,7 +152,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException extraAfterRelationship(String word) {
-        return of("REL-14", "'" + word + "': 관계 선언은 마지막 참여 엔티티의 ']'로 끝나야 합니다");
+        return of("REL-14", "'" + word + "': a Relation line must end with the ']' of the last participant");
     }
 
     /**
@@ -160,7 +161,7 @@ public final class DslSyntaxErrors {
      * @return 문법 오류
      */
     public static DslSyntaxException reservedPlus() {
-        return of("REL-15", "'+': 참여 엔티티는 '--'로만 연결할 수 있습니다");
+        return of("REL-15", "'+': participants can only be joined with '--'");
     }
 
     /**

@@ -72,7 +72,7 @@ public class ForeignKeyColumGroupTest {
 
         assertThatThrownBy(() -> fkGroup.addColumnPair(wrongLocal, parentId))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("로컬 컬럼");
+                .hasMessageContaining("local column must belong");
     }
 
     @Test
@@ -93,7 +93,7 @@ public class ForeignKeyColumGroupTest {
 
         assertThatThrownBy(() -> fkGroup.addColumnPair(localMemberId, wrongRef))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("참조 컬럼");
+                .hasMessageContaining("referenced column must belong");
     }
 
 }

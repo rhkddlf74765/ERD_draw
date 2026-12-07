@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Editor overview (/docs/editor). 맨 위 그림은 실제 편집 화면에 번호(아래 표의 No.)를 붙인 스크린샷이다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">The editor has one input and three results. You type on the left; the right side shows what the lines produce.</p>
+
+    <figure class="docs-figure">
+      <img th:src="@{/docs/images/editor-overview.png}" alt="The editor with the library example. 1 DSL Editor, 2 ER-Diagram, 3 Relational Model, 4 SQL, 5 Top bar" loading="lazy" />
+    </figure>
+
+    <div class="docs-table-wrap">
+      <table class="docs-table">
+        <thead><tr><th scope="col">No.</th><th scope="col">Area</th><th scope="col">What it is for</th><th scope="col">Read</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><strong>DSL Editor</strong></td><td>Type one line at a time and press Enter to apply it.</td><td><a href="/docs/writing-lines">Writing lines</a></td></tr>
+          <tr><td>2</td><td><strong>ER-Diagram</strong></td><td>The diagram of everything applied so far. Zoom, drag, Export SVG.</td><td><a href="/docs/er-diagram">ER diagram</a></td></tr>
+          <tr><td>3</td><td><strong>Relational Model</strong></td><td>Tables, keys and foreign keys after you click Generate.</td><td><a href="/docs/relational-model">Relational model</a></td></tr>
+          <tr><td>4</td><td><strong>SQL</strong></td><td>CREATE TABLE statements after you click Get SQL.</td><td><a href="/docs/sql">SQL</a></td></tr>
+          <tr><td>5</td><td><strong>Top bar</strong></td><td>Docs and GitHub open in a new tab. Workspaces opens your workspace list. Log out signs you out.</td><td><a href="/docs/workspaces">Workspaces</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The right side is called <strong>Repository Viewer</strong>.</p>
+
+    <section class="docs-section" id="typical-session">
+      <h2>A typical session</h2>
+      <ul class="docs-rules">
+        <li>Open a workspace.</li>
+        <li>Type lines and watch the ER diagram.</li>
+        <li>Click Generate when the diagram looks right.</li>
+        <li>Click Get SQL and copy the result.</li>
+      </ul>
+    </section>
+  </th:block>
+</body>
+</html>

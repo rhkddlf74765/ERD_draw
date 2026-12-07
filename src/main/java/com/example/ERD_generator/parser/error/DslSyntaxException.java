@@ -33,12 +33,12 @@ public class DslSyntaxException extends ParseException {
     }
 
     /**
-     * 메시지 앞에 {@code [N번째 줄]}을 붙인 같은 오류를 돌려준다. 오류 ID와 글자 위치는 유지한다.
+     * 메시지 앞에 {@code [Line N]}을 붙인 같은 오류를 돌려준다. 오류 ID와 글자 위치는 유지한다.
      *
      * @param lineNumber 화면에 보이는 줄 번호
      * @return 줄 번호가 붙은 새 오류
      */
     public DslSyntaxException withLineNumber(int lineNumber) {
-        return new DslSyntaxException(errorId, "[" + lineNumber + "번째 줄] " + getMessage(), getErrorOffset());
+        return new DslSyntaxException(errorId, "[Line " + lineNumber + "] " + getMessage(), getErrorOffset());
     }
 }

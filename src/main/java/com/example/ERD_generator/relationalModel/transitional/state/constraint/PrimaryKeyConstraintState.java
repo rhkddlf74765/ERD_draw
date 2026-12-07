@@ -14,12 +14,12 @@ public record PrimaryKeyConstraintState(
     public PrimaryKeyConstraintState {
         Objects.requireNonNull(
                 columns,
-                "Primary Key columns는 null일 수 없습니다."
+                "Primary key columns must not be null."
         );
 
         if (columns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Primary Key는 최소 하나의 컬럼을 가져야 합니다."
+                    "A primary key needs at least one column."
             );
         }
 
@@ -27,7 +27,7 @@ public record PrimaryKeyConstraintState(
                 != columns.size()) {
 
             throw new IllegalArgumentException(
-                    "Primary Key 컬럼은 중복될 수 없습니다."
+                    "Primary key columns must not repeat."
             );
         }
 

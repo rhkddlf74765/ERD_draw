@@ -67,7 +67,7 @@ describe('실습 진행 규칙', () => {
     it('저장이 실패하면 단계는 그대로이고 오류 문구를 보여 준다', () => {
       // given
       const state = stateAt(1);
-      const message = "[2번째 줄] 'INTT': 지원하지 않는 타입입니다";
+      const message = "[Line 2] 'INTT': read as the data type of attribute 'name', but it is not a supported data type";
 
       // when
       const next = reduceTour(STEPS, state, { type: 'lineFailed', message });

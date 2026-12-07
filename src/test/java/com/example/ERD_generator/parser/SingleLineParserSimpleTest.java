@@ -116,7 +116,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().contains("데이터 타입이 없습니다"), e.getMessage());
+            assertTrue(e.getMessage().contains("Data type is missing"), e.getMessage());
         }
 
         @Test
@@ -129,7 +129,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().contains("속성 'Address.city'의 데이터 타입이 없습니다"), e.getMessage());
+            assertTrue(e.getMessage().contains("Data type is missing for attribute 'Address.city'"), e.getMessage());
         }
 
         @Test
@@ -142,7 +142,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().contains("기본값이 없습니다"), e.getMessage());
+            assertTrue(e.getMessage().contains("Default value is missing"), e.getMessage());
         }
     }
 
@@ -156,7 +156,7 @@ public class SingleLineParserSimpleTest {
         ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
         // then
-        assertTrue(e.getMessage().contains("'extra': 복합 속성 선언은 이름 하나로 끝나야 합니다"), e.getMessage());
+        assertTrue(e.getMessage().contains("'extra': a COMPOSITE line must end after the name"), e.getMessage());
     }
 
     @Nested
@@ -217,7 +217,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().contains("'--'로만 연결할 수 있습니다"), e.getMessage());
+            assertTrue(e.getMessage().contains("can only be joined with '--'"), e.getMessage());
         }
 
         @Test
@@ -231,7 +231,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().contains("'--'로만 연결할 수 있습니다"), e.getMessage());
+            assertTrue(e.getMessage().contains("can only be joined with '--'"), e.getMessage());
         }
 
         @Test
@@ -250,36 +250,36 @@ public class SingleLineParserSimpleTest {
     class ErrorMessage {
 
         /**
-         * 문법 오류 정리의 ID, 입력, 기대 메시지(줄 번호 포함)를 돌려준다. 줄 번호는 7번째 줄로 고정한다.
+         * 문법 오류 정리의 ID, 입력, 기대 메시지(줄 번호 포함)를 돌려준다. 줄 번호는 7로 고정한다.
          *
          * @return 오류 ID, 입력, 기대 메시지
          */
         static Stream<Arguments> errors() {
             return Stream.of(
-                    Arguments.of("LEX-01", "Entity #User", "[7번째 줄] '#': 쓸 수 없는 문자입니다"),
-                    Arguments.of("ENT-01", "Entity", "[7번째 줄] 엔티티 이름이 없습니다"),
-                    Arguments.of("ENT-02", "Entity A B", "[7번째 줄] 'B': 엔티티 선언은 이름 하나로 끝나야 합니다"),
-                    Arguments.of("ATT-01", "name", "[7번째 줄] 속성 'name'의 데이터 타입이 없습니다"),
+                    Arguments.of("LEX-01", "Entity #User", "[Line 7] '#': this character is not allowed"),
+                    Arguments.of("ENT-01", "Entity", "[Line 7] Entity name is missing"),
+                    Arguments.of("ENT-02", "Entity A B", "[Line 7] 'B': an Entity line must end after the name"),
+                    Arguments.of("ATT-01", "name", "[Line 7] Data type is missing for attribute 'name'"),
                     Arguments.of("ATT-02", "name INVALID_TYPE",
-                            "[7번째 줄] 'INVALID_TYPE': 속성 'name'의 타입으로 읽었지만 지원하지 않는 데이터 타입입니다"),
+                            "[Line 7] 'INVALID_TYPE': read as the data type of attribute 'name', but it is not a supported data type"),
                     Arguments.of("ATT-06", "COMPOSITE Address extra",
-                            "[7번째 줄] 'extra': 복합 속성 선언은 이름 하나로 끝나야 합니다"),
-                    Arguments.of("CON-01", "name VARCHAR PK UNIQUEE", "[7번째 줄] 'UNIQUEE': 지원하지 않는 제약조건입니다"),
-                    Arguments.of("CON-01", "name VARCHAR NOT NUL", "[7번째 줄] 'NUL': 지원하지 않는 제약조건입니다"),
-                    Arguments.of("CON-02", "name VARCHAR NOT", "[7번째 줄] NOT 다음에 NULL이 없습니다"),
-                    Arguments.of("DEF-01", "a INT DEFAULT", "[7번째 줄] DEFAULT 다음에 기본값이 없습니다"),
+                            "[Line 7] 'extra': a COMPOSITE line must end after the name"),
+                    Arguments.of("CON-01", "name VARCHAR PK UNIQUEE", "[Line 7] 'UNIQUEE': not a supported constraint"),
+                    Arguments.of("CON-01", "name VARCHAR NOT NUL", "[Line 7] 'NUL': not a supported constraint"),
+                    Arguments.of("CON-02", "name VARCHAR NOT", "[Line 7] NULL is missing after NOT"),
+                    Arguments.of("DEF-01", "a INT DEFAULT", "[Line 7] Default value is missing after DEFAULT"),
                     Arguments.of("REL-05", "Relation R [A ONE TOTAL] -- [B MANYY PARTIAL]",
-                            "[7번째 줄] 'MANYY': 카디널리티는 ONE 또는 MANY여야 합니다"),
+                            "[Line 7] 'MANYY': cardinality must be ONE or MANY"),
                     Arguments.of("REL-06", "Relation R [A ONE TOTAL] -- [B PARTIAL]",
-                            "[7번째 줄] 참여 엔티티 'B'의 카디널리티(ONE 또는 MANY)가 없습니다"),
+                            "[Line 7] Cardinality (ONE or MANY) is missing for participant 'B'"),
                     Arguments.of("REL-07", "Relation R [A ONE TOTAL] -- [B MANY PARTIALL]",
-                            "[7번째 줄] 'PARTIALL': 참여 방식은 TOTAL 또는 PARTIAL이어야 합니다"),
+                            "[Line 7] 'PARTIALL': participation must be TOTAL or PARTIAL"),
                     Arguments.of("REL-08", "Relation R [A ONE TOTAL] -- [B MANY]",
-                            "[7번째 줄] 참여 엔티티 'B'의 참여 방식(TOTAL 또는 PARTIAL)이 없습니다"),
+                            "[Line 7] Participation (TOTAL or PARTIAL) is missing for participant 'B'"),
                     Arguments.of("REL-14", "Relation R [A ONE TOTAL] -- [B MANY PARTIAL] extra",
-                            "[7번째 줄] 'extra': 관계 선언은 마지막 참여 엔티티의 ']'로 끝나야 합니다"),
+                            "[Line 7] 'extra': a Relation line must end with the ']' of the last participant"),
                     Arguments.of("REL-15", "Relation R [A ONE TOTAL] + [B MANY PARTIAL] -- [C ONE TOTAL]",
-                            "[7번째 줄] '+': 참여 엔티티는 '--'로만 연결할 수 있습니다")
+                            "[Line 7] '+': participants can only be joined with '--'")
             );
         }
 
@@ -321,7 +321,7 @@ public class SingleLineParserSimpleTest {
             ParseException e = assertThrows(ParseException.class, () -> parser.parse(request));
 
             // then
-            assertTrue(e.getMessage().startsWith("[3번째 줄] "), e.getMessage());
+            assertTrue(e.getMessage().startsWith("[Line 3] "), e.getMessage());
         }
     }
 }

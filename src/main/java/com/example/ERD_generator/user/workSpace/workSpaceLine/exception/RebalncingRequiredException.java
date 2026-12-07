@@ -9,6 +9,6 @@ public class RebalncingRequiredException extends RuntimeException {
      * 기본 재배치 필요 예외를 생성한다.
      */
     public RebalncingRequiredException() {
-        super("sort key 간격이 부족하여 rebalancing이 필요합니다.");
+        super("Sort key gap is too small; rebalancing is needed.");
     }
 }
