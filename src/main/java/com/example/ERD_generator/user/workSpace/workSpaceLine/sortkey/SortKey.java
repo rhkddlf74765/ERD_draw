@@ -34,11 +34,11 @@ public class SortKey implements Comparable<SortKey> {
      */
     private SortKey(Long value) {
         if (value == null) {
-            throw new IllegalArgumentException("sortkey는 null일 수 없습니다.");
+            throw new IllegalArgumentException("Sort key must not be null.");
         }
 
         if (value < MIN_VALUE) {
-            throw new IllegalArgumentException("sortkey는 MIN_VALUE보다 작을 수 없습니다.");
+            throw new IllegalArgumentException("Sort key must not be less than MIN_VALUE.");
         }
 
         this.value = value;
@@ -89,7 +89,7 @@ public class SortKey implements Comparable<SortKey> {
      */
     public SortKey midpoint(SortKey other) {
         if (this.value >= other.value) {
-            throw new IllegalArgumentException("현재 sortKey는 다음 sortKey보다 작아야 합니다.");
+            throw new IllegalArgumentException("The current sort key must be less than the next one.");
         }
 
         long gap = other.value - this.value;

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Workspaces (/docs/workspaces). 버튼 이름은 편집기 Workspaces 창(WorkspaceModal.jsx)과 맞춘다 */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">A workspace holds one design. Create one per database you design.</p>
+
+    <figure th:replace="~{fragments/docs-parts :: figure('workspaces-list.png', 'Screenshot', 'Workspace list',
+      'Workspaces window in the editor with two workspaces. Number 1 on the name field, 2 Add, 3 Open, 4 Rename, 5 Delete.')}"></figure>
+
+    <p>In the editor, click <strong>Workspaces</strong> in the top bar to open your list.</p>
+    <div class="docs-table-wrap">
+      <table class="docs-table">
+        <thead><tr><th scope="col">To</th><th scope="col">Do this</th></tr></thead>
+        <tbody>
+          <tr><td>Create</td><td>Type a name in the field and click <strong>Add</strong> (or press Enter).</td></tr>
+          <tr><td>Open</td><td>Click <strong>Open</strong> next to the workspace.</td></tr>
+          <tr><td>Rename</td><td>Click <strong>Rename</strong>, type the new name, click <strong>Save</strong>.</td></tr>
+          <tr><td>Delete</td><td>Click <strong>Delete</strong> and confirm "Delete this workspace?". This cannot be undone.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="docs-section" id="saving">
+      <h2>Saving</h2>
+      <p>Each line is saved on the server when you press Enter. There is no Save button for lines.</p>
+    </section>
+
+    <section class="docs-section" id="names">
+      <h2>Names</h2>
+      <p>An entity or relationship name must be unique inside one workspace. Two workspaces can use the same names.</p>
+    </section>
+
+    <section class="docs-section" id="when-something-goes-wrong">
+      <h2>When something goes wrong</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">Message</th><th scope="col">Do this</th></tr></thead>
+          <tbody>
+            <tr><td>No workspaces yet.</td><td>Create one with the name field.</td></tr>
+            <tr><td>Line data could not be loaded. Reopen the workspace and try again.</td><td>Go back to Workspaces and open it again.</td></tr>
+            <tr><td>The line could not be saved.</td><td>Check your connection and press Enter on the line again.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </th:block>
+</body>
+</html>

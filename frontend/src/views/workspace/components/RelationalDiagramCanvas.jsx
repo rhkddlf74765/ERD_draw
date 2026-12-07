@@ -215,7 +215,7 @@ export const RelationalDiagramCanvas = memo(function RelationalDiagramCanvas({
   if (nodes.length === 0) {
     return (
       <div className="diagram-overlay">
-        Click Draw Relational to generate a relational model diagram.
+        Click Generate to create the relational model.
       </div>
     );
   }

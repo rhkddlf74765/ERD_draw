@@ -24,7 +24,7 @@ public record RelationalTableStyle(
                 || headerHeight <= 0
                 || rowHeight <= 0) {
             throw new IllegalArgumentException(
-                    "Style 크기는 0보다 커야 합니다."
+                    "Style size must be greater than 0."
             );
         }
     }

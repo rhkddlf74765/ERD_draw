@@ -43,7 +43,7 @@ public class PrimaryKeyGroup extends AbstractColumnGroup{
         validateColumnOwnership(column);
 
         if (containsColumn(column)) {
-            throw new IllegalArgumentException("PK 그룹에 동일 컬럼을 중복 추가할 수 없습니다: " + column.getName());
+            throw new IllegalArgumentException("Column is already in this PK group: " + column.getName());
         }
 
         members.add(new PrimaryKeyColumnMember(this, column, members.size()));
@@ -56,7 +56,7 @@ public class PrimaryKeyGroup extends AbstractColumnGroup{
 
     private void validateColumnOwnership(SchemaColumn column) {
         if (ownerTable != null && !Objects.equals(column.getOwnerTable(), ownerTable)) {
-            throw new IllegalArgumentException("PK 그룹에는 같은 테이블의 컬럼만 포함될 수 있습니다.");
+            throw new IllegalArgumentException("A PK group can only hold columns of one table.");
         }
     }
 
@@ -66,7 +66,7 @@ public class PrimaryKeyGroup extends AbstractColumnGroup{
                 .anyMatch(column -> !Objects.equals(column.getOwnerTable(), table));
 
         if (invalid) {
-            throw new IllegalArgumentException("PK 그룹에 다른 테이블의 컬럼이 포함되어 있습니다.");
+            throw new IllegalArgumentException("The PK group holds a column of another table.");
         }
     }
 

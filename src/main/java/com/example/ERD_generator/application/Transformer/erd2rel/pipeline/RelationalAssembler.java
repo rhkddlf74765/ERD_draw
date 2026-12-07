@@ -29,6 +29,14 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
     private final RelationalService relationalService;
     private final SchemaTableRepository tableRepository;
 
+    /**
+     * 매핑 계획대로 테이블과 컬럼을 만들고 관계를 잇는다. 이미 있는 테이블은 다시 만들지 않는다.
+     *
+     * @param input   매핑 계획(만들 테이블과 컬럼)
+     * @param context 이미 저장된 외부 테이블
+     * @return 새로 만든 테이블을 담은 매핑 결과
+     * @throws IllegalStateException 컬럼을 붙일 테이블이 계획에도 저장소에도 없는 경우
+     */
     @Override
     @Transactional
     public RelationalMappingResult assemble(RelationalMappingBlueprint input, RelationalMappingContext context) {
@@ -60,7 +68,7 @@ public class RelationalAssembler implements Assembler<RelationalMappingBlueprint
             SchemaTable ownerTable = tableRegistry.get(tableName);
 
             if (ownerTable == null) {
-                throw new IllegalStateException("컬럼을 추가할 테이블이 존재하지 않음: "+tableName);
+                throw new IllegalStateException("Table to add the column to does not exist: " + tableName);
             }
 
             SchemaColumn column = colSpec.column();

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/*
+    ER diagram (/docs/er-diagram). 두 그림 모두 실제 편집 화면에서 나온 것이다.
+    첫 그림은 편집 화면 스크린샷, 두 번째 그림은 도서관 예제의 Export SVG에 표의 번호를 붙인 것이다.
+    다중값 속성은 지금 앱이 일반 속성과 같은 타원으로 그리므로 표도 Ellipse로 쓴다. 앱이 이중 타원을 그리게 되면 그림과 표를 함께 고친다
+  */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">The ER diagram panel draws your design as you type. Use it to check entities, attributes and relationships before you generate tables.</p>
+
+    <section class="docs-section" id="where-it-is">
+      <h2>Where it is</h2>
+      <p>It is the first panel on the right side of the editor, under <strong>Repository Viewer</strong>. Each line you apply in the DSL Editor shows up here.</p>
+      <figure class="docs-figure">
+        <img th:src="@{/docs/images/er-diagram-panel.png}" alt="The editor with the ER-Diagram panel highlighted" loading="lazy" />
+        <figcaption>1 ER-Diagram panel · 2 Export SVG · 3 Zoom in and Zoom out. The Relational Model and SQL panels sit below it.</figcaption>
+      </figure>
+    </section>
+
+    <section class="docs-section" id="reading-the-diagram">
+      <h2>Reading the diagram</h2>
+      <p>This is the library example from <a href="/docs/syntax#full-example">DSL syntax</a>. Each number matches a row in the table below.</p>
+      <figure class="docs-figure">
+        <img th:src="@{/docs/images/er-diagram-legend.svg}" alt="Annotated ER diagram of the library example: Member borrows Book, Author writes Book" loading="lazy" />
+      </figure>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">No.</th><th scope="col">Shape</th><th scope="col">Means</th><th scope="col">Comes from</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Rectangle</td><td>Entity</td><td><code>Entity Member</code></td></tr>
+            <tr><td>2</td><td>Ellipse</td><td>Attribute</td><td><code>name VARCHAR NOT NULL</code></td></tr>
+            <tr><td>3</td><td>Underlined name</td><td>Primary key</td><td><code>id INT PK</code></td></tr>
+            <tr><td>4</td><td>Ellipse</td><td>Multivalued attribute</td><td><code>phones VARCHAR[]</code></td></tr>
+            <tr><td>5</td><td>Ellipse with parts</td><td>Composite attribute</td><td><code>COMPOSITE Address</code></td></tr>
+            <tr><td>6</td><td>Diamond</td><td>Relationship</td><td><code>Relation Borrows ...</code></td></tr>
+            <tr><td>7</td><td>Arrow at the end of a line</td><td>Cardinality ONE. The arrow points to the ONE side; a MANY side has no arrow</td><td><code>[Member ONE PARTIAL]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="docs-section" id="working-with-the-diagram">
+      <h2>Working with the diagram</h2>
+      <ol class="docs-rules">
+        <li><strong>Zoom:</strong> use <strong>Zoom in</strong> and <strong>Zoom out</strong> at the top right of the diagram.</li>
+        <li><strong>Move a shape:</strong> drag it. Lines follow the shape.</li>
+        <li><strong>Save as an image:</strong> click <strong>Export SVG</strong>. The file opens in any browser and in most design tools.</li>
+      </ol>
+    </section>
+
+    <section class="docs-section" id="when-something-looks-wrong">
+      <h2>When something looks wrong</h2>
+      <div class="docs-table-wrap">
+        <table class="docs-table">
+          <thead><tr><th scope="col">You see</th><th scope="col">Why</th><th scope="col">Do this</th></tr></thead>
+          <tbody>
+            <tr><td>The ER diagram is empty.</td><td>No Entity line has been applied yet.</td><td>Type <code>Entity Student</code> and press Enter.</td></tr>
+            <tr><td>A line you typed is missing</td><td>The line has an error, so it was not applied.</td><td>Check <a href="/docs/common-errors">Common errors</a>, fix it, press Enter again.</td></tr>
+            <tr><td>Export SVG is greyed out</td><td>There is nothing to export yet.</td><td>Apply at least one Entity line.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </th:block>
+</body>
+</html>

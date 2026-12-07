@@ -59,7 +59,7 @@ public class PrimaryKeyGroupTest {
 
         assertThatThrownBy(() -> pkGroup.addColumn(id))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("중복");
+                .hasMessageContaining("already in this PK group");
     }
 
     @Test
@@ -76,7 +76,7 @@ public class PrimaryKeyGroupTest {
 
         assertThatThrownBy(() -> pkGroup.addColumn(orderId))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("같은 테이블");
+                .hasMessageContaining("columns of one table");
     }
 
 }

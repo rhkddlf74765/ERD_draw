@@ -13,6 +13,7 @@ import { deleteLine } from '../services/lineApi.js';
 import {
   PRACTICE_FAILED_URL,
   isPracticeStartRequested,
+  isPracticeWorkspace,
   prepareEditorPractice,
 } from '../domains/practice/startPractice.js';
 import { WorkspaceView } from '../views/workspace/WorkspaceView.jsx';
@@ -43,6 +44,18 @@ function WorkspaceEditorApp({
   const [activeWorkspace, setActiveWorkspace] = React.useState(initialState?.activeWorkspace ?? null);
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  // 실습 주소로 열었을 때의 작업 공간만 실습 작업 공간이다. 다른 작업 공간으로 옮겨도 이 값은 바뀌지 않아, 돌아오면 이어서 한다
+  const [practiceWorkspaceId] = React.useState(() => (
+    isPracticeRequested() ? initialState?.activeWorkspace?.id ?? null : null
+  ));
+  const activeWorkspaceId = activeWorkspace?.id;
+
+  // 실습 작업 공간을 떠나면 주소의 practice 표시를 지운다. 서버의 선택 작업 공간이 바뀌었으므로, 남겨 두면 새로 고칠 때 옮긴 작업 공간에서 실습이 뜬다
+  React.useEffect(() => {
+    if (practiceWorkspaceId != null && !isPracticeWorkspace(practiceWorkspaceId, activeWorkspaceId)) {
+      removePracticeQuery();
+    }
+  }, [activeWorkspaceId, practiceWorkspaceId]);
 
   const handleError = React.useCallback((error) => {
     reportError(error);
@@ -158,7 +171,7 @@ function WorkspaceEditorApp({
       onDeleteWorkspace={handleDeleteWorkspace}
       onLogout={logout}
       onError={handleError}
-      practice={isPracticeRequested()}
+      practice={isPracticeWorkspace(practiceWorkspaceId, activeWorkspace.id)}
     />
   );
 }
@@ -213,6 +226,20 @@ function replaceWorkspaceSummary(workspaces, updatedWorkspace) {
  */
 function isPracticeRequested() {
   return new URLSearchParams(window.location.search).get('practice') === '1';
+}
+
+/**
+ * 주소에서 practice 표시를 지운다. 방문 기록은 늘리지 않는다.
+ */
+function removePracticeQuery() {
+  const url = new URL(window.location.href);
+
+  if (!url.searchParams.has('practice')) {
+    return;
+  }
+
+  url.searchParams.delete('practice');
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 function reportError(error) {

@@ -15,7 +15,7 @@ public record UniqueConstraint(
 
         if (columns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "UNIQUE에는 최소 하나의 column이 필요합니다."
+                    "UNIQUE needs at least one column."
             );
         }
 
@@ -24,7 +24,7 @@ public record UniqueConstraint(
 
             if (column.isBlank()) {
                 throw new IllegalArgumentException(
-                        "UNIQUE column 이름은 비어 있을 수 없습니다."
+                        "UNIQUE column name must not be blank."
                 );
             }
         }
@@ -37,7 +37,7 @@ public record UniqueConstraint(
         for (String column : columns) {
             if (!tableColumnNames.contains(column)) {
                 throw new IllegalArgumentException(
-                        "UNIQUE column이 Table에 존재하지 않습니다: "
+                        "UNIQUE column does not exist in the table: "
                                 + column
                 );
             }

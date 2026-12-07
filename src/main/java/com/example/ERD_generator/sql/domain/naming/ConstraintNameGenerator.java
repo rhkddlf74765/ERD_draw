@@ -121,7 +121,7 @@ public final class ConstraintNameGenerator {
 
         if (index < 1) {
             throw new IllegalArgumentException(
-                    "CHECK constraint index는 1 이상이어야 합니다."
+                    "CHECK constraint index must be 1 or greater."
             );
         }
 
@@ -164,7 +164,7 @@ public final class ConstraintNameGenerator {
 
         Objects.requireNonNull(
                 components,
-                "components는 null일 수 없습니다."
+                "components must not be null."
         );
 
         StringBuilder builder =
@@ -212,7 +212,7 @@ public final class ConstraintNameGenerator {
     ) {
         Objects.requireNonNull(
                 constraintIdentityKey,
-                "constraintIdentityKey는 null일 수 없습니다."
+                "constraintIdentityKey must not be null."
         );
 
         try {
@@ -238,7 +238,7 @@ public final class ConstraintNameGenerator {
 
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(
-                    "SHA-256을 사용할 수 없습니다.",
+                    "SHA-256 is not available.",
                     e
             );
         }
@@ -291,7 +291,7 @@ public final class ConstraintNameGenerator {
 
         if (availableReadableLength <= 0) {
             throw new IllegalStateException(
-                    "Dialect의 identifier 길이가 hash를 포함하기에 충분하지 않습니다."
+                    "The dialect identifier length is too short to hold the hash."
             );
         }
 
@@ -434,12 +434,12 @@ public final class ConstraintNameGenerator {
     ) {
         Objects.requireNonNull(
                 columns,
-                "columns는 null일 수 없습니다."
+                "columns must not be null."
         );
 
         if (columns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "constraint에는 최소 하나의 column이 필요합니다."
+                    "A constraint needs at least one column."
             );
         }
 
@@ -457,13 +457,13 @@ public final class ConstraintNameGenerator {
     ) {
         Objects.requireNonNull(
                 value,
-                fieldName + "은 null일 수 없습니다."
+                fieldName + " must not be null."
         );
 
         if (value.isBlank()) {
             throw new IllegalArgumentException(
                     fieldName
-                            + "은 비어 있을 수 없습니다."
+                            + " must not be blank."
             );
         }
     }

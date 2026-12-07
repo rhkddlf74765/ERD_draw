@@ -31,11 +31,11 @@ public class SingleLineParser implements Parser {
 
     /**
      * DSL 한 줄을 파싱한다. 첫 단어가 Entity면 엔티티, Relation이면 관계, 그 밖에는 속성 줄로 읽는다.
-     * 파싱 오류 메시지 앞에는 화면의 줄 번호를 {@code [N번째 줄]} 형식으로 붙인다(문법 오류 정리 1절).
+     * 파싱 오류 메시지 앞에는 화면의 줄 번호를 {@code [Line N]} 형식으로 붙인다(문법 오류 정리 1절).
      *
      * @param request 줄 내용과 줄 번호
      * @return 파싱한 줄
-     * @throws ParseException 문법에 맞지 않는 경우. 메시지는 {@code [N번째 줄] ...} 형식이다
+     * @throws ParseException 문법에 맞지 않는 경우. 메시지는 {@code [Line N] ...} 형식이다
      */
     @Override
     public ParsedDTO parse(ParserRequest request) throws ParseException {
@@ -44,7 +44,7 @@ public class SingleLineParser implements Parser {
         } catch (DslSyntaxException e) {
             throw e.withLineNumber(request.lineNum());
         } catch (ParseException e) {
-            throw new ParseException("[" + request.lineNum() + "번째 줄] " + e.getMessage(), e.getErrorOffset());
+            throw new ParseException("[Line " + request.lineNum() + "] " + e.getMessage(), e.getErrorOffset());
         }
     }
 
@@ -230,6 +230,13 @@ public class SingleLineParser implements Parser {
         }
     }
 
+    /**
+     * DEFAULT 값이 속성 타입에 맞는지 확인한다. 메시지는 다른 문법 오류처럼 {@code 'X': 이유} 형식이다.
+     *
+     * @param attrType 속성의 데이터 타입
+     * @param token    DEFAULT 뒤의 값 토큰
+     * @throws ParseException 값이 타입에 맞지 않는 경우
+     */
     private void validateDefaultValue(AttributeType attrType, Token token) throws ParseException {
         String value = token.getLexeme();
         TokenType tokenType = token.getType();
@@ -237,31 +244,31 @@ public class SingleLineParser implements Parser {
         switch(attrType){
             case INT, BIGINT -> {
                 if (tokenType != TokenType.NUMBER) {
-                    throw new ParseException("정수형 타입(" + attrType + ")에는 정수만 입력 가능합니다: " + value, 0);
+                    throw new ParseException("'" + value + "': " + attrType + " accepts whole numbers only", 0);
                 }
             }
             case FLOAT, DOUBLE -> {
                 // 소수는 DECIMAL, 정수는 NUMBER 토큰이 올 수 있음
                 if (tokenType != TokenType.DECIMAL && tokenType != TokenType.NUMBER) {
-                    throw new ParseException("실수형 타입(" + attrType + ")에는 숫자만 입력 가능합니다: " + value, 0);
+                    throw new ParseException("'" + value + "': " + attrType + " accepts numbers only", 0);
                 }
             }
             case BOOLEAN -> {
                 // true/false 키워드 혹은 문자열 확인
                 if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
-                    throw new ParseException("BOOLEAN 타입에는 true 또는 false만 입력 가능합니다: " + value, 0);
+                    throw new ParseException("'" + value + "': BOOLEAN accepts true or false only", 0);
                 }
             }
             case VARCHAR -> {
                 // 문자열 리터럴 또는 일반 식별자 허용
                 if (tokenType != TokenType.STRING_LITERAL && tokenType != TokenType.IDENTIFIER) {
-                    throw new ParseException("VARCHAR 타입에는 문자열 값이 필요합니다: " + value, 0);
+                    throw new ParseException("'" + value + "': VARCHAR needs a text value", 0);
                 }
             }
             case DATE, TIME, DATETIME, TIMESTAMP -> {
                 // 날짜 관련 타입은 통상적으로 '2024-01-01' 형태의 문자열 리터럴로 받음
                 if (tokenType != TokenType.STRING_LITERAL) {
-                    throw new ParseException("날짜/시간 타입에는 'YYYY-MM-DD' 형식의 문자열이 필요합니다: " + value, 0);
+                    throw new ParseException("'" + value + "': " + attrType + " needs a quoted value like '2024-01-01'", 0);
                 }
             }
         }

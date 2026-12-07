@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { initDocsToc, openGroupFor } from '../docsToc.js';
 
-/** 그룹 하나를 흉내 낸다. 테스트 환경에 DOM이 없어서 필요한 메서드만 둔다 */
+/** 그룹 하나를 흉내 낸다. 테스트 환경에 DOM이 없어서 필요한 메서드만 둔다. 사이드바처럼 링크는 문법 페이지 주소 전체를 쓴다 */
 function fakeGroup(name, children) {
   const listeners = {};
   const nameLink = {
-    getAttribute: () => `#${name}`,
+    getAttribute: () => `/docs/syntax#${name}`,
     addEventListener: (type, handler) => { listeners[type] = handler; },
   };
-  const links = [nameLink, ...children.map((id) => ({ getAttribute: () => `#${id}` }))];
+  const links = [nameLink, ...children.map((id) => ({ getAttribute: () => `/docs/syntax#${id}` }))];
   return {
     open: false,
     querySelectorAll: () => links,
@@ -17,11 +17,11 @@ function fakeGroup(name, children) {
   };
 }
 
-function fakePage(hash, groups) {
+function fakePage(hash, groups, pathname = '/docs/syntax') {
   const listeners = {};
   const doc = { querySelectorAll: () => groups };
   const win = {
-    location: { hash },
+    location: { hash, pathname },
     addEventListener: (type, handler) => { listeners[type] = handler; },
     navigate(nextHash) {
       this.location.hash = nextHash;
@@ -34,7 +34,7 @@ function fakePage(hash, groups) {
 const attribute = () => ({ element: { open: false }, sectionIds: ['attribute', 'types', 'constraints'] });
 const relationship = () => ({ element: { open: false }, sectionIds: ['relationship', 'nary'] });
 
-describe('문서 목차 그룹', () => {
+describe('문서 사이드바의 문법 절 그룹', () => {
   describe('주소에 맞춰 펼치기', () => {
     it('주소의 절이 그룹의 하위 절이면 그 그룹만 펼친다', () => {
       // given
@@ -94,6 +94,18 @@ describe('문서 목차 그룹', () => {
 
       // then
       expect(group.open).toBe(true);
+    });
+
+    it('문법 페이지가 아니면 같은 이름의 #절이 있어도 문법 절 그룹을 펼치지 않는다', () => {
+      // given
+      const group = fakeGroup('attribute', ['types']);
+      const { doc, win } = fakePage('#types', [group], '/docs/faq');
+
+      // when
+      initDocsToc(doc, win);
+
+      // then
+      expect(group.open).toBe(false);
     });
 
     it('목차에서 하위 절로 이동하면 그 그룹을 펼친다', () => {

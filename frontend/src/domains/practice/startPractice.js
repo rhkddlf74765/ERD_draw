@@ -18,6 +18,22 @@ export function isPracticeStartRequested(search) {
 }
 
 /**
+ * 지금 연 작업 공간에서 실습 안내를 띄울지 정한다.
+ * 실습은 실습을 시작한 작업 공간에서만 진행한다. 편집기 안에서 다른 작업 공간으로 옮겨도 주소의 practice 표시는 남기 때문에,
+ * 주소만 보면 실습과 관계없는 작업 공간에서 실습이 이어지고 그 작업 공간의 줄로 단계가 다시 계산된다.
+ *
+ * @param {string|number|null|undefined} practiceWorkspaceId 실습을 시작한 작업 공간 id. 실습 중이 아니면 null
+ * @param {string|number|null|undefined} workspaceId 지금 연 작업 공간 id
+ * @returns {boolean} 실습 작업 공간이면 true
+ */
+export function isPracticeWorkspace(practiceWorkspaceId, workspaceId) {
+  if (practiceWorkspaceId == null || workspaceId == null) {
+    return false;
+  }
+  return String(practiceWorkspaceId) === String(workspaceId);
+}
+
+/**
  * 편집기에서 실습 작업 공간을 준비하고, 주소를 실습 안내 주소로 바꾼다.
  * 주소를 바꿔 두는 이유: 새로 고치거나 뒤로 왔을 때 준비(줄 비우기)가 다시 돌지 않고 안내만 이어서 보이게 하기 위해서다.
  *
