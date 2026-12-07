@@ -36,7 +36,7 @@ public final class RelationalModelStateMapper {
     ) {
         Objects.requireNonNull(
                 tables,
-                "tables는 null일 수 없습니다."
+                "tables must not be null."
         );
 
         return tables.stream()
@@ -49,7 +49,7 @@ public final class RelationalModelStateMapper {
     ) {
         Objects.requireNonNull(
                 table,
-                "SchemaTable은 null일 수 없습니다."
+                "SchemaTable must not be null."
         );
 
         List<RelationalColumnState> columns =
@@ -221,7 +221,7 @@ public final class RelationalModelStateMapper {
         if (value == null) {
 
             throw new IllegalStateException(
-                    "DefaultConstraint는 정확히 하나의 값을 가져야 합니다."
+                    "DefaultConstraint must have exactly one value."
             );
         }
 
@@ -387,7 +387,7 @@ public final class RelationalModelStateMapper {
         SchemaTable referencedTable =
                 Objects.requireNonNull(
                         group.getReferencedTable(),
-                        "Foreign Key referencedTable은 null일 수 없습니다."
+                        "Foreign key referencedTable must not be null."
                 );
 
         return new ForeignKeyConstraintState(

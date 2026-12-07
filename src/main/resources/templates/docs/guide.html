@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/* Quick start (/docs/guide) */-->
+  <th:block th:fragment="content">
+    <p class="docs-lead">From an empty workspace to SQL in about 10 minutes. You will build a small library: members borrow books.</p>
+
+    <div class="docs-note"><strong>Note</strong> You need an account to use the editor. <a href="/signup?returnTo=/docs/guide">Sign up</a> first, then come back here.</div>
+
+    <ol class="docs-steps">
+      <li>
+        <h3>Create a workspace</h3>
+        <p>After you log in, the workspace page opens. Type <code>library</code> in the name field, click <strong>Create</strong>, then <strong>Open</strong> next to the new workspace.</p>
+        <figure th:replace="~{fragments/docs-parts :: figure('quick-start-workspace-list.png', 'Screenshot', 'Workspace list',
+          'Crop of the workspace page. Number 1 on the name field, 2 on Create, 3 on Open next to the new workspace.')}"></figure>
+      </li>
+      <li>
+        <h3>Add the first entity</h3>
+        <p>Type each line in the DSL Editor and press Enter after each one.</p>
+        <pre class="docs-code"><code>Entity Member
+id INT PK
+name VARCHAR NOT NULL</code></pre>
+        <figure th:replace="~{fragments/docs-parts :: figure('quick-start-first-entity.gif', 'GIF', 'Typing a line updates the diagram',
+          'Short GIF, 5 seconds or less: type &quot;Entity Member&quot;, press Enter, a rectangle appears. Then the two attribute ellipses appear.')}"></figure>
+      </li>
+      <li>
+        <h3>Add a second entity</h3>
+        <pre class="docs-code"><code>Entity Book
+isbn VARCHAR PK
+title VARCHAR NOT NULL</code></pre>
+        <p>Every entity that will take part in a relationship needs a <code>PK</code> attribute.</p>
+      </li>
+      <li>
+        <h3>Connect them</h3>
+        <pre class="docs-code"><code>Relation Borrows [Member ONE PARTIAL] -- [Book MANY PARTIAL]</code></pre>
+        <p>Read it as: one member borrows many books, and neither side has to take part.</p>
+        <figure th:replace="~{fragments/docs-parts :: figure('quick-start-er-diagram.svg', 'SVG export', 'ER diagram after step 4',
+          'Export SVG of the diagram: Member and Book rectangles joined by the Borrows diamond, with the arrow pointing to Member (the ONE side).')}"></figure>
+      </li>
+      <li>
+        <h3>Generate the relational model</h3>
+        <p>Click <strong>Generate</strong> on the Relational Model panel. Book now has a foreign key <code>Borrows.Member.id</code> that points to Member.</p>
+        <figure th:replace="~{fragments/docs-parts :: figure('quick-start-relational-model.png', 'Screenshot', 'Relational model',
+          'Relational Model panel with Member and Book tables. Number 1 on the Generate button, 2 on the Borrows.Member.id column.')}"></figure>
+      </li>
+      <li>
+        <h3>Get the SQL</h3>
+        <p>Click <strong>Get SQL</strong>, then <strong>Copy</strong>. You will see "SQL copied."</p>
+        <figure th:replace="~{fragments/docs-parts :: figure('quick-start-sql-panel.png', 'Screenshot', 'SQL panel',
+          'SQL panel showing the CREATE TABLE statements. Number 1 on Get SQL, 2 on Copy.')}"></figure>
+      </li>
+    </ol>
+
+    <section class="docs-section" id="line-not-applied">
+      <h2>If a line does not apply</h2>
+      <p>A line with an error is not applied. Check <a href="/docs/common-errors">Common errors</a>, fix the line and press Enter again.</p>
+    </section>
+
+    <section class="docs-section" id="next">
+      <h2>Next</h2>
+      <div class="docs-cards">
+        <a class="docs-card" href="/docs/syntax"><span class="docs-card-title">DSL syntax</span><span class="docs-card-text">Composite, multivalued and three-way relationships.</span></a>
+        <a class="docs-card" href="/docs/mapping"><span class="docs-card-title">Mapping rules</span><span class="docs-card-text">Why Book got that foreign key.</span></a>
+      </div>
+    </section>
+  </th:block>
+</body>
+</html>

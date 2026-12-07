@@ -105,9 +105,12 @@ public class WorkSpaceLifecycleService {
 
     /**
      * 사용자가 소유한 워크스페이스를 삭제한다.
+     * 워크스페이스 행만 지우면 딸린 줄, 스키마, 관계형 테이블, 다이어그램, 상태는 DB 외래 키(ON DELETE CASCADE, V3)가
+     * 같은 트랜잭션 안에서 함께 지운다. 그래서 여기서 따로 지우지 않는다.
      *
      * @param userId 인증된 사용자 id
      * @param workspaceId 삭제할 워크스페이스 id
+     * @throws IllegalArgumentException 사용자나 그 사용자의 워크스페이스가 없는 경우
      */
     @Transactional
     public void deleteWorkspace(Long userId, Long workspaceId) {

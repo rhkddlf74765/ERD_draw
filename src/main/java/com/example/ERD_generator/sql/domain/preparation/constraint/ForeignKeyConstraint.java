@@ -38,13 +38,13 @@ public record ForeignKeyConstraint(
 
         if (localColumns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Foreign Key에는 최소 하나의 local column이 필요합니다."
+                    "A foreign key needs at least one local column."
             );
         }
 
         if (referencedColumns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Foreign Key에는 최소 하나의 referenced column이 필요합니다."
+                    "A foreign key needs at least one referenced column."
             );
         }
 
@@ -52,13 +52,13 @@ public record ForeignKeyConstraint(
                 != referencedColumns.size()) {
 
             throw new IllegalArgumentException(
-                    "Foreign Key의 local column과 referenced column 개수는 같아야 합니다."
+                    "Foreign key local and referenced column counts must match."
             );
         }
 
         if (referencedTable.isBlank()) {
             throw new IllegalArgumentException(
-                    "referencedTable은 비어 있을 수 없습니다."
+                    "referencedTable must not be blank."
             );
         }
 
@@ -78,7 +78,7 @@ public record ForeignKeyConstraint(
         for (String localColumn : localColumns) {
             if (!tableColumnNames.contains(localColumn)) {
                 throw new IllegalArgumentException(
-                        "Foreign Key local column이 Table에 존재하지 않습니다: "
+                        "Foreign key local column does not exist in the table: "
                                 + localColumn
                 );
             }
@@ -92,7 +92,7 @@ public record ForeignKeyConstraint(
 
         if (column.isBlank()) {
             throw new IllegalArgumentException(
-                    "Foreign Key column 이름은 비어 있을 수 없습니다."
+                    "Foreign key column name must not be blank."
             );
         }
     }

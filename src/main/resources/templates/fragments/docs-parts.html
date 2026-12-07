@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--/*
+    문서 페이지들이 함께 쓰는 조각.
+    코드 블록, 번호 단계, 카드 링크, 안내 박스, 미니 테이블 카드, FAQ 접기는 로직이 없어서 CSS 클래스(style.css의 문서 절)로만 만든다.
+    여기에는 서버가 판단해야 하는 것(그림 파일이 있는지)과 여러 페이지가 같은 마크업을 써야 하는 것(페이지 의견 위젯)만 둔다.
+  */-->
+
+  <!--/*
+    그림 자리.
+    image: static/docs/images/에 넣을 파일명. 파일이 있으면 그림을, 없으면 같은 크기의 자리표시를 그린다
+    kind : 자리표시 맨 위 작은 글씨 (Screenshot, GIF, SVG export, Result)
+    title: 그림 제목. 그림의 alt로도 쓴다
+    text : 무엇을 어떤 상태로 찍을지
+  */-->
+  <figure class="docs-figure" th:fragment="figure(image, kind, title, text)" th:attr="data-image=${image}">
+    <img th:if="${@docsImages.exists(image)}" th:src="@{|/docs/images/${image}|}" th:alt="${title}" loading="lazy" />
+    <div class="docs-figure-placeholder" th:unless="${@docsImages.exists(image)}">
+      <span class="docs-figure-kind" th:text="${kind}">Screenshot</span>
+      <span class="docs-figure-title" th:text="${title}">Title</span>
+      <span class="docs-figure-text" th:text="${text}">What to capture</span>
+    </div>
+  </figure>
+
+  <!--/*
+    사이드바의 DSL syntax 절 목록. 문법 페이지(syntax.html)의 절 id와 맞춘다.
+    다른 페이지에서도 바로 그 절로 가도록 주소 전체(/docs/syntax#절)를 쓴다. Attribute, Relationship은 하위 절을 한 번 더 접는다
+  */-->
+  <ul th:fragment="syntaxToc">
+    <li><a href="/docs/syntax#cheat-sheet">Cheat sheet</a></li>
+    <li><a href="/docs/syntax#overview">Overview</a></li>
+    <li><a href="/docs/syntax#entity">Entity</a></li>
+    <li>
+      <details class="docs-toc-group">
+        <summary><a href="/docs/syntax#attribute">Attribute</a></summary>
+        <ul>
+          <li><a href="/docs/syntax#types">Types</a></li>
+          <li><a href="/docs/syntax#constraints">Constraints</a></li>
+          <li><a href="/docs/syntax#composite">Composite attribute</a></li>
+          <li><a href="/docs/syntax#multivalued">Multivalued attribute</a></li>
+        </ul>
+      </details>
+    </li>
+    <li>
+      <details class="docs-toc-group">
+        <summary><a href="/docs/syntax#relationship">Relationship</a></summary>
+        <ul>
+          <li><a href="/docs/syntax#nary">N-ary relationship</a></li>
+          <li><a href="/docs/syntax#recursive">Recursive relationship</a></li>
+          <li><a href="/docs/syntax#relationship-attributes">Relationship attributes</a></li>
+        </ul>
+      </details>
+    </li>
+    <li><a href="/docs/syntax#full-example">Full example</a></li>
+  </ul>
+
+  <!--/* 페이지 의견 위젯. 동작은 views/docs/pageFeedback.js가 붙인다 */-->
+  <section class="docs-feedback" aria-label="Page feedback" th:fragment="pageFeedback" data-page-feedback>
+    <div class="docs-feedback-ask" data-feedback-step="ask">
+      <span class="docs-feedback-question">Was this page helpful?</span>
+      <button type="button" class="docs-feedback-btn" data-feedback-answer="yes">Yes</button>
+      <button type="button" class="docs-feedback-btn" data-feedback-answer="no">No</button>
+    </div>
+    <form class="docs-feedback-form" data-feedback-step="comment" hidden>
+      <div class="docs-feedback-head">
+        <label class="docs-feedback-label" for="docs-feedback-input">What was missing or wrong?</label>
+        <!--/* No를 잘못 눌렀을 때 새로고침 없이 처음 질문으로 돌아간다 (입력 칸에서 Esc도 같다) */-->
+        <button type="button" class="docs-feedback-close" data-feedback-cancel aria-label="Cancel" title="Cancel">&times;</button>
+      </div>
+      <div class="docs-feedback-row">
+        <input type="text" id="docs-feedback-input" class="docs-feedback-input" maxlength="500" autocomplete="off" />
+        <button type="submit" class="docs-feedback-btn">Send</button>
+      </div>
+    </form>
+    <p class="docs-feedback-thanks" data-feedback-step="thanks" role="status" hidden>Thanks for your feedback.</p>
+    <p class="docs-feedback-error" data-feedback-error role="alert" hidden>Could not send your feedback. Please try again.</p>
+  </section>
+</body>
+</html>

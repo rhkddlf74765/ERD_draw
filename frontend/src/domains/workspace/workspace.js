@@ -99,7 +99,7 @@ export function resolveDialectChoices(supportedDialects, currentDialect) {
   const current = String(currentDialect ?? '').trim();
 
   if (current && !supported.includes(current)) {
-    choices.unshift({ value: current, label: `${current} (지원 안 함)`, disabled: true });
+    choices.unshift({ value: current, label: `${current} (not supported)`, disabled: true });
   }
 
   return choices;

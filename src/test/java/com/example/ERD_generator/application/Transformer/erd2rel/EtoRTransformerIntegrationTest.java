@@ -1,6 +1,7 @@
 package com.example.ERD_generator.application.Transformer.erd2rel;
 
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.support.TestWorkspaces;
 import com.example.ERD_generator.ERDEngine.Domain.EntityType;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipParticipant;
 import com.example.ERD_generator.ERDEngine.Domain.Relationship.RelationshipType;
@@ -57,10 +58,11 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
     private EntityManager em;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
-    private final Long userId = 100L;
+    private Long userId;
 
     @BeforeEach
     void setUp() {
+        userId = TestWorkspaces.create(em);
         mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
         mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(userId);
     }
