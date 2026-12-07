@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!--
+    첫 화면, 문서, 로그인, 회원가입, 작업 공간 선택이 함께 쓰는 상단 메뉴. 편집 화면(React TopBar)도 같은 링크를 둔다.
+    current : 지금 화면이 메뉴 중 하나면 그 이름(docs). 그 링크에 aria-current를 붙인다
+    right   : 오른쪽에 무엇을 둘지
+              session - 로그인 상태에 따라 Log in·Sign up 또는 이름·Log out (첫 화면, 문서. siteHeader.js가 고른다)
+              signup  - Sign up (로그인 화면)
+              login   - Log in (회원가입 화면)
+              account - 이름·Log out (작업 공간 선택. 로그인한 사람만 보는 화면)
+    returnTo: 로그인·회원가입 뒤 돌아올 경로
+    Workspaces는 첫 화면과 문서에만 둔다. 로그인·회원가입·작업 공간 선택 화면은 그 자체가 작업 공간으로 가는 길이기 때문이다
+  -->
+  <header class="site-header" th:fragment="header(current, right, returnTo)">
+    <div class="landing-header-inner">
+      <a class="landing-brand" th:href="@{/}">ERD Editor</a>
+      <nav class="landing-nav" aria-label="main">
+        <a th:href="@{/docs}" th:aria-current="${current == 'docs'} ? 'page'">Docs</a>
+        <a th:if="${right == 'session'}" th:href="@{/login(returnTo='/workspace/select')}" data-signed-in-href="/workspace/select">Workspaces</a>
+        <a href="https://github.com/rhkddlf74765/ERD_draw">GitHub</a>
+      </nav>
+
+      <div class="landing-actions" id="landing-actions" data-session="pending" th:if="${right == 'session'}">
+        <a class="landing-link-btn" th:href="@{/login(returnTo=${returnTo})}" id="landing-login-link">Log in</a>
+        <a class="landing-pill landing-pill-light" th:href="@{/signup(returnTo=${returnTo})}" id="landing-signup-link">Sign up</a>
+      </div>
+
+      <div class="landing-actions" th:if="${right == 'signup'}">
+        <a class="landing-pill landing-pill-light" th:href="@{/signup(returnTo=${returnTo})}">Sign up</a>
+      </div>
+
+      <div class="landing-actions" th:if="${right == 'login'}">
+        <a class="landing-link-btn" th:href="@{/login}" data-login-link>Log in</a>
+      </div>
+
+      <!-- 이름은 스크립트가 넣는다. session이면 로그인했을 때만 보이고, account면 이름을 넣을 때까지 자리만 두고 숨긴다 -->
+      <div class="landing-actions landing-account" id="landing-account" th:if="${right == 'session'}" hidden>
+        <span class="landing-account-name" id="landing-account-name"></span>
+        <button type="button" class="landing-pill landing-pill-light" id="landing-logout-btn">Log out</button>
+      </div>
+      <div class="landing-actions landing-account" id="landing-account" th:if="${right == 'account'}" data-session="pending">
+        <span class="landing-account-name" id="landing-account-name"></span>
+        <button type="button" class="landing-pill landing-pill-light" id="landing-logout-btn">Log out</button>
+      </div>
+    </div>
+  </header>
+</body>
+</html>

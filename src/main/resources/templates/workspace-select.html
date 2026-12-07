@@ -8,17 +8,16 @@
   <link rel="stylesheet" th:href="@{/public/css/style.css}" />
 </head>
 <body class="auth-page workspace-select-page">
+  <header th:replace="~{fragments/site-header :: header(null, 'account', null)}"></header>
   <main class="workspace-select-shell" data-session="pending">
     <section class="workspace-select-card">
       <div class="workspace-select-header">
         <div>
-          <div class="auth-brand">ERD Editor</div>
           <h1>Select a workspace</h1>
           <p class="auth-description">
             Choose the workspace you want to work in. Existing work is restored when you open it.
           </p>
         </div>
-        <button type="button" class="toolbar-btn" id="workspace-select-logout-btn">Log out</button>
       </div>
 
       <div class="workspace-select-create">

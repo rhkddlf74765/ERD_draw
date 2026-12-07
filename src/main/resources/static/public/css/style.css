@@ -447,14 +447,37 @@ button {
   gap: 18px;
 }
 
-.brand-block {
-  margin-right: 10px;
-}
-
+/* 첫 화면 상단 메뉴(.landing-brand)와 같은 크기 */
 .brand-title {
-  font-size: 1.7rem;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1;
+}
+
+/* 첫 화면 상단 메뉴(.landing-nav)와 같은 모양. Workspaces만 버튼이라 버튼 모양을 지운다 */
+.topbar-nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.topbar-nav a,
+.topbar-nav button {
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--landing-muted);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.topbar-nav a:hover,
+.topbar-nav button:hover {
+  color: var(--landing-text);
 }
 
 .brand-home-link {
@@ -465,18 +488,6 @@ button {
 
 .brand-home-link:hover {
   color: var(--line-strong);
-}
-
-.brand-subtitle {
-  margin-top: 6px;
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.toolbar-menu {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .toolbar-btn,
@@ -1216,6 +1227,22 @@ button {
   width: min(460px, 100%);
 }
 
+/* 로그인·회원가입·작업 공간 선택 화면의 상단 메뉴. 맨 위에 붙이고, 카드는 남은 공간 가운데에 둔다 */
+.auth-page:has(> .site-header) {
+  grid-template-rows: auto 1fr;
+  padding: 0;
+}
+
+.auth-page > .site-header {
+  justify-self: stretch;
+  align-self: start;
+}
+
+.auth-page:has(> .site-header) > .auth-shell {
+  padding: 24px 24px 64px;
+  box-sizing: border-box;
+}
+
 .auth-card {
   background: var(--panel);
   padding: 34px;
@@ -1304,6 +1331,17 @@ button {
 
 .workspace-select-page {
   padding: 32px 16px;
+}
+
+.workspace-select-page:has(> .site-header) {
+  padding: 0;
+}
+
+.workspace-select-page:has(> .site-header) > .workspace-select-shell {
+  width: 100%;
+  padding: 8px 16px 64px;
+  box-sizing: border-box;
+  align-self: start;
 }
 
 .workspace-select-shell {
@@ -1778,9 +1816,15 @@ button {
   .topbar {
     height: auto;
     padding: 18px 20px;
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 14px;
+  }
+
+  /* 로고와 메뉴는 한 줄에 두고, Dialect·Log out만 다음 줄로 내린다. 아래 main-container 높이가 두 줄 상단바를 기준으로 한다 */
+  .topbar-right {
+    flex-basis: 100%;
+    justify-content: flex-end;
   }
 
   .topbar-left,

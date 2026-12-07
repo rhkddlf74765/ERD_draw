@@ -19,7 +19,7 @@ public class UnsupportedSqlDialectException extends BusinessException {
      * @param dialect 요청한 방언
      */
     public UnsupportedSqlDialectException(SqlDialect dialect) {
-        super("지원하지 않는 SQL 방언입니다: " + dialect, ErrorCode.UNSUPPORTED_SQL_DIALECT);
+        super("Unsupported SQL dialect: " + dialect, ErrorCode.UNSUPPORTED_SQL_DIALECT);
         this.dialect = dialect;
     }
 }

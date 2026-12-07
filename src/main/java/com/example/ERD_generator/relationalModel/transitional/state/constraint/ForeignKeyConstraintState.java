@@ -16,38 +16,38 @@ public record ForeignKeyConstraintState(
     public ForeignKeyConstraintState {
         Objects.requireNonNull(
                 localColumns,
-                "localColumns는 null일 수 없습니다."
+                "localColumns must not be null."
         );
 
         Objects.requireNonNull(
                 referencedColumns,
-                "referencedColumns는 null일 수 없습니다."
+                "referencedColumns must not be null."
         );
 
         if (referencedTable == null
                 || referencedTable.isBlank()) {
             throw new IllegalArgumentException(
-                    "referencedTable은 비어 있을 수 없습니다."
+                    "referencedTable must not be blank."
             );
         }
 
         if (localColumns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Foreign Key는 최소 하나의 컬럼을 가져야 합니다."
+                    "A foreign key needs at least one column."
             );
         }
 
         if (localColumns.size()
                 != referencedColumns.size()) {
             throw new IllegalArgumentException(
-                    "local/referenced 컬럼 개수는 같아야 합니다."
+                    "Local and referenced column counts must match."
             );
         }
 
         if (new HashSet<>(localColumns).size()
                 != localColumns.size()) {
             throw new IllegalArgumentException(
-                    "Foreign Key local column은 중복될 수 없습니다."
+                    "Foreign key local columns must not repeat."
             );
         }
 

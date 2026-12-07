@@ -3,7 +3,8 @@ import { fetchCurrentSession, signup } from '../services/authApi.js';
 // 회원가입 뒤에는 로그인 화면으로 간다. 이 화면이 받은 returnTo를 로그인 화면에 그대로 넘겨,
 // 로그인 뒤 원래 화면으로 돌아가게 한다. 값의 검증은 로그인 화면(서버)이 한다
 const loginUrl = buildLoginUrl(new URLSearchParams(window.location.search).get('returnTo'));
-document.getElementById('signup-login-link')?.setAttribute('href', loginUrl);
+// 카드 아래 링크와 상단 메뉴의 Log in 모두 같은 주소로 보낸다
+document.querySelectorAll('#signup-login-link, [data-login-link]').forEach((link) => link.setAttribute('href', loginUrl));
 
 const existingSession = await fetchCurrentSession();
 if (existingSession) {

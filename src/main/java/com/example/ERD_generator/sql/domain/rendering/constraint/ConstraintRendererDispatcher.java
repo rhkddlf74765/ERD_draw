@@ -33,7 +33,7 @@ public final class ConstraintRendererDispatcher {
 
             if (previous != null) {
                 throw new IllegalArgumentException(
-                        "동일한 constraint type에 Renderer가 중복 등록되었습니다: "
+                        "Renderer registered twice for the same constraint type: "
                                 + renderer.constraintType().getSimpleName()
                 );
             }
@@ -99,7 +99,7 @@ public final class ConstraintRendererDispatcher {
 
         if (renderer == null) {
             throw new IllegalStateException(
-                    "등록된 ConstraintRenderer가 없습니다: "
+                    "No ConstraintRenderer registered for: "
                             + constraint
                             .getClass()
                             .getSimpleName()

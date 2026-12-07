@@ -15,7 +15,7 @@ public record PrimaryKeyConstraint(
 
         if (columns.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Primary Key에는 최소 하나의 column이 필요합니다."
+                    "A primary key needs at least one column."
             );
         }
 
@@ -31,7 +31,7 @@ public record PrimaryKeyConstraint(
         for (String column : columns) {
             if (!tableColumnNames.contains(column)) {
                 throw new IllegalArgumentException(
-                        "Primary Key column이 Table에 존재하지 않습니다: "
+                        "Primary key column does not exist in the table: "
                                 + column
                 );
             }
@@ -45,7 +45,7 @@ public record PrimaryKeyConstraint(
 
         if (column.isBlank()) {
             throw new IllegalArgumentException(
-                    "Primary Key column 이름은 비어 있을 수 없습니다."
+                    "Primary key column name must not be blank."
             );
         }
     }

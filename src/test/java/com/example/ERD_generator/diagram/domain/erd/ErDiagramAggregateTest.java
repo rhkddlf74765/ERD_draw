@@ -746,7 +746,7 @@ public class ErDiagramAggregateTest {
         )
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(
-                        "적용할 수 없는 shape"
+                        "cannot use shape"
                 );
     }
 

@@ -43,7 +43,7 @@ public class CompositeColumnGroup extends AbstractColumnGroup{
                 .anyMatch(member -> Objects.equals(member.getColumn(), column));
 
         if (alreadyExists) {
-            throw new IllegalArgumentException("같은 복합 컬럼 그룹에 동일 컬럼을 중복 추가할 수 없습니다: " + column.getName());
+            throw new IllegalArgumentException("Column is already in this composite column group: " + column.getName());
         }
 
         members.add(new CompositeColumnMember(this, column, members.size()));
@@ -56,7 +56,7 @@ public class CompositeColumnGroup extends AbstractColumnGroup{
 
     private void validateColumnOwnership(SchemaColumn column) {
         if (ownerTable != null && !Objects.equals(column.getOwnerTable(), ownerTable)) {
-            throw new IllegalArgumentException("복합 컬럼 그룹에는 같은 테이블의 컬럼만 포함될 수 있습니다.");
+            throw new IllegalArgumentException("A composite column group can only hold columns of one table.");
         }
     }
 
@@ -66,7 +66,7 @@ public class CompositeColumnGroup extends AbstractColumnGroup{
                 .anyMatch(column -> !Objects.equals(column.getOwnerTable(), table));
 
         if (invalid) {
-            throw new IllegalArgumentException("복합 컬럼 그룹에 다른 테이블의 컬럼이 포함되어 있습니다.");
+            throw new IllegalArgumentException("The composite column group holds a column of another table.");
         }
     }
 

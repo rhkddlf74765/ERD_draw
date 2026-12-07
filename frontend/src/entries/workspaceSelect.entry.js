@@ -5,13 +5,14 @@ import {
   selectWorkspace,
 } from '../services/workspaceApi.js';
 import { PRACTICE_START_URL } from '../domains/practice/startPractice.js';
+import { formatUpdatedAt } from '../views/workspaceSelect/formatUpdatedAt.js';
 
 const listRoot = document.getElementById('workspace-select-list');
 const emptyState = document.getElementById('workspace-empty-state');
 const message = document.getElementById('workspace-select-message');
 const nameInput = document.getElementById('workspace-name-input');
 const createButton = document.getElementById('workspace-create-btn');
-const logoutButton = document.getElementById('workspace-select-logout-btn');
+const logoutButton = document.getElementById('landing-logout-btn');
 const practiceButton = document.getElementById('practice-start-btn');
 
 // 예전 실습 주소(?start=practice)로 온 북마크·로그인 복귀는 편집기의 실습 주소로 넘긴다.
@@ -23,6 +24,7 @@ if (new URLSearchParams(window.location.search).get('start') === 'practice') {
   // 로그인이 확인되고 목록까지 그린 뒤에 화면을 보여 준다. 먼저 보여 주면 로그인으로 넘어가거나 목록이 채워질 때 화면이 번쩍인다
   const session = await requireSession();
   if (session) {
+    showAccount(session);
     showPracticeFailureIfAny();
     await renderWorkspaces();
     document.querySelector('.workspace-select-shell')?.removeAttribute('data-session');
@@ -58,6 +60,19 @@ logoutButton?.addEventListener('click', () => logout());
 practiceButton?.addEventListener('click', () => {
   window.location.href = PRACTICE_START_URL;
 });
+
+/**
+ * 상단 메뉴 오른쪽에 로그인한 사람의 이름을 넣고 보여 준다. 이름을 넣기 전에는 자리만 두고 숨겨 둔다.
+ *
+ * @param {{name: string}} session 로그인한 사용자
+ */
+function showAccount(session) {
+  const name = document.getElementById('landing-account-name');
+  if (name) {
+    name.textContent = session.name;
+  }
+  document.getElementById('landing-account')?.removeAttribute('data-session');
+}
 
 /**
  * 편집기에서 실습 준비에 실패해 돌아왔으면(?practice=failed) 안내를 보여 준다.
@@ -153,7 +168,7 @@ function appendSelectedBadge(root, workspace) {
 
 function appendUpdatedAt(root, workspace) {
   const updatedAt = document.createElement('span');
-  updatedAt.textContent = `Updated: ${formatDate(workspace.updatedAt)}`;
+  updatedAt.textContent = `Updated: ${formatUpdatedAt(workspace.updatedAt)}`;
   root.appendChild(updatedAt);
 }
 
@@ -176,24 +191,4 @@ function setMessage(text, isError) {
 
   message.textContent = text;
   message.className = `auth-message visible${isError ? ' error' : ''}`;
-}
-
-function formatDate(value) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return new Intl.DateTimeFormat('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
 }

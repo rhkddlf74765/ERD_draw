@@ -27,22 +27,34 @@ public class RelationalValidator {
     private void checkCircularDependencies(List<SchemaTable> tables) {
     }
 
+    /**
+     * 한 테이블 안에 같은 이름의 컬럼이 없는지 확인한다.
+     *
+     * @param table 확인할 테이블
+     * @throws IllegalStateException 같은 이름의 컬럼이 두 개 이상인 경우
+     */
     private void checkColumnNameDuplication(SchemaTable table) {
         Set<String> columnNames = new HashSet<>();
         for (SchemaColumn column : table.getColumns()) {
             if (!columnNames.add(column.getName())) {
-                throw new IllegalStateException("무결성 위반: 테이블 " + table.getTableName() + "에 중복된 컬럼명 " + column.getName() +
-                        "존재");
+                throw new IllegalStateException("Integrity violation: table '" + table.getTableName()
+                        + "' has duplicate column '" + column.getName() + "'");
             }
         }
     }
 
+    /**
+     * 테이블에 기본 키가 있는지 확인한다.
+     *
+     * @param table 확인할 테이블
+     * @throws IllegalStateException 기본 키가 없는 경우
+     */
     private void checkPrimaryKeyExists(SchemaTable table) {
 
         boolean hasPk = table.hasPrimaryKey();
 
         if (!hasPk)
-            throw new IllegalStateException("무결성 위반: 테이블 '" + table.getTableName() + "'에 Primary Key가 정의되지 않았습니다.");
+            throw new IllegalStateException("Integrity violation: table '" + table.getTableName() + "' has no primary key.");
 
     }
 
