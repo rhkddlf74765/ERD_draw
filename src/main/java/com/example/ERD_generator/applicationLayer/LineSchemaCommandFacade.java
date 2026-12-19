@@ -23,11 +23,34 @@ class LineSchemaCommandFacade {
     private final ErdEngine erdEngine;
     private final LineSchemaQueryService lineSchemaQueryService;
 
+    /**
+     * 줄을 파싱해 새 스키마 요소를 만든다.
+     * 요소는 사용자가 마지막으로 선택한 작업 공간이 아니라 줄이 속한 작업 공간에 저장한다.
+     *
+     * @param request 입력한 줄
+     * @param line    요소와 연결할 줄
+     * @return 생성 결과
+     * @throws ParseException 줄을 파싱할 수 없는 경우
+     */
     SchemaCreateResult add(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {
         ParsedDTO parsedDTO = parse(request);
-        return (SchemaCreateResult) erdEngine.create(SchemaCommandFactory.create(parsedDTO, resolveOwnerElementId(parsedDTO, line)));
+        return (SchemaCreateResult) erdEngine.create(SchemaCommandFactory.create(
+                parsedDTO,
+                resolveOwnerElementId(parsedDTO, line),
+                line.getWorkSpaceId()
+        ));
     }
 
+    /**
+     * 줄을 다시 파싱해 연결된 스키마 요소를 고친다.
+     * 요소는 사용자가 마지막으로 선택한 작업 공간이 아니라 줄이 속한 작업 공간에서 찾는다.
+     *
+     * @param request 고친 줄
+     * @param line    요소와 연결된 줄
+     * @return 수정 결과
+     * @throws IllegalArgumentException 줄이 요소와 연결되어 있지 않은 경우
+     * @throws ParseException 줄을 파싱할 수 없는 경우
+     */
     SchemaUpdateResult update(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {
         if (line.getSchemaElementId() == null) {
             throw new IllegalArgumentException("line does not reference a schema element: " + line.getLineId());
@@ -37,7 +60,8 @@ class LineSchemaCommandFacade {
         return (SchemaUpdateResult) erdEngine.update(SchemaCommandFactory.update(
                 line.getSchemaElementId(),
                 parsedDTO,
-                resolveOwnerElementId(parsedDTO, line)
+                resolveOwnerElementId(parsedDTO, line),
+                line.getWorkSpaceId()
         ));
     }
 
@@ -65,7 +89,7 @@ class LineSchemaCommandFacade {
 
         Long rootElementId = line.getSchemaElementId();
 
-        List<Long> affectedElementIds = erdEngine.resolveCascadeTargetElementIds(rootElementId);
+        List<Long> affectedElementIds = erdEngine.resolveCascadeTargetElementIds(rootElementId, workspaceId);
 
         List<WorkSpaceLine> affectedLines = lineSchemaQueryService.findLinesByElementIds(workspaceId, affectedElementIds)
                 .stream()
@@ -82,7 +106,7 @@ class LineSchemaCommandFacade {
 
         affectedLines.forEach(WorkSpaceLine::unbind);
 
-        erdEngine.deleteAllInOrder(schemaElementsToDelete);
+        erdEngine.deleteAllInOrder(schemaElementsToDelete, workspaceId);
 
         return new SchemaDeleteResult(removedLineIds, schemaElementsToDelete);
     }

@@ -20,10 +20,17 @@ public sealed interface CreateSchemaCommand
     ParsedDTO parsedDTO();
 
     /**
+     * 생성한 요소를 저장할 작업 공간 id를 반환한다.
+     * 사용자가 마지막으로 선택한 작업 공간이 아니라 요청 주소의 작업 공간이다. 두 탭에서 다른 작업 공간을 편집해도 섞이지 않게 한다.
+     */
+    Long workspaceId();
+
+    /**
      * EntityType 생성을 요청한다.
      */
     record CreateEntityCommand(
-            ParsedEntityDTO parsedDTO
+            ParsedEntityDTO parsedDTO,
+            Long workspaceId
     ) implements CreateSchemaCommand {
     }
 
@@ -31,7 +38,8 @@ public sealed interface CreateSchemaCommand
      * RelationshipType 생성을 요청한다.
      */
     record CreateRelationshipCommand(
-            ParsedRelationshipDTO parsedDTO
+            ParsedRelationshipDTO parsedDTO,
+            Long workspaceId
     ) implements CreateSchemaCommand {
     }
 
@@ -41,7 +49,8 @@ public sealed interface CreateSchemaCommand
      */
     record CreateAttributeCommand(
             ParsedAttributeDTO parsedDTO,
-            Long ownerElementId
+            Long ownerElementId,
+            Long workspaceId
     ) implements CreateSchemaCommand {
     }
 }

@@ -28,6 +28,13 @@ public class AttributeDeleteHandler implements SchemaElementDeleteHandler<Attrib
         attributeRepository.delete(element);
     }
 
+    /**
+     * 지울 속성을 바로 위 소유자에서 떼어 낸다.
+     * 복합 속성의 하위 속성이면 부모 속성에서, 아니면 같은 작업 공간의 엔티티나 관계에서 뗀다.
+     *
+     * @param deletionTarget 지울 속성
+     * @throws IllegalArgumentException 소유 요소가 엔티티나 관계가 아닌 경우
+     */
     private void detachDeletionTarget(Attribute deletionTarget) {
         Attribute compositeParentAttr = deletionTarget.getParentAttribute();
         if (compositeParentAttr != null) {
@@ -35,7 +42,10 @@ public class AttributeDeleteHandler implements SchemaElementDeleteHandler<Attrib
             return;
         }
 
-        SchemaElement owner = schemaElementReader.getAttributeOwner(deletionTarget.getId());
+        SchemaElement owner = schemaElementReader.getAttributeOwner(
+                deletionTarget.getId(),
+                deletionTarget.getWorkspaceId()
+        );
         if (owner instanceof EntityType entity) {
             entity.deleteAttribute(deletionTarget);
             return;

@@ -22,10 +22,18 @@ public class SchemaElementUpdater {
     private final SchemaElementReplaceExecutor replaceExecutor;
 
     /**
-     * 기존 element를 조회하고 visitor를 통해 타입별 update handler에 처리를 위임한다.
+     * 요청한 작업 공간에서 기존 element를 조회하고 visitor를 통해 타입별 update handler에 처리를 위임한다.
+     * 줄 종류가 바뀌었으면 지우고 다시 만든다.
+     *
+     * @param command 수정 command
+     * @return 수정 결과
+     * @throws IllegalArgumentException 그 작업 공간에 고칠 요소가 없는 경우
      */
     public SchemaUpdateResult update(UpdateSchemaCommand command) {
-        SchemaElement existing = schemaElementReader.getSchemaElement(command.targetElementId());
+        SchemaElement existing = schemaElementReader.getSchemaElement(
+                command.targetElementId(),
+                command.workspaceId()
+        );
 
         if (!existing.getEntryType().equals(command.parsedDTO().getEntryType())) {
             Long ownerElementId = command instanceof UpdateSchemaCommand.UpdateAttributeCommand attributeCommand

@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.ERD_generator.applicationLayer.RelationalModelRegenerationUseCase;
 import com.example.ERD_generator.applicationLayer.SchemaCommandOrchestrator;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
-import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.user.Role;
@@ -18,12 +17,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -85,11 +81,8 @@ class WorkspaceDeleteCascadeIntegrationTest extends AbstractIntegrationTest {
 
     private Long userId;
 
-    private MockedStatic<SecurityUtil> securityUtil;
-
     /**
      * 테스트마다 새 사용자를 만든다. 트랜잭션을 되돌리지 않으므로 이메일이 겹치지 않게 한다.
-     * 줄 저장 서비스가 로그인 사용자를 SecurityUtil로 읽으므로 그 값을 이 사용자로 고정한다.
      */
     @BeforeEach
     void setUp() {
@@ -100,16 +93,6 @@ class WorkspaceDeleteCascadeIntegrationTest extends AbstractIntegrationTest {
                 .role(Role.USER)
                 .build();
         userId = userRepository.save(user).getId();
-        securityUtil = Mockito.mockStatic(SecurityUtil.class);
-        securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(userId);
-    }
-
-    /**
-     * SecurityUtil 고정을 푼다.
-     */
-    @AfterEach
-    void tearDown() {
-        securityUtil.close();
     }
 
     @Test
@@ -187,7 +170,6 @@ class WorkspaceDeleteCascadeIntegrationTest extends AbstractIntegrationTest {
      */
     private Long createLibraryWorkspace(String name) throws ParseException {
         Long workspaceId = lifecycleService.createWorkspace(userId, new WorkspaceCreateRequest(name, SqlDialect.POSTGRESQL)).id();
-        securityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
         for (int i = 0; i < LIBRARY_LINES.size(); i++) {
             schemaCommandOrchestrator.upsertLine(workspaceId, new UpsertLineRequest(i + 1, LIBRARY_LINES.get(i)));
         }
