@@ -8,17 +8,29 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import jakarta.servlet.Filter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 /**
- * 권한을 지정하지 않은 경로의 기본 권한이 회원이어도 기존 역할이 그대로 들어갈 수 있는지 실제 서버로 확인한다.
- * 회원 권한이 없는 요청자(게스트)의 거절은 게스트 역할이 생기는 #48에서 검증한다.
+ * 권한을 지정하지 않은 경로의 기본 권한이 회원인지 확인한다.
+ * 기존 역할은 실제 서버로 들어가 보고, 회원 권한이 없는 인증 주체는 아직 토큰으로 만들 수 없어 보안 컨텍스트를 직접 실은 요청으로 확인한다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DisplayName("기본 권한")
@@ -31,6 +43,41 @@ class DefaultMemberRoleIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private JwtProvider jwtProvider;
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    @Qualifier("springSecurityFilterChain")
+    private Filter securityFilterChain;
+
+    private MockMvc mockMvc;
+
+    /**
+     * 보안 필터를 거치는 MockMvc를 만든다.
+     */
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).addFilters(securityFilterChain).build();
+    }
+
+    /**
+     * 회원 권한 없이 인증된 요청자로 GET 요청을 보낸다.
+     * 무상태 설정에서 보안 필터는 요청 속성에 담긴 보안 컨텍스트를 읽으므로, 거기에 인증 정보를 직접 넣는다.
+     *
+     * @param path      요청 경로
+     * @param authority 요청자가 가진 유일한 권한 (예: ROLE_GUEST)
+     * @return 응답 상태 코드
+     * @throws Exception 요청에 실패한 경우
+     */
+    private int getAs(String path, String authority) throws Exception {
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                "non-member", null, List.of(new SimpleGrantedAuthority(authority)));
+        return mockMvc.perform(MockMvcRequestBuilders.get(path).requestAttr(
+                        RequestAttributeSecurityContextRepository.DEFAULT_REQUEST_ATTR_NAME,
+                        new SecurityContextImpl(authentication)))
+                .andReturn().getResponse().getStatus();
+    }
 
     /**
      * GET 요청을 실제 서버로 보낸다.
@@ -84,5 +131,15 @@ class DefaultMemberRoleIntegrationTest extends AbstractIntegrationTest {
 
         // then
         assertThat(status).isEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("회원 권한이 없으면 권한을 지정하지 않은 경로에서 403을 받는다")
+    void nonMemberIsForbiddenOnUnlistedPath() throws Exception {
+        // when
+        int status = getAs("/favicon.ico", "ROLE_GUEST");
+
+        // then
+        assertThat(status).isEqualTo(403);
     }
 }

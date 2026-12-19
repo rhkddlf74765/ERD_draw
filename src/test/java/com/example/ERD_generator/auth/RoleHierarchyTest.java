@@ -58,4 +58,24 @@ class RoleHierarchyTest {
         // then
         assertThat(authorities).containsExactly("ROLE_GUEST");
     }
+
+    @Test
+    @DisplayName("회원은 매니저와 관리자 권한을 얻지 못한다")
+    void userDoesNotReachUpperRoles() {
+        // when
+        List<String> authorities = reachable("ROLE_USER");
+
+        // then
+        assertThat(authorities).containsExactly("ROLE_USER");
+    }
+
+    @Test
+    @DisplayName("매니저는 관리자 권한을 얻지 못한다")
+    void managerDoesNotReachAdmin() {
+        // when
+        List<String> authorities = reachable("ROLE_MANAGER");
+
+        // then
+        assertThat(authorities).doesNotContain("ROLE_ADMIN");
+    }
 }
