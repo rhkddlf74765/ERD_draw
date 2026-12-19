@@ -141,4 +141,49 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
             assertThat(schemaElementRepository.existsEntityOrRelationshipName("R", selectedWorkspaceId)).isFalse();
         }
     }
+
+    @Nested
+    @DisplayName("다른 작업 공간이 선택되어 있을 때 입력한 줄을 고치면")
+    class Update {
+
+        @Test
+        @DisplayName("엔티티 이름이 줄을 입력한 작업 공간에서 바뀐다")
+        void entityIsRenamedInEditingWorkspace() throws ParseException {
+            // given
+            input("Entity Member");
+
+            // when
+            orchestrator.upsertLine(editingWorkspaceId, new UpsertLineRequest(1, "Entity Person"));
+
+            // then
+            assertThat(entityTypeRepository.findByNameAndWorkspaceId("Person", editingWorkspaceId)).isPresent();
+        }
+
+        @Test
+        @DisplayName("속성이 줄을 입력한 작업 공간에서 바뀐다")
+        void attributeIsChangedInEditingWorkspace() throws ParseException {
+            // given
+            input("Entity Member", "id INT PK");
+
+            // when
+            orchestrator.upsertLine(editingWorkspaceId, new UpsertLineRequest(2, "code INT PK"));
+
+            // then
+            assertThat(attributeRepository.findByNameAndWorkspaceId("code", editingWorkspaceId)).isPresent();
+        }
+
+        @Test
+        @DisplayName("관계의 참여자를 줄을 입력한 작업 공간의 엔티티로 바꾼다")
+        void relationshipIsChangedInEditingWorkspace() throws ParseException {
+            // given
+            input("Entity A", "a INT PK", "Entity B", "b INT PK", "Relation R [A ONE TOTAL] -- [B MANY PARTIAL]");
+
+            // when
+            orchestrator.upsertLine(editingWorkspaceId,
+                    new UpsertLineRequest(5, "Relation S [A ONE TOTAL] -- [B ONE PARTIAL]"));
+
+            // then
+            assertThat(schemaElementRepository.existsEntityOrRelationshipName("S", editingWorkspaceId)).isTrue();
+        }
+    }
 }

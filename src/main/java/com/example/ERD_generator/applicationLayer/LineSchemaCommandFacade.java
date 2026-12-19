@@ -41,6 +41,16 @@ class LineSchemaCommandFacade {
         ));
     }
 
+    /**
+     * 줄을 다시 파싱해 연결된 스키마 요소를 고친다.
+     * 요소는 사용자가 마지막으로 선택한 작업 공간이 아니라 줄이 속한 작업 공간에서 찾는다.
+     *
+     * @param request 고친 줄
+     * @param line    요소와 연결된 줄
+     * @return 수정 결과
+     * @throws IllegalArgumentException 줄이 요소와 연결되어 있지 않은 경우
+     * @throws ParseException 줄을 파싱할 수 없는 경우
+     */
     SchemaUpdateResult update(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {
         if (line.getSchemaElementId() == null) {
             throw new IllegalArgumentException("line does not reference a schema element: " + line.getLineId());
@@ -50,7 +60,8 @@ class LineSchemaCommandFacade {
         return (SchemaUpdateResult) erdEngine.update(SchemaCommandFactory.update(
                 line.getSchemaElementId(),
                 parsedDTO,
-                resolveOwnerElementId(parsedDTO, line)
+                resolveOwnerElementId(parsedDTO, line),
+                line.getWorkSpaceId()
         ));
     }
 
