@@ -4,7 +4,6 @@ import com.example.ERD_generator.ERDEngine.repository.AttributeRepository;
 import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
-import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
@@ -18,13 +17,10 @@ import jakarta.transaction.Transactional;
 import java.text.ParseException;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,7 +54,6 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private WorkSpaceLineQueryService lineQueryService;
 
-    private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long editingWorkspaceId;
     private Long selectedWorkspaceId;
 
@@ -85,17 +80,6 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
         editingWorkspaceId = editing.getId();
         selectedWorkspaceId = selected.getId();
 
-        mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(user.getId());
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(selectedWorkspaceId);
-    }
-
-    /**
-     * 정적 mock을 해제한다.
-     */
-    @AfterEach
-    void tearDown() {
-        mockedSecurityUtil.close();
     }
 
     /**

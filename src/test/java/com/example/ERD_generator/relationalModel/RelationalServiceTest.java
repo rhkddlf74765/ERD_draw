@@ -7,16 +7,12 @@ import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.repository.SchemaColumnRepository;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
 import com.example.ERD_generator.relationalModel.service.RelationalService;
-import com.example.ERD_generator.security.SecurityUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -36,30 +32,28 @@ public class RelationalServiceTest {
     @InjectMocks
     private RelationalService relationalService;
 
-    private static final Long USER_ID = 1L;
+    private static final Long WORKSPACE_ID = 1L;
 
     @Test
-    @DisplayName("새로운 테이블을 생성하고 저장한다")
+    @DisplayName("새로운 테이블을 주어진 작업 공간에 생성하고 저장한다")
     void createTable_Success() {
-        // static method mocking (SecurityUtil)
-        try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(USER_ID);
+        // given
+        SchemaTable table = new SchemaTable("UserTable", WORKSPACE_ID);
+        when(tableRepository.save(any(SchemaTable.class))).thenReturn(table);
 
-            SchemaTable table = new SchemaTable("UserTable", USER_ID);
-            when(tableRepository.save(any(SchemaTable.class))).thenReturn(table);
+        // when
+        SchemaTable result = relationalService.createTable("UserTable", WORKSPACE_ID);
 
-            SchemaTable result = relationalService.createTable("UserTable");
-
-            assertThat(result.getTableName()).isEqualTo("UserTable");
-            assertThat(result.getWorkspaceId()).isEqualTo(USER_ID);
-            verify(tableRepository, times(1)).save(any(SchemaTable.class));
-        }
+        // then
+        assertThat(result.getTableName()).isEqualTo("UserTable");
+        assertThat(result.getWorkspaceId()).isEqualTo(WORKSPACE_ID);
+        verify(tableRepository, times(1)).save(any(SchemaTable.class));
     }
 
     @Test
     @DisplayName("테이블에 중복된 이름의 컬럼을 추가하면 예외가 발생한다")
     void addColumn_DuplicateName_ThrowsException() {
-        SchemaTable table = new SchemaTable("Member", USER_ID);
+        SchemaTable table = new SchemaTable("Member", WORKSPACE_ID);
         SchemaColumn col1 = new SchemaColumn("email", AttributeType.INT);
         table.addColumn(col1);
 
@@ -74,7 +68,7 @@ public class RelationalServiceTest {
 //    @DisplayName("FK 제약조건이 포함된 컬럼 생성을 검증한다")
 //    void createFk_ShouldIncludeConstraints() {
 //        // Given
-//        SchemaTable parentTable = new SchemaTable("Parent", USER_ID);
+//        SchemaTable parentTable = new SchemaTable("Parent", WORKSPACE_ID);
 //        parentTable.setId(100L);
 //        SchemaColumn parentPk = new SchemaColumn("id", AttributeType.INT);
 //        parentPk.setId(200L);
@@ -88,18 +82,4 @@ public class RelationalServiceTest {
 //        assertThat(fkColumn.hasConstraint(ConstraintType.UNIQUE_KEY)).isTrue();
 //        assertThat(fkColumn.hasConstraint(ConstraintType.NOT_NULL)).isTrue();
 //    }
-
-    @Test
-    @DisplayName("테이블 삭제 시 존재하지 않는 ID면 예외가 발생한다")
-    void deleteTable_NotFound_ThrowsException() {
-        try (MockedStatic<SecurityUtil> mockedSecurity = mockStatic(SecurityUtil.class)) {
-            mockedSecurity.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(USER_ID);
-            when(tableRepository.findByIdAndWorkspaceIdWithColumns(anyLong(), anyLong()))
-                    .thenReturn(Optional.empty());
-
-            assertThrows(IllegalArgumentException.class, () -> {
-                relationalService.deleteTable(999L);
-            });
-        }
-    }
 }

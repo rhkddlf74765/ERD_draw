@@ -118,7 +118,7 @@ class WorkspaceSchemaCommandControllerTest {
                 .andExpect(jsonPath("$.diagramResult.addedNodes[0].id").value("node-1"))
                 .andExpect(jsonPath("$.diagramResult.addedNodes[0].type").value("ENTITY"));
 
-        verify(workspaceAccessService).ensureSelectedWorkspace(USER_ID, WORKSPACE_ID);
+        verify(workspaceAccessService).ensureWorkspaceOwner(USER_ID, WORKSPACE_ID);
         verify(schemaCommandOrchestrator).upsertLine(eq(WORKSPACE_ID), any());
     }
 
@@ -229,7 +229,7 @@ class WorkspaceSchemaCommandControllerTest {
                 .andExpect(jsonPath("$.lineResult.createdBlankLine.lineId").value("line-blank"))
                 .andExpect(jsonPath("$.diagramResult.removedNodeIds[0]").value("node-1"));
 
-        verify(workspaceAccessService).ensureSelectedWorkspace(USER_ID, WORKSPACE_ID);
+        verify(workspaceAccessService).ensureWorkspaceOwner(USER_ID, WORKSPACE_ID);
         verify(schemaCommandOrchestrator).deleteLine(eq(WORKSPACE_ID), any());
     }
 

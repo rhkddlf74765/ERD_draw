@@ -4,6 +4,7 @@ import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -104,7 +105,7 @@ class RelationalAssemblerTest {
         assembler.assemble(blueprint, context);
 
         verify(relationshipLinker, times(1)).link(eq(childTable), anyList(), eq(keySpec));
-        verify(relationalService, never()).createTable(anyString());
+        verify(relationalService, never()).createTable(anyString(), anyLong());
     }
 
     @Test

@@ -33,7 +33,7 @@ public class SqlGenerationApplicationService {
      * @throws com.example.ERD_generator.exception.UnsupportedSqlDialectException 작업 공간 방언의 생성기가 구현되지 않은 경우
      */
     public SqlGeneratedContent generateSql(Long userId, Long workspaceId) {
-        WorkSpace workSpace = workspaceAccessService.ensureSelectedWorkspace(
+        WorkSpace workSpace = workspaceAccessService.ensureWorkspaceOwner(
                 userId,
                 workspaceId
         );
