@@ -92,7 +92,7 @@ public class SecurityConfig {
      * 인증이 쿠키로 이루어지므로 쓰기 요청은 CSRF 토큰을 확인하고, {@link CrossSiteRequestFilter}가
      * 다른 출처의 쓰기 요청을 한 번 더 막으며, CSP로 허용되지 않은 스크립트와 외부 전송을 차단한다.
      * HSTS는 전송 계층 정책이라 TLS를 처리하는 nginx가 맡고, 앱은 붙이지 않는다.
-     * 따로 열지 않은 경로는 회원 권한이 있어야 통과한다.
+     * 권한을 지정하지 않은 경로는 회원 권한이 있어야 통과한다.
      *
      * @param http                Spring Security 설정 빌더
      * @param csrfTokenRepository CSRF 토큰 쿠키 저장소
@@ -126,7 +126,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/error").permitAll()
                         .requestMatchers(MEMBER_AND_GUEST_PATHS).hasRole("USER")
-                        // 따로 열지 않은 경로는 회원만 쓴다. 새 API에 권한을 지정하지 않아도 회원이 아닌 요청자는 들어오지 못한다
+                        // 권한을 지정하지 않은 경로는 회원만 쓴다. 새 API에 권한 지정을 빠뜨려도 회원이 아닌 요청자는 들어오지 못한다
                         .anyRequest().hasRole("USER"))
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(securityErrorHandler)

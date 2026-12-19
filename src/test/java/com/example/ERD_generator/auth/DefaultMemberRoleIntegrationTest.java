@@ -17,7 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
- * 따로 열지 않은 경로의 기본 권한이 회원이어도 기존 역할이 그대로 들어갈 수 있는지 실제 서버로 확인한다.
+ * 권한을 지정하지 않은 경로의 기본 권한이 회원이어도 기존 역할이 그대로 들어갈 수 있는지 실제 서버로 확인한다.
  * 회원 권한이 없는 요청자(게스트)의 거절은 게스트 역할이 생기는 #48에서 검증한다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -50,7 +50,7 @@ class DefaultMemberRoleIntegrationTest extends AbstractIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(Role.class)
-    @DisplayName("모든 기존 역할은 따로 열지 않은 경로에 들어갈 수 있다")
+    @DisplayName("모든 기존 역할은 권한을 지정하지 않은 경로에 들어갈 수 있다")
     void everyRoleReachesUnlistedPath(Role role) throws Exception {
         // given
         String accessToken = jwtProvider.createAccessToken(1L, role);
@@ -77,7 +77,7 @@ class DefaultMemberRoleIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Access 토큰이 없으면 따로 열지 않은 경로에 들어갈 수 없다")
+    @DisplayName("Access 토큰이 없으면 권한을 지정하지 않은 경로에 들어갈 수 없다")
     void anonymousCannotReachUnlistedPath() throws Exception {
         // when
         int status = get("/api/sql/dialects", null);
