@@ -23,9 +23,22 @@ class LineSchemaCommandFacade {
     private final ErdEngine erdEngine;
     private final LineSchemaQueryService lineSchemaQueryService;
 
+    /**
+     * 줄을 파싱해 새 스키마 요소를 만든다.
+     * 요소는 사용자가 마지막으로 선택한 작업 공간이 아니라 줄이 속한 작업 공간에 저장한다.
+     *
+     * @param request 입력한 줄
+     * @param line    요소와 연결할 줄
+     * @return 생성 결과
+     * @throws ParseException 줄을 파싱할 수 없는 경우
+     */
     SchemaCreateResult add(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {
         ParsedDTO parsedDTO = parse(request);
-        return (SchemaCreateResult) erdEngine.create(SchemaCommandFactory.create(parsedDTO, resolveOwnerElementId(parsedDTO, line)));
+        return (SchemaCreateResult) erdEngine.create(SchemaCommandFactory.create(
+                parsedDTO,
+                resolveOwnerElementId(parsedDTO, line),
+                line.getWorkSpaceId()
+        ));
     }
 
     SchemaUpdateResult update(UpsertLineRequest request, WorkSpaceLine line) throws ParseException {

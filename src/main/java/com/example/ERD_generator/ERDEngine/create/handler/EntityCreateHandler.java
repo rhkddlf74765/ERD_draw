@@ -7,7 +7,6 @@ import com.example.ERD_generator.ERDEngine.repository.EntityTypeRepository;
 import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.exception.BusinessException;
 import com.example.ERD_generator.exception.ErrorCode;
-import com.example.ERD_generator.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -40,7 +39,7 @@ public class EntityCreateHandler implements SchemaElementCreateHandler<CreateSch
      */
     public SchemaElement create(CreateSchemaCommand.CreateEntityCommand command) {
         String name = command.parsedDTO().getName();
-        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
+        Long workspaceId = command.workspaceId();
 
         if (schemaElementRepository.existsEntityOrRelationshipName(name, workspaceId)) {
             throw new BusinessException(

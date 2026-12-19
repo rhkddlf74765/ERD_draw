@@ -41,14 +41,18 @@ public class AttributeCreateHandler implements SchemaElementCreateHandler<Create
 
     @Override
     /**
-     * ownerElementId로 소유 대상을 조회한 뒤 Attribute를 생성해 연결한다.
+     * ownerElementId로 같은 작업 공간의 소유 대상을 조회한 뒤 Attribute를 생성해 연결한다.
+     *
+     * @param command 속성 생성 command
+     * @return 저장된 Attribute
+     * @throws IllegalArgumentException ownerElementId가 없거나 그 작업 공간에 소유 대상이 없는 경우
      */
     public SchemaElement create(CreateSchemaCommand.CreateAttributeCommand command) {
         if (command.ownerElementId() == null) {
             throw new IllegalArgumentException("Attribute requires ownerElementId");
         }
 
-        SchemaElement owner = schemaElementReader.getSchemaElement(command.ownerElementId());
+        SchemaElement owner = schemaElementReader.getSchemaElement(command.ownerElementId(), command.workspaceId());
 
         return createAttribute(command.parsedDTO(), owner);
     }

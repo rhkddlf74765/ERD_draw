@@ -37,7 +37,9 @@ public class SchemaElementReplaceExecutor {
         List<Long> removedElementIds = cascadeTargetResolver.resolve(existing.getId());
 
         deleter.deleteAllInOrder(removedElementIds);
-        SchemaMutationResult.SchemaCreateResult createResult = creator.create(createCommand(parsedDTO, ownerElementId));
+        SchemaMutationResult.SchemaCreateResult createResult = creator.create(
+                createCommand(parsedDTO, ownerElementId, existing.getWorkspaceId())
+        );
 
         return new SchemaMutationResult.SchemaUpdateResult(
                 true,
@@ -49,18 +51,28 @@ public class SchemaElementReplaceExecutor {
 
     /**
      * ParsedDTO 타입에 맞는 생성 command를 만든다.
+     * 다시 만드는 요소는 지운 요소와 같은 작업 공간에 둔다.
+     *
+     * @param parsedDTO      파싱한 줄
+     * @param ownerElementId 속성이 붙을 엔티티나 관계의 id. 속성이 아니면 null
+     * @param workspaceId    지운 요소가 속했던 작업 공간 id
+     * @return 타입별 생성 command
+     * @throws IllegalArgumentException 생성할 수 없는 줄 종류인 경우
      */
-    private CreateSchemaCommand createCommand(ParsedDTO parsedDTO, Long ownerElementId) {
+    private CreateSchemaCommand createCommand(ParsedDTO parsedDTO, Long ownerElementId, Long workspaceId) {
         return switch (parsedDTO.getEntryType()) {
             case ENTITY -> new CreateSchemaCommand.CreateEntityCommand(
-                    (ParsedEntityDTO) parsedDTO
+                    (ParsedEntityDTO) parsedDTO,
+                    workspaceId
             );
             case RELATIONSHIP -> new CreateSchemaCommand.CreateRelationshipCommand(
-                    (ParsedRelationshipDTO) parsedDTO
+                    (ParsedRelationshipDTO) parsedDTO,
+                    workspaceId
             );
             case ATTRIBUTE -> new CreateSchemaCommand.CreateAttributeCommand(
                     (ParsedAttributeDTO) parsedDTO,
-                    ownerElementId
+                    ownerElementId,
+                    workspaceId
             );
             default -> throw new IllegalArgumentException("Invalid EntryType: " + parsedDTO.getEntryType());
         };

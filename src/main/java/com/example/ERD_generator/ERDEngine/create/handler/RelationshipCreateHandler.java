@@ -11,7 +11,6 @@ import com.example.ERD_generator.ERDEngine.repository.SchemaElementRepository;
 import com.example.ERD_generator.application.dto.requestDTO.ParsedDTO.ParsedParticipantDTO;
 import com.example.ERD_generator.exception.BusinessException;
 import com.example.ERD_generator.exception.ErrorCode;
-import com.example.ERD_generator.security.SecurityUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -46,7 +45,7 @@ public class RelationshipCreateHandler implements SchemaElementCreateHandler<Cre
      */
     public SchemaElement create(CreateSchemaCommand.CreateRelationshipCommand command) {
         String name = command.parsedDTO().getName();
-        Long workspaceId = SecurityUtil.getCurrentWorkspaceId();
+        Long workspaceId = command.workspaceId();
 
         if (schemaElementRepository.existsEntityOrRelationshipName(name, workspaceId)) {
             throw new BusinessException(
@@ -56,7 +55,7 @@ public class RelationshipCreateHandler implements SchemaElementCreateHandler<Cre
         }
 
         List<RelationshipParticipant> participants = command.parsedDTO().getParticipantDTOS().stream()
-                .map(this::createParticipant)
+                .map(dto -> createParticipant(dto, workspaceId))
                 .toList();
 
         RelationshipType relationship = new RelationshipType(name, workspaceId);
@@ -67,10 +66,15 @@ public class RelationshipCreateHandler implements SchemaElementCreateHandler<Cre
     }
 
     /**
-     * 참여자 DTO의 entityName을 실제 EntityType으로 해석해 관계 참여자를 만든다.
+     * 참여자 DTO의 entityName을 같은 작업 공간의 EntityType으로 해석해 관계 참여자를 만든다.
+     *
+     * @param dto         파싱한 참여자
+     * @param workspaceId 관계를 만들 작업 공간 id
+     * @return 관계 참여자
+     * @throws IllegalArgumentException 그 작업 공간에 이름이 같은 엔티티가 없는 경우
      */
-    private RelationshipParticipant createParticipant(ParsedParticipantDTO dto) {
-        EntityType entity = schemaElementReader.getEntityByName(dto.getEntityName());
+    private RelationshipParticipant createParticipant(ParsedParticipantDTO dto, Long workspaceId) {
+        EntityType entity = schemaElementReader.getEntityByName(dto.getEntityName(), workspaceId);
 
         return new RelationshipParticipant(
                 dto.getCardi(),
