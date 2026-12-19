@@ -81,7 +81,7 @@ class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
         Long relationshipId = relationship.getId();
         Long attrId = user.getAttributes().get(0).getId();
 
-        deleter.deleteAllInOrder(List.of(relationshipId, attrId, userId));
+        deleter.deleteAllInOrder(List.of(relationshipId, attrId, userId), workspaceId);
 
         assertThat(entityTypeRepository.findById(userId)).isEmpty();
         assertThat(relationshipRepository.findById(relationshipId)).isEmpty();
@@ -99,7 +99,7 @@ class SchemaElementDeleterIntegrationTest extends AbstractIntegrationTest {
 
         Long attrId = email.getId();
 
-        deleter.delete(attrId);
+        deleter.delete(attrId, workspaceId);
 
         EntityType reloaded = entityTypeRepository.findByIdAndWorkspaceIdwithAttrs(user.getId(), workspaceId)
                 .orElseThrow();

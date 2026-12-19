@@ -34,9 +34,9 @@ public class SchemaElementReplaceExecutor {
             ParsedDTO parsedDTO,
             Long ownerElementId
     ) {
-        List<Long> removedElementIds = cascadeTargetResolver.resolve(existing.getId());
+        List<Long> removedElementIds = cascadeTargetResolver.resolve(existing.getId(), existing.getWorkspaceId());
 
-        deleter.deleteAllInOrder(removedElementIds);
+        deleter.deleteAllInOrder(removedElementIds, existing.getWorkspaceId());
         SchemaMutationResult.SchemaCreateResult createResult = creator.create(
                 createCommand(parsedDTO, ownerElementId, existing.getWorkspaceId())
         );

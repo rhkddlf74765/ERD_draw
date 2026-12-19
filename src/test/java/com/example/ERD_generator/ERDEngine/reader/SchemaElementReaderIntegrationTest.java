@@ -60,7 +60,7 @@ class SchemaElementReaderIntegrationTest extends AbstractIntegrationTest {
         user.addAttribute(address);
         entityTypeRepository.saveAndFlush(user);
 
-        SchemaElement owner = reader.getAttributeOwner(city.getId());
+        SchemaElement owner = reader.getAttributeOwner(city.getId(), workspaceId);
 
         assertThat(owner.getId()).isEqualTo(user.getId());
         assertThat(owner.getName()).isEqualTo("User");

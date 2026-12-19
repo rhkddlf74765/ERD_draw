@@ -11,6 +11,8 @@ import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEditor;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
+import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.DeleteLineRequest;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import jakarta.transaction.Transactional;
 import java.text.ParseException;
@@ -52,6 +54,9 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private SchemaElementRepository schemaElementRepository;
+
+    @Autowired
+    private WorkSpaceLineQueryService lineQueryService;
 
     private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long editingWorkspaceId;
@@ -142,6 +147,16 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    /**
+     * 편집 중인 작업 공간에서 화면에 보이는 줄 번호로 줄을 지운다.
+     *
+     * @param lineNumber 지울 줄 번호
+     */
+    private void delete(int lineNumber) {
+        String lineId = lineQueryService.findLineByDisplayNumber(editingWorkspaceId, lineNumber).getLineId();
+        orchestrator.deleteLine(editingWorkspaceId, new DeleteLineRequest(lineId));
+    }
+
     @Nested
     @DisplayName("다른 작업 공간이 선택되어 있을 때 입력한 줄을 고치면")
     class Update {
@@ -184,6 +199,38 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
 
             // then
             assertThat(schemaElementRepository.existsEntityOrRelationshipName("S", editingWorkspaceId)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("다른 작업 공간이 선택되어 있을 때 줄을 지우면")
+    class Delete {
+
+        @Test
+        @DisplayName("속성이 줄을 입력한 작업 공간에서 지워진다")
+        void attributeIsDeletedInEditingWorkspace() throws ParseException {
+            // given
+            input("Entity Member", "id INT PK");
+
+            // when
+            delete(2);
+
+            // then
+            assertThat(attributeRepository.findByNameAndWorkspaceId("id", editingWorkspaceId)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("엔티티와 그 속성이 줄을 입력한 작업 공간에서 함께 지워진다")
+        void entityIsDeletedWithAttributesInEditingWorkspace() throws ParseException {
+            // given
+            input("Entity Member", "id INT PK");
+
+            // when
+            delete(1);
+
+            // then
+            assertThat(entityTypeRepository.findByNameAndWorkspaceId("Member", editingWorkspaceId)).isEmpty();
+            assertThat(attributeRepository.findByNameAndWorkspaceId("id", editingWorkspaceId)).isEmpty();
         }
     }
 }

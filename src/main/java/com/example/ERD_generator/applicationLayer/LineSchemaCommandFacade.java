@@ -89,7 +89,7 @@ class LineSchemaCommandFacade {
 
         Long rootElementId = line.getSchemaElementId();
 
-        List<Long> affectedElementIds = erdEngine.resolveCascadeTargetElementIds(rootElementId);
+        List<Long> affectedElementIds = erdEngine.resolveCascadeTargetElementIds(rootElementId, workspaceId);
 
         List<WorkSpaceLine> affectedLines = lineSchemaQueryService.findLinesByElementIds(workspaceId, affectedElementIds)
                 .stream()
@@ -106,7 +106,7 @@ class LineSchemaCommandFacade {
 
         affectedLines.forEach(WorkSpaceLine::unbind);
 
-        erdEngine.deleteAllInOrder(schemaElementsToDelete);
+        erdEngine.deleteAllInOrder(schemaElementsToDelete, workspaceId);
 
         return new SchemaDeleteResult(removedLineIds, schemaElementsToDelete);
     }
