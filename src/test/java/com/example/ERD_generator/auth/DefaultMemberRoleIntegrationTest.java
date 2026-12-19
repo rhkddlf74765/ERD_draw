@@ -78,7 +78,7 @@ class DefaultMemberRoleIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Access 토큰이 없으면 사용자 권한이 필요한 경로에 들어갈 수 없다")
-    void anonymousCannotReachUnlistedPath() throws Exception {
+    void anonymousCannotReachSharedPath() throws Exception {
         // when
         int status = get("/api/sql/dialects", null);
 
