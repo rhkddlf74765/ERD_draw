@@ -1,9 +1,11 @@
 package com.example.ERD_generator.exception;
 
 import com.example.ERD_generator.auth.AuthStoreUnavailableException;
+import com.example.ERD_generator.feedback.FeedbackRateLimitedException;
 import com.example.ERD_generator.parser.error.DslSyntaxException;
 import java.text.ParseException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -76,6 +78,21 @@ public class GlobalExceptionHandler {
         log.error("AuthStoreUnavailable: {}", String.valueOf(e.getCause()));
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(new SimpleMessageResponse("Authentication service is temporarily unavailable"));
+    }
+
+    /**
+     * 의견을 너무 자주 보낸 요청을 429로 응답하고, 다시 보낼 수 있을 때까지 남은 초를 Retry-After에 담는다.
+     *
+     * @param e 의견 보내기 횟수 초과
+     * @return 429와 고정된 메시지
+     */
+    @ExceptionHandler(FeedbackRateLimitedException.class)
+    protected ResponseEntity<SimpleMessageResponse> handleFeedbackRateLimited(FeedbackRateLimitedException e) {
+        log.warn("FeedbackRateLimited");
+        long retryAfterSeconds = Math.max(1, Math.ceilDiv(e.retryAfter().toMillis(), 1000));
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds))
+                .body(new SimpleMessageResponse("Too many feedback requests. Please try again later"));
     }
 
     /**
