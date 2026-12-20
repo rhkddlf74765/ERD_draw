@@ -94,6 +94,10 @@ nano .env   # POSTGRES_DB, POSTGRES_USER, DOMAIN, APP_IMAGE, ADMIN_EMAIL, LETSEN
 - `POSTGRES_USER`는 아무 이름이나 된다. 테이블 스키마 이름(`DB_SCHEMA`, 기본 `erd`)과 같을 필요가 없다
 - 관리자 비밀번호는 `grep ADMIN_PASSWORD .env`로 한 번 확인해 비밀번호 관리자에 옮긴다. 처음 기동 때만 쓰이며, 이후 바꿔도 이미 만든 계정에는 반영되지 않는다
 - `JWT_SECRET_BASE64`를 바꾸면 모든 로그인이 풀린다
+- 의견 알림 메일은 선택이다. 비워 두면 의견은 저장되고 메일만 보내지 않는다. 켜려면 `FEEDBACK_MAIL_ENABLED=true`와 `MAIL_USERNAME`, `MAIL_PASSWORD`, `FEEDBACK_MAIL_TO`를 넣는다
+  - 발송에는 이 용도로만 쓰는 Gmail 계정을 쓴다. Gmail 앱 비밀번호는 발송뿐 아니라 메일함 전체에 접근할 수 있어, 개인 계정이면 값이 샐 때 피해가 서비스 밖으로 번진다
+  - `MAIL_PASSWORD`에는 그 계정의 앱 비밀번호(2단계 인증을 켜야 만들 수 있다)를 넣는다
+  - `.env`를 고친 뒤에는 앱 컨테이너를 다시 만들어야 적용된다: `$COMPOSE up -d app`
 
 ### 3.4 GHCR 로그인 (서버)
 토큰이 셸 기록에 남지 않도록 입력받아 넘긴다.

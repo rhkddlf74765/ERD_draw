@@ -31,6 +31,11 @@ services:
       # Tomcat 기본값은 사설 IP 대역(Docker 네트워크 포함)의 프록시만 믿는다
       SERVER_FORWARD_HEADERS_STRATEGY: native
       ADMIN_EMAIL: ${ADMIN_EMAIL:?.env에 ADMIN_EMAIL(운영 관리자 이메일)을 넣어야 한다}
+      # 의견 알림 메일. 부가 기능이라 값이 없으면 꺼진 채로 뜬다(의견은 저장되고 메일만 보내지 않는다)
+      FEEDBACK_MAIL_ENABLED: ${FEEDBACK_MAIL_ENABLED:-false}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      FEEDBACK_MAIL_TO: ${FEEDBACK_MAIL_TO:-}
 
     logging: *default-logging
 
