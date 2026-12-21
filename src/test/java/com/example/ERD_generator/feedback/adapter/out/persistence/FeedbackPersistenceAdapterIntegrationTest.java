@@ -1,18 +1,24 @@
 package com.example.ERD_generator.feedback.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.ContactEmail;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
 import com.example.ERD_generator.feedback.domain.FeedbackMessage;
+import com.example.ERD_generator.feedback.domain.FeedbackSnapshot;
 import com.example.ERD_generator.feedback.domain.FeedbackType;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @DisplayName("의견 저장소 어댑터")
@@ -30,6 +36,66 @@ class FeedbackPersistenceAdapterIntegrationTest extends AbstractIntegrationTest 
         return Feedback.submit(new FeedbackContent(
                 FeedbackType.BUG, "SQL tab is empty", "user@example.com", "/index", "Mozilla/5.0", "0.3.0", null
         ), Instant.now());
+    }
+
+    /** DB가 마이크로초까지 저장하므로 비교할 시각도 마이크로초로 맞춘다 */
+    private static final Instant RECEIVED_AT = Instant.parse("2026-12-22T01:02:03.123456Z");
+
+    /**
+     * 값이 채워진 정도가 다른 의견 내용들. 모두 비어 있는 의견은 규칙상 만들 수 없어(종류, 페이지 주소, PAGE의 Yes/No가 필수)
+     * 필수 값만 있는 의견을 가장 빈 경우로 쓴다.
+     *
+     * @return 이름과 의견 내용
+     */
+    private static Stream<Arguments> filledToDifferentDegrees() {
+        return Stream.of(
+                Arguments.of("필수 값만 있는", new FeedbackContent(
+                        FeedbackType.PAGE, null, null, "/docs/quick-start", null, null, true)),
+                Arguments.of("일부가 빈", new FeedbackContent(
+                        FeedbackType.QUESTION, "How do I add an index?", " ", "/index", "Mozilla/5.0", null, null)),
+                Arguments.of("모두 찬", new FeedbackContent(
+                        FeedbackType.PAGE, "Example is outdated", "user@example.com", "/docs/dsl",
+                        "Mozilla/5.0", "0.3.0", false))
+        );
+    }
+
+    @ParameterizedTest(name = "{0} 의견")
+    @MethodSource("filledToDifferentDegrees")
+    @DisplayName("값이 채워진 정도와 상관없이 저장하고 다시 읽으면 같은 상태이고 모든 항목을 오류 없이 읽을 수 있다")
+    void reloadsEveryFieldWithoutError(String name, FeedbackContent content) {
+        // given
+        Feedback submitted = Feedback.submit(content, RECEIVED_AT);
+        FeedbackSnapshot before = submitted.snapshot();
+
+        // when
+        Long id = feedbackStore.save(submitted);
+        Feedback reloaded = feedbackStore.findById(id).orElseThrow();
+
+        // then
+        assertThat(reloaded.snapshot()).isEqualTo(new FeedbackSnapshot(
+                id, before.type(), before.message(), before.contactEmail(), before.pageUrl(),
+                before.userAgent(), before.appVersion(), before.helpful(), before.createdAt(), before.notifiedAt()));
+        assertThatCode(() -> readEveryField(reloaded)).doesNotThrowAnyException();
+    }
+
+    /**
+     * 화면·메일·저장소가 의견에서 읽는 모든 항목을 한 번씩 읽는다. 값이 없는 항목이 null로 남아 있으면 여기서 NPE가 난다.
+     *
+     * @param feedback 다시 읽은 의견
+     */
+    private static void readEveryField(Feedback feedback) {
+        feedback.getId().longValue();
+        feedback.getType().name();
+        feedback.getMessage().isEmpty();
+        feedback.getMessage().valueOr("").length();
+        feedback.getContactEmail().valueOr("").length();
+        feedback.getPageUrl().value().length();
+        feedback.getClientInfo().userAgentOr("").length();
+        feedback.getClientInfo().appVersionOr("").length();
+        feedback.getCreatedAt().toEpochMilli();
+        feedback.isNotified();
+        feedback.pendingMail(null).orElseThrow().body().length();
+        feedback.snapshot();
     }
 
     @Test

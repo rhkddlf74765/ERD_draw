@@ -8,9 +8,13 @@ import com.example.ERD_generator.support.AbstractIntegrationTest;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
@@ -128,5 +132,72 @@ class FeedbackApiIntegrationTest extends AbstractIntegrationTest {
         // then
         assertThat(response.getStatus()).isEqualTo(429);
         assertThat(response.getHeader("Retry-After")).isNotBlank();
+    }
+
+    /**
+     * 항목마다 규칙 하나만 어긴 요청 본문. 나머지 항목은 유효하다.
+     *
+     * @return 어긴 규칙과 요청 본문
+     */
+    private static Stream<Arguments> invalidRequests() {
+        String longMessage = "a".repeat(5001);
+        String longEmail = "a".repeat(250) + "@example.com";
+        String longPageUrl = "/" + "a".repeat(2048);
+        return Stream.of(
+                Arguments.of("종류가 없다", """
+                        {"message":"hello","pageUrl":"/index"}"""),
+                Arguments.of("종류를 알 수 없다", """
+                        {"type":"spam","message":"hello","pageUrl":"/index"}"""),
+                Arguments.of("PAGE가 아닌데 내용이 없다", """
+                        {"type":"bug","message":"  ","pageUrl":"/index"}"""),
+                Arguments.of("내용이 5000자를 넘는다", """
+                        {"type":"bug","message":"%s","pageUrl":"/index"}""".formatted(longMessage)),
+                Arguments.of("이메일 형식이 틀렸다", """
+                        {"type":"bug","message":"hello","email":"not-an-email","pageUrl":"/index"}"""),
+                Arguments.of("이메일이 254자를 넘는다", """
+                        {"type":"bug","message":"hello","email":"%s","pageUrl":"/index"}""".formatted(longEmail)),
+                Arguments.of("페이지 주소가 없다", """
+                        {"type":"bug","message":"hello"}"""),
+                Arguments.of("페이지 주소가 2048자를 넘는다", """
+                        {"type":"bug","message":"hello","pageUrl":"%s"}""".formatted(longPageUrl)),
+                Arguments.of("PAGE인데 Yes/No가 없다", """
+                        {"type":"page","pageUrl":"/docs"}"""),
+                Arguments.of("PAGE가 아닌데 Yes/No가 있다", """
+                        {"type":"bug","message":"hello","pageUrl":"/index","helpful":true}"""),
+                Arguments.of("본문이 JSON이 아니다", """
+                        {"type":"bug","message":""")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRequests")
+    @DisplayName("규칙을 어긴 의견은 400으로 응답하고 저장하지 않는다")
+    void rejectsInvalidFeedback(String rule, String body) throws Exception {
+        // given
+        long before = feedbackRepository.count();
+
+        // when
+        int status = mockMvc.perform(anonymousFeedback(body)).andReturn().getResponse().getStatus();
+
+        // then
+        assertThat(status).isEqualTo(400);
+        assertThat(feedbackRepository.count()).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("브라우저 정보와 앱 버전은 너무 길어도 거부하지 않고 잘라서 저장한다")
+    void acceptsTooLongClientInfo() throws Exception {
+        // given
+        long before = feedbackRepository.count();
+        String body = """
+                {"type":"bug","message":"hello","pageUrl":"/index","userAgent":"%s","appVersion":"%s"}
+                """.formatted("u".repeat(600), "v".repeat(60));
+
+        // when
+        int status = mockMvc.perform(anonymousFeedback(body)).andReturn().getResponse().getStatus();
+
+        // then
+        assertThat(status).isEqualTo(204);
+        assertThat(feedbackRepository.count()).isEqualTo(before + 1);
     }
 }
