@@ -1,7 +1,7 @@
 package com.example.ERD_generator.exception;
 
 import com.example.ERD_generator.auth.AuthStoreUnavailableException;
-import com.example.ERD_generator.feedback.FeedbackRateLimitedException;
+import com.example.ERD_generator.feedback.application.FeedbackRateLimitedException;
 import com.example.ERD_generator.parser.error.DslSyntaxException;
 import java.text.ParseException;
 import lombok.extern.slf4j.Slf4j;

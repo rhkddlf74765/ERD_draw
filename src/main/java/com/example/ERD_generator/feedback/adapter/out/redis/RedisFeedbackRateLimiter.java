@@ -1,5 +1,7 @@
-package com.example.ERD_generator.feedback;
+package com.example.ERD_generator.feedback.adapter.out.redis;
 
+import com.example.ERD_generator.feedback.application.FeedbackRateLimitedException;
+import com.example.ERD_generator.feedback.application.port.out.FeedbackRateLimit;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,7 +23,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-public class FeedbackRateLimiter {
+class RedisFeedbackRateLimiter implements FeedbackRateLimit {
 
     private static final String KEY_PREFIX = "auth:rate:feedback:";
     private static final String MAIL_KEY = "auth:rate:feedback-mail";
@@ -35,14 +37,14 @@ public class FeedbackRateLimiter {
     private final int maxMailsPerHour;
 
     /**
-     * 제한 정책으로 limiter를 만든다.
+     * 제한 정책으로 어댑터를 만든다.
      *
      * @param redisTemplate Redis 접근 템플릿
      * @param maxRequests   집계 기간 안에 한 IP가 보낼 수 있는 의견 수
      * @param window          첫 의견부터 횟수를 세는 기간. 지나면 횟수가 사라진다
      * @param maxMailsPerHour 한 시간에 보낼 수 있는 알림 메일 수(모든 의견 합계)
      */
-    public FeedbackRateLimiter(
+    RedisFeedbackRateLimiter(
             StringRedisTemplate redisTemplate,
             @Value("${app.feedback.limit.max-requests:10}") int maxRequests,
             @Value("${app.feedback.limit.window:10m}") Duration window,
@@ -62,7 +64,8 @@ public class FeedbackRateLimiter {
      * @param clientIp 요청한 클라이언트 IP
      * @throws FeedbackRateLimitedException 집계 기간 안에 한도에 도달한 경우
      */
-    public void record(String clientIp) {
+    @Override
+    public void recordSubmission(String clientIp) {
         Long retryAfterMillis = count(KEY_PREFIX + sha256(clientIp), maxRequests, window);
         if (retryAfterMillis != null && retryAfterMillis > 0) {
             throw new FeedbackRateLimitedException(Duration.ofMillis(retryAfterMillis));
@@ -75,6 +78,7 @@ public class FeedbackRateLimiter {
      *
      * @return 이번 시간의 상한 안이면 true
      */
+    @Override
     public boolean tryAcquireMail() {
         Long retryAfterMillis = count(MAIL_KEY, maxMailsPerHour, MAIL_WINDOW);
         return retryAfterMillis == null || retryAfterMillis <= 0;

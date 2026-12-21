@@ -1,5 +1,6 @@
-package com.example.ERD_generator.feedback;
+package com.example.ERD_generator.feedback.application;
 
+import com.example.ERD_generator.feedback.application.port.out.FeedbackRateLimit;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class FeedbackService {
 
     private final FeedbackStore feedbackStore;
-    private final FeedbackRateLimiter rateLimiter;
+    private final FeedbackRateLimit rateLimit;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -33,24 +34,9 @@ public class FeedbackService {
      */
     @Transactional
     public Long submit(FeedbackContent content, String clientIp) {
-        rateLimiter.record(clientIp);
+        rateLimit.recordSubmission(clientIp);
         Long feedbackId = feedbackStore.save(Feedback.submit(content, Instant.now()));
         eventPublisher.publishEvent(new FeedbackSubmitted(feedbackId));
         return feedbackId;
-    }
-
-    /**
-     * 의견을 운영자에게 알렸다고 기록한다. 알림 메일을 보낸 뒤 호출한다.
-     * 이미 기록된 의견이면 처음 알린 시각을 유지한다.
-     *
-     * @param feedbackId 의견 번호
-     * @param at         알린 시각
-     */
-    @Transactional
-    public void markNotified(Long feedbackId, Instant at) {
-        feedbackStore.findById(feedbackId).ifPresent(feedback -> {
-            feedback.markNotified(at);
-            feedbackStore.recordNotified(feedback);
-        });
     }
 }

@@ -1,4 +1,4 @@
-package com.example.ERD_generator.feedback;
+package com.example.ERD_generator.feedback.application;
 
 /**
  * 의견을 저장했다는 이벤트. 커밋 뒤 운영자에게 알리는 데 쓴다.
