@@ -6,7 +6,7 @@ export const FEEDBACK_PATH = '/api/feedback';
 export const FEEDBACK_TYPES = Object.freeze(['bug', 'question', 'idea', 'docs', 'page']);
 
 /**
- * 화면에서 모은 값으로 서버에 보낼 의견 본문을 만든다. 빈 값은 null로 바꾸고, 없는 항목(dsl, helpful)은 넣지 않는다.
+ * 화면에서 모은 값으로 서버에 보낼 의견 본문을 만든다. 빈 값은 null로 바꾸고, 없는 항목(helpful)은 넣지 않는다.
  *
  * @param {object} input
  * @param {string} input.type FEEDBACK_TYPES 중 하나
@@ -15,7 +15,6 @@ export const FEEDBACK_TYPES = Object.freeze(['bug', 'question', 'idea', 'docs', 
  * @param {string} input.pageUrl 의견을 보낸 화면(또는 보고 대상 문서)의 주소
  * @param {string} input.userAgent 브라우저와 운영체제
  * @param {string|null} [input.appVersion] 앱 버전. 아직 알 방법이 없어 null
- * @param {string} [input.dsl] 첨부한 작업 공간의 DSL 줄 (줄바꿈으로 이은 것)
  * @param {boolean} [input.helpful] 문서 페이지 의견일 때 Yes면 true, No면 false
  * @returns {object} POST /api/feedback 본문
  * @throws {Error} 알 수 없는 종류인 경우
@@ -34,9 +33,6 @@ export function buildFeedbackPayload(input) {
     appVersion: input.appVersion ?? null,
   };
 
-  if (typeof input.dsl === 'string') {
-    payload.dsl = input.dsl;
-  }
   if (typeof input.helpful === 'boolean') {
     payload.helpful = input.helpful;
   }
