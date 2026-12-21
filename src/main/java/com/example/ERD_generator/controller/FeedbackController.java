@@ -1,8 +1,8 @@
 package com.example.ERD_generator.controller;
 
-import com.example.ERD_generator.feedback.FeedbackContent;
 import com.example.ERD_generator.feedback.FeedbackService;
-import com.example.ERD_generator.feedback.FeedbackType;
+import com.example.ERD_generator.feedback.domain.FeedbackContent;
+import com.example.ERD_generator.feedback.domain.FeedbackType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

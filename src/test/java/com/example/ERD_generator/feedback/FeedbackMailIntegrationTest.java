@@ -8,6 +8,9 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import com.example.ERD_generator.feedback.domain.Feedback;
+import com.example.ERD_generator.feedback.domain.FeedbackContent;
+import com.example.ERD_generator.feedback.domain.FeedbackType;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import java.time.Duration;
 import java.time.Instant;

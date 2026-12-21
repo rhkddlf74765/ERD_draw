@@ -1,4 +1,4 @@
-package com.example.ERD_generator.feedback;
+package com.example.ERD_generator.feedback.domain;
 
 import jakarta.persistence.AttributeConverter;
 import java.util.Objects;

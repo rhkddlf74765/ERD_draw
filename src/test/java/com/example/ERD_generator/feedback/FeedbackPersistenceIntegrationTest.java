@@ -2,6 +2,11 @@ package com.example.ERD_generator.feedback;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.ERD_generator.feedback.domain.ContactEmail;
+import com.example.ERD_generator.feedback.domain.Feedback;
+import com.example.ERD_generator.feedback.domain.FeedbackContent;
+import com.example.ERD_generator.feedback.domain.FeedbackMessage;
+import com.example.ERD_generator.feedback.domain.FeedbackType;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;

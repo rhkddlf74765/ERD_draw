@@ -1,5 +1,7 @@
 package com.example.ERD_generator.feedback;
 
+import com.example.ERD_generator.feedback.domain.Feedback;
+import com.example.ERD_generator.feedback.domain.FeedbackContent;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

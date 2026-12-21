@@ -1,4 +1,4 @@
-package com.example.ERD_generator.feedback;
+package com.example.ERD_generator.feedback.domain;
 
 /**
  * 운영자에게 보낼 의견 알림 메일의 제목과 본문. {@link Feedback#pendingMail}만 만든다.

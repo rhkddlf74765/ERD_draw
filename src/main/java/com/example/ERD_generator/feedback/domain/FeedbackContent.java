@@ -1,4 +1,4 @@
-package com.example.ERD_generator.feedback;
+package com.example.ERD_generator.feedback.domain;
 
 /**
  * 화면이 보낸 의견 내용. 컨트롤러가 요청 본문을 이 형태로 바꿔 {@link Feedback#submit}에 넘긴다.
