@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.ERD_generator.support.UnitTest;
-import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,30 +15,31 @@ class FeedbackMessageTest {
     @DisplayName("앞뒤 공백을 지운 내용을 남긴다")
     void stripsSurroundingSpaces() {
         // when
-        Optional<FeedbackMessage> message = FeedbackMessage.from("  SQL is empty  ");
+        FeedbackMessage message = FeedbackMessage.from("  SQL is empty  ");
 
         // then
-        assertThat(message).map(FeedbackMessage::value).contains("SQL is empty");
+        assertThat(message.valueOr("-")).isEqualTo("SQL is empty");
     }
 
     @Test
     @DisplayName("공백뿐인 내용은 내용이 없는 것으로 본다")
     void treatsBlankAsAbsent() {
         // when
-        Optional<FeedbackMessage> message = FeedbackMessage.from("   ");
+        FeedbackMessage message = FeedbackMessage.from("   ");
 
         // then
-        assertThat(message).isEmpty();
+        assertThat(message.isEmpty()).isTrue();
+        assertThat(message.valueOr("(없음)")).isEqualTo("(없음)");
     }
 
     @Test
     @DisplayName("5000자인 내용은 받는다")
     void acceptsMaxLength() {
         // when
-        Optional<FeedbackMessage> message = FeedbackMessage.from("a".repeat(FeedbackMessage.MAX_LENGTH));
+        FeedbackMessage message = FeedbackMessage.from("a".repeat(FeedbackMessage.MAX_LENGTH));
 
         // then
-        assertThat(message).isPresent();
+        assertThat(message.isEmpty()).isFalse();
     }
 
     @Test

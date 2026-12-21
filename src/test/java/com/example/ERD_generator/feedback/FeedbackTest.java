@@ -42,8 +42,8 @@ class FeedbackTest {
             Feedback feedback = Feedback.submit(content, NOW);
 
             // then
-            assertThat(feedback.getMessage().value()).isEqualTo("SQL is empty");
-            assertThat(feedback.getContactEmail()).isNull();
+            assertThat(feedback.getMessage()).isEqualTo(FeedbackMessage.from("SQL is empty"));
+            assertThat(feedback.getContactEmail()).isEqualTo(ContactEmail.from(null));
             assertThat(feedback.getCreatedAt()).isEqualTo(NOW);
             assertThat(feedback.isNotified()).isFalse();
         }

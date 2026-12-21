@@ -17,7 +17,7 @@ class ClientInfoTest {
         ClientInfo clientInfo = ClientInfo.of("u".repeat(600), null);
 
         // then
-        assertThat(clientInfo.userAgent()).hasSize(ClientInfo.MAX_USER_AGENT_LENGTH);
+        assertThat(clientInfo.userAgentOr("-")).hasSize(ClientInfo.MAX_USER_AGENT_LENGTH);
     }
 
     @Test
@@ -27,7 +27,7 @@ class ClientInfoTest {
         ClientInfo clientInfo = ClientInfo.of(null, "v".repeat(60));
 
         // then
-        assertThat(clientInfo.appVersion()).hasSize(ClientInfo.MAX_APP_VERSION_LENGTH);
+        assertThat(clientInfo.appVersionOr("-")).hasSize(ClientInfo.MAX_APP_VERSION_LENGTH);
     }
 
     @Test
@@ -37,7 +37,7 @@ class ClientInfoTest {
         ClientInfo clientInfo = ClientInfo.of("  ", "");
 
         // then
-        assertThat(clientInfo.userAgent()).isNull();
-        assertThat(clientInfo.appVersion()).isNull();
+        assertThat(clientInfo.userAgentOr("(없음)")).isEqualTo("(없음)");
+        assertThat(clientInfo.appVersionOr("(없음)")).isEqualTo("(없음)");
     }
 }

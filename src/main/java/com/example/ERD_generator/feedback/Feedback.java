@@ -1,6 +1,7 @@
 package com.example.ERD_generator.feedback;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,6 +9,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
@@ -27,6 +29,8 @@ import lombok.NoArgsConstructor;
 public class Feedback {
 
     static final String DEFAULT_SUBJECT_PREFIX = "[erd-draw] feedback";
+    /** 메일 본문에서 값이 없는 항목에 쓰는 표시 */
+    private static final String NONE_TEXT = "(없음)";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,19 +40,21 @@ public class Feedback {
     @Column(nullable = false, length = 20)
     private FeedbackType type;
 
-    /** 내용. 없으면 null(PAGE 의견만 없을 수 있다) */
-    @Embedded
+    /** 내용. PAGE 의견만 내용이 없을 수 있다 */
+    @Convert(converter = FeedbackMessage.JpaConverter.class)
+    @Column(name = "message", length = FeedbackMessage.MAX_LENGTH)
     private FeedbackMessage message;
 
-    /** 답장받을 이메일. 적지 않았으면 null */
-    @Embedded
+    /** 답장받을 이메일 */
+    @Convert(converter = ContactEmail.JpaConverter.class)
+    @Column(name = "contact_email", length = ContactEmail.MAX_LENGTH)
     private ContactEmail contactEmail;
 
     /** 의견을 보낸 화면 주소 */
     @Embedded
     private PageUrl pageUrl;
 
-    /** 브라우저와 앱 버전. 둘 다 없으면 DB에서 읽을 때 null */
+    /** 브라우저와 앱 버전 */
     @Embedded
     private ClientInfo clientInfo;
 
@@ -70,8 +76,8 @@ public class Feedback {
      */
     private Feedback(FeedbackContent content, Instant createdAt) {
         this.type = content.type();
-        this.message = FeedbackMessage.from(content.message()).orElse(null);
-        this.contactEmail = ContactEmail.from(content.contactEmail()).orElse(null);
+        this.message = FeedbackMessage.from(content.message());
+        this.contactEmail = ContactEmail.from(content.contactEmail());
         this.pageUrl = PageUrl.from(content.pageUrl());
         this.clientInfo = ClientInfo.of(content.userAgent(), content.appVersion());
         this.helpful = content.helpful();
@@ -99,7 +105,7 @@ public class Feedback {
             throw new IllegalArgumentException("Feedback type is required");
         }
         Feedback feedback = new Feedback(content, receivedAt);
-        if (type.requiresMessage() && feedback.message == null) {
+        if (type.requiresMessage() && feedback.message.isEmpty()) {
             throw new IllegalArgumentException("Please write a message");
         }
         validateHelpful(type, feedback.helpful);
@@ -148,13 +154,13 @@ public class Feedback {
                 .append("번호: ").append(id).append('\n')
                 .append("받은 시각: ").append(createdAt).append('\n')
                 .append("페이지: ").append(pageUrl.value()).append('\n')
-                .append("연락처: ").append(orNone(contactEmailText())).append('\n');
+                .append("연락처: ").append(contactEmail.valueOr(NONE_TEXT)).append('\n');
         if (helpful != null) {
             body.append("도움이 됐나요: ").append(helpful ? "예" : "아니오").append('\n');
         }
-        body.append("앱 버전: ").append(orNone(appVersionText())).append('\n')
-                .append("브라우저: ").append(orNone(userAgentText())).append("\n\n")
-                .append("내용:\n").append(orNone(messageText())).append('\n');
+        body.append("앱 버전: ").append(clientInfo.appVersionOr(NONE_TEXT)).append('\n')
+                .append("브라우저: ").append(clientInfo.userAgentOr(NONE_TEXT)).append("\n\n")
+                .append("내용:\n").append(message.valueOr(NONE_TEXT)).append('\n');
         return body.toString();
     }
 
@@ -173,64 +179,11 @@ public class Feedback {
     }
 
     /**
-     * 내용 문자열을 돌려준다.
-     *
-     * @return 내용, 없으면 null
+     * DB에서 읽은 뒤 환경 정보를 맞춘다. 판단은 {@link ClientInfo#loaded}가 한다.
      */
-    private String messageText() {
-        if (message == null) {
-            return null;
-        }
-        return message.value();
-    }
-
-    /**
-     * 답장 이메일 문자열을 돌려준다.
-     *
-     * @return 이메일, 적지 않았으면 null
-     */
-    private String contactEmailText() {
-        if (contactEmail == null) {
-            return null;
-        }
-        return contactEmail.value();
-    }
-
-    /**
-     * 앱 버전 문자열을 돌려준다.
-     *
-     * @return 앱 버전, 없으면 null
-     */
-    private String appVersionText() {
-        if (clientInfo == null) {
-            return null;
-        }
-        return clientInfo.appVersion();
-    }
-
-    /**
-     * 브라우저 정보 문자열을 돌려준다.
-     *
-     * @return 브라우저 정보, 없으면 null
-     */
-    private String userAgentText() {
-        if (clientInfo == null) {
-            return null;
-        }
-        return clientInfo.userAgent();
-    }
-
-    /**
-     * 값이 없으면 본문에 "(없음)"을 쓴다.
-     *
-     * @param value 본문에 넣을 값. 없으면 null
-     * @return 값 또는 "(없음)"
-     */
-    private static String orNone(String value) {
-        if (value == null) {
-            return "(없음)";
-        }
-        return value;
+    @PostLoad
+    private void restoreClientInfo() {
+        clientInfo = ClientInfo.loaded(clientInfo);
     }
 
     /**
