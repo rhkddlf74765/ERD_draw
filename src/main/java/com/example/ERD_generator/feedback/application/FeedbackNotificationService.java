@@ -1,5 +1,6 @@
 package com.example.ERD_generator.feedback.application;
 
+import com.example.ERD_generator.feedback.application.port.in.NotifyFeedbackUseCase;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackMailSendException;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackMailSender;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackRateLimit;
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "app.feedback.mail.enabled", havingValue = "true")
-public class FeedbackNotificationService {
+public class FeedbackNotificationService implements NotifyFeedbackUseCase {
 
     private final FeedbackStore feedbackStore;
     private final FeedbackRateLimit rateLimit;
@@ -57,6 +58,7 @@ public class FeedbackNotificationService {
      *
      * @param feedbackId 저장한 의견의 번호
      */
+    @Override
     public void notifyOperator(Long feedbackId) {
         Optional<Feedback> found = feedbackStore.findById(feedbackId);
         if (found.isEmpty()) {

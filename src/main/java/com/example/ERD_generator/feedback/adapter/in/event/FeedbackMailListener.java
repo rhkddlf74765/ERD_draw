@@ -1,7 +1,7 @@
 package com.example.ERD_generator.feedback.adapter.in.event;
 
-import com.example.ERD_generator.feedback.application.FeedbackNotificationService;
 import com.example.ERD_generator.feedback.application.FeedbackSubmitted;
+import com.example.ERD_generator.feedback.application.port.in.NotifyFeedbackUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
@@ -20,7 +20,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @ConditionalOnProperty(name = "app.feedback.mail.enabled", havingValue = "true")
 public class FeedbackMailListener {
 
-    private final FeedbackNotificationService notificationService;
+    private final NotifyFeedbackUseCase notifyFeedback;
 
     /**
      * 저장한 의견을 운영자에게 알린다.
@@ -30,6 +30,6 @@ public class FeedbackMailListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onSubmitted(FeedbackSubmitted event) {
-        notificationService.notifyOperator(event.feedbackId());
+        notifyFeedback.notifyOperator(event.feedbackId());
     }
 }

@@ -8,7 +8,7 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import com.example.ERD_generator.feedback.application.FeedbackService;
+import com.example.ERD_generator.feedback.application.port.in.SubmitFeedbackUseCase;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
@@ -49,7 +49,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
     private JavaMailSender mailSender;
 
     @Autowired
-    private FeedbackService feedbackService;
+    private SubmitFeedbackUseCase submitFeedback;
 
     @Autowired
     private FeedbackStore feedbackStore;
@@ -77,7 +77,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
         FeedbackContent content = new FeedbackContent(
                 FeedbackType.BUG, "SQL panel is empty " + UUID.randomUUID(), null, "/index", null, null, null
         );
-        return feedbackService.submit(content, "10.20." + UUID.randomUUID());
+        return submitFeedback.submit(content, "10.20." + UUID.randomUUID());
     }
 
     /**

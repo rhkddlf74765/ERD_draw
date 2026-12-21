@@ -1,6 +1,6 @@
-package com.example.ERD_generator.controller;
+package com.example.ERD_generator.feedback.adapter.in.web;
 
-import com.example.ERD_generator.feedback.application.FeedbackService;
+import com.example.ERD_generator.feedback.application.port.in.SubmitFeedbackUseCase;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
 import com.example.ERD_generator.feedback.domain.FeedbackType;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Feedback", description = "Receives feedback from the docs pages and the feedback form.")
 public class FeedbackController {
 
-    private final FeedbackService feedbackService;
+    private final SubmitFeedbackUseCase submitFeedback;
 
     /**
      * 의견을 받아 저장한다.
@@ -33,12 +33,12 @@ public class FeedbackController {
      * @param httpRequest 클라이언트 IP를 읽을 요청
      * @return 본문 없는 204
      * @throws IllegalArgumentException     종류를 알 수 없거나 의견 규칙을 어긴 경우 (400)
-     * @throws com.example.ERD_generator.feedback.FeedbackRateLimitedException 같은 IP가 너무 많이 보낸 경우 (429)
+     * @throws com.example.ERD_generator.feedback.application.FeedbackRateLimitedException 같은 IP가 너무 많이 보낸 경우 (429)
      */
     @Operation(summary = "Send feedback")
     @PostMapping("/api/feedback")
     public ResponseEntity<Void> submit(@RequestBody FeedbackRequest request, HttpServletRequest httpRequest) {
-        feedbackService.submit(request.toContent(), httpRequest.getRemoteAddr());
+        submitFeedback.submit(request.toContent(), httpRequest.getRemoteAddr());
         return ResponseEntity.noContent().build();
     }
 

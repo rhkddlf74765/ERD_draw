@@ -1,5 +1,6 @@
 package com.example.ERD_generator.feedback.application;
 
+import com.example.ERD_generator.feedback.application.port.in.SubmitFeedbackUseCase;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackRateLimit;
 import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
-public class FeedbackService {
+public class FeedbackService implements SubmitFeedbackUseCase {
 
     private final FeedbackStore feedbackStore;
     private final FeedbackRateLimit rateLimit;
@@ -32,6 +33,7 @@ public class FeedbackService {
      * @throws FeedbackRateLimitedException 같은 IP가 집계 기간 안에 한도만큼 보낸 경우
      * @throws IllegalArgumentException     의견 규칙({@link Feedback#submit})을 어긴 경우
      */
+    @Override
     @Transactional
     public Long submit(FeedbackContent content, String clientIp) {
         rateLimit.recordSubmission(clientIp);
