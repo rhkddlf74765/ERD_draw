@@ -51,7 +51,6 @@ public class FeedbackController {
      * @param pageUrl    의견을 보낸 화면의 주소
      * @param userAgent  브라우저와 운영체제
      * @param appVersion 앱 버전
-     * @param dsl        첨부한 작업 공간의 DSL 줄
      * @param helpful    문서 페이지 의견의 Yes/No
      */
     public record FeedbackRequest(
@@ -61,7 +60,6 @@ public class FeedbackController {
             String pageUrl,
             String userAgent,
             String appVersion,
-            String dsl,
             Boolean helpful
     ) {
 
@@ -73,7 +71,7 @@ public class FeedbackController {
          */
         FeedbackContent toContent() {
             return new FeedbackContent(
-                    FeedbackType.from(type), message, email, pageUrl, userAgent, appVersion, dsl, helpful);
+                    FeedbackType.from(type), message, email, pageUrl, userAgent, appVersion, helpful);
         }
     }
 }

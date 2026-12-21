@@ -11,7 +11,6 @@ CREATE TABLE feedback (
     page_url      VARCHAR(2048)            NOT NULL,
     user_agent    VARCHAR(512),
     app_version   VARCHAR(50),
-    dsl           TEXT,
     helpful       BOOLEAN,
     created_at    TIMESTAMP WITH TIME ZONE NOT NULL,
     notified_at   TIMESTAMP WITH TIME ZONE,

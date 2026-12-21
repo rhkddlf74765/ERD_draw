@@ -25,7 +25,7 @@ class FeedbackTest {
      * @return 의견 내용
      */
     private static FeedbackContent content(FeedbackType type, String message, String email, Boolean helpful) {
-        return new FeedbackContent(type, message, email, "/docs/quick-start", "Mozilla/5.0", null, null, helpful);
+        return new FeedbackContent(type, message, email, "/docs/quick-start", "Mozilla/5.0", null, helpful);
     }
 
     @Nested
@@ -121,7 +121,7 @@ class FeedbackTest {
         void truncatesLongUserAgent() {
             // given
             FeedbackContent content = new FeedbackContent(
-                    FeedbackType.BUG, "broken", null, "/docs", "u".repeat(600), null, null, null);
+                    FeedbackType.BUG, "broken", null, "/docs", "u".repeat(600), null, null);
 
             // when
             Feedback feedback = Feedback.submit(content, NOW);
@@ -135,7 +135,7 @@ class FeedbackTest {
         void rejectsMissingPageUrl() {
             // given
             FeedbackContent content = new FeedbackContent(
-                    FeedbackType.BUG, "broken", null, " ", null, null, null, null);
+                    FeedbackType.BUG, "broken", null, " ", null, null, null);
 
             // when & then
             assertThatThrownBy(() -> Feedback.submit(content, NOW))

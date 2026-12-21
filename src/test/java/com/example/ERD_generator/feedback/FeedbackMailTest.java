@@ -22,12 +22,11 @@ class FeedbackMailTest {
      *
      * @param id      의견 번호
      * @param message 내용
-     * @param dsl     첨부 DSL
      * @return 저장된 의견
      */
-    private static Feedback savedFeedback(Long id, String message, String dsl) {
+    private static Feedback savedFeedback(Long id, String message) {
         Feedback feedback = Feedback.submit(new FeedbackContent(
-                FeedbackType.BUG, message, "user@example.com", "/docs/quick-start", "Mozilla/5.0", null, dsl, null
+                FeedbackType.BUG, message, "user@example.com", "/docs/quick-start", "Mozilla/5.0", null, null
         ), NOW);
         ReflectionTestUtils.setField(feedback, "id", id);
         return feedback;
@@ -41,7 +40,7 @@ class FeedbackMailTest {
         @DisplayName("제목은 접두어와 종류, 번호로만 만든다")
         void usesPrefixTypeAndId() {
             // given
-            Feedback feedback = savedFeedback(12L, "Subject: injected", null);
+            Feedback feedback = savedFeedback(12L, "Subject: injected");
 
             // when
             FeedbackMail mail = feedback.pendingMail(PREFIX).orElseThrow();
@@ -54,7 +53,7 @@ class FeedbackMailTest {
         @DisplayName("접두어의 줄바꿈은 공백으로 바뀌어 제목이 한 줄로 유지된다")
         void flattensPrefixLineBreaks() {
             // given
-            Feedback feedback = savedFeedback(3L, "message", null);
+            Feedback feedback = savedFeedback(3L, "message");
 
             // when
             FeedbackMail mail = feedback.pendingMail("[erd]\r\nBcc: x@example.com").orElseThrow();
@@ -67,7 +66,7 @@ class FeedbackMailTest {
         @DisplayName("접두어가 비어 있으면 기본 접두어를 쓴다")
         void usesDefaultPrefix() {
             // given
-            Feedback feedback = savedFeedback(5L, "message", null);
+            Feedback feedback = savedFeedback(5L, "message");
 
             // when
             FeedbackMail mail = feedback.pendingMail("  ").orElseThrow();
@@ -93,7 +92,7 @@ class FeedbackMailTest {
         @DisplayName("본문에 내용, 연락처, 페이지 주소가 들어간다")
         void containsUserValues() {
             // given
-            Feedback feedback = savedFeedback(7L, "SQL panel is empty", null);
+            Feedback feedback = savedFeedback(7L, "SQL panel is empty");
 
             // when
             FeedbackMail mail = feedback.pendingMail(PREFIX).orElseThrow();
@@ -103,21 +102,6 @@ class FeedbackMailTest {
                     .contains("SQL panel is empty")
                     .contains("user@example.com")
                     .contains("/docs/quick-start");
-        }
-
-        @Test
-        @DisplayName("첨부 DSL이 메일 상한보다 길면 앞부분만 넣고 잘렸다고 적는다")
-        void truncatesLongDsl() {
-            // given
-            String dsl = "E".repeat(Feedback.MAX_MAIL_DSL_LENGTH + 1);
-            Feedback feedback = savedFeedback(8L, "message", dsl);
-
-            // when
-            FeedbackMail mail = feedback.pendingMail(PREFIX).orElseThrow();
-
-            // then
-            assertThat(mail.body()).doesNotContain(dsl).contains("E".repeat(Feedback.MAX_MAIL_DSL_LENGTH));
-            assertThat(mail.body()).contains("전체는 DB에 있다");
         }
     }
 
@@ -129,7 +113,7 @@ class FeedbackMailTest {
         @DisplayName("이미 알린 의견은 보낼 메일이 없다")
         void nothingWhenNotified() {
             // given
-            Feedback feedback = savedFeedback(9L, "message", null);
+            Feedback feedback = savedFeedback(9L, "message");
             feedback.markNotified(NOW);
 
             // when & then
@@ -141,7 +125,7 @@ class FeedbackMailTest {
         void rejectsUnsavedFeedback() {
             // given
             Feedback feedback = Feedback.submit(new FeedbackContent(
-                    FeedbackType.IDEA, "message", null, "/feedback", null, null, null, null
+                    FeedbackType.IDEA, "message", null, "/feedback", null, null, null
             ), NOW);
 
             // when & then

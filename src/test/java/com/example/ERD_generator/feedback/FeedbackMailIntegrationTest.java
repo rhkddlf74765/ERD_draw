@@ -69,7 +69,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
      */
     private Long submitBugReport() {
         FeedbackContent content = new FeedbackContent(
-                FeedbackType.BUG, "SQL panel is empty " + UUID.randomUUID(), null, "/index", null, null, null, null
+                FeedbackType.BUG, "SQL panel is empty " + UUID.randomUUID(), null, "/index", null, null, null
         );
         return feedbackService.submit(content, "10.20." + UUID.randomUUID());
     }

@@ -31,9 +31,6 @@ public class Feedback {
     static final int MAX_PAGE_URL_LENGTH = 2048;
     static final int MAX_USER_AGENT_LENGTH = 512;
     static final int MAX_APP_VERSION_LENGTH = 50;
-    static final int MAX_DSL_LENGTH = 100_000;
-    /** 메일에 넣는 DSL의 최대 글자 수. 전체는 DB에 있다 */
-    static final int MAX_MAIL_DSL_LENGTH = 20_000;
     static final String DEFAULT_SUBJECT_PREFIX = "[erd-draw] feedback";
 
     /** 형식만 대강 본다. 답장 주소로만 쓰므로 실제 존재 여부는 확인하지 않는다 */
@@ -62,9 +59,6 @@ public class Feedback {
     @Column(name = "app_version", length = MAX_APP_VERSION_LENGTH)
     private String appVersion;
 
-    @Column(columnDefinition = "TEXT")
-    private String dsl;
-
     private Boolean helpful;
 
     @Column(name = "created_at", nullable = false)
@@ -86,7 +80,6 @@ public class Feedback {
         this.pageUrl = content.pageUrl();
         this.userAgent = content.userAgent();
         this.appVersion = content.appVersion();
-        this.dsl = content.dsl();
         this.helpful = content.helpful();
         this.createdAt = createdAt;
     }
@@ -99,7 +92,7 @@ public class Feedback {
      *   <li>Yes/No 답(helpful)은 PAGE 의견에만 있을 수 있고, PAGE 의견에는 반드시 있어야 한다.</li>
      *   <li>이메일은 적었다면 형식이 맞아야 한다.</li>
      *   <li>의견을 보낸 화면 주소(pageUrl)는 반드시 있어야 한다.</li>
-     *   <li>사용자가 쓴 값(내용, 이메일, 주소, DSL)이 상한을 넘으면 거부한다. 브라우저 정보(userAgent)는 잘라서 받는다.</li>
+     *   <li>사용자가 쓴 값(내용, 이메일, 주소)이 상한을 넘으면 거부한다. 브라우저 정보(userAgent)는 잘라서 받는다.</li>
      * </ul>
      *
      * @param content    화면이 보낸 의견 내용
@@ -125,7 +118,6 @@ public class Feedback {
                 requiredPageUrl(content.pageUrl()),
                 truncated(blankToNull(content.userAgent()), MAX_USER_AGENT_LENGTH),
                 truncated(blankToNull(content.appVersion()), MAX_APP_VERSION_LENGTH),
-                limited(blankToNull(content.dsl()), MAX_DSL_LENGTH, "Attached DSL"),
                 content.helpful()
         );
         return new Feedback(normalized, receivedAt);
@@ -163,7 +155,7 @@ public class Feedback {
     }
 
     /**
-     * 알림 메일 본문을 만든다. 첨부 DSL은 메일용 상한까지만 넣는다.
+     * 알림 메일 본문을 만든다.
      *
      * @return 일반 텍스트 본문
      */
@@ -180,13 +172,6 @@ public class Feedback {
         body.append("앱 버전: ").append(orNone(appVersion)).append('\n')
                 .append("브라우저: ").append(orNone(userAgent)).append("\n\n")
                 .append("내용:\n").append(orNone(message)).append('\n');
-        if (dsl != null) {
-            body.append("\n첨부 DSL:\n").append(truncated(dsl, MAX_MAIL_DSL_LENGTH));
-            if (dsl.length() > MAX_MAIL_DSL_LENGTH) {
-                body.append("\n(메일에는 앞 ").append(MAX_MAIL_DSL_LENGTH).append("자만 넣었다. 전체는 DB에 있다)");
-            }
-            body.append('\n');
-        }
         return body.toString();
     }
 
