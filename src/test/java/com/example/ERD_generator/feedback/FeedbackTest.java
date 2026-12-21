@@ -42,7 +42,7 @@ class FeedbackTest {
             Feedback feedback = Feedback.submit(content, NOW);
 
             // then
-            assertThat(feedback.getMessage()).isEqualTo("SQL is empty");
+            assertThat(feedback.getMessage().value()).isEqualTo("SQL is empty");
             assertThat(feedback.getContactEmail()).isNull();
             assertThat(feedback.getCreatedAt()).isEqualTo(NOW);
             assertThat(feedback.isNotified()).isFalse();
@@ -88,28 +88,6 @@ class FeedbackTest {
         void rejectsAnswerOnOtherTypes() {
             // given
             FeedbackContent content = content(FeedbackType.BUG, "broken", null, false);
-
-            // when & then
-            assertThatThrownBy(() -> Feedback.submit(content, NOW))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("이메일 형식이 맞지 않으면 거부한다")
-        void rejectsInvalidEmail() {
-            // given
-            FeedbackContent content = content(FeedbackType.QUESTION, "how?", "not-an-email", null);
-
-            // when & then
-            assertThatThrownBy(() -> Feedback.submit(content, NOW))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("내용이 5000자를 넘으면 자르지 않고 거부한다")
-        void rejectsTooLongMessage() {
-            // given
-            FeedbackContent content = content(FeedbackType.BUG, "a".repeat(5001), null, null);
 
             // when & then
             assertThatThrownBy(() -> Feedback.submit(content, NOW))

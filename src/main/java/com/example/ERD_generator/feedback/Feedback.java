@@ -1,6 +1,7 @@
 package com.example.ERD_generator.feedback;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -26,15 +26,10 @@ import lombok.NoArgsConstructor;
 @Table(name = "feedback")
 public class Feedback {
 
-    static final int MAX_MESSAGE_LENGTH = 5000;
-    static final int MAX_EMAIL_LENGTH = 254;
     static final int MAX_PAGE_URL_LENGTH = 2048;
     static final int MAX_USER_AGENT_LENGTH = 512;
     static final int MAX_APP_VERSION_LENGTH = 50;
     static final String DEFAULT_SUBJECT_PREFIX = "[erd-draw] feedback";
-
-    /** 형식만 대강 본다. 답장 주소로만 쓰므로 실제 존재 여부는 확인하지 않는다 */
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,11 +39,13 @@ public class Feedback {
     @Column(nullable = false, length = 20)
     private FeedbackType type;
 
-    @Column(length = MAX_MESSAGE_LENGTH)
-    private String message;
+    /** 내용. 없으면 null(PAGE 의견만 없을 수 있다) */
+    @Embedded
+    private FeedbackMessage message;
 
-    @Column(name = "contact_email", length = MAX_EMAIL_LENGTH)
-    private String contactEmail;
+    /** 답장받을 이메일. 적지 않았으면 null */
+    @Embedded
+    private ContactEmail contactEmail;
 
     @Column(name = "page_url", nullable = false, length = MAX_PAGE_URL_LENGTH)
     private String pageUrl;
@@ -68,18 +65,20 @@ public class Feedback {
     private Instant notifiedAt;
 
     /**
-     * 검증을 마친 값으로 의견을 만든다. 외부에서는 {@link #submit}으로만 만든다.
+     * 화면이 보낸 값을 각 값의 규칙대로 정리해 의견을 만든다. 외부에서는 {@link #submit}으로만 만든다.
+     * 값 하나에 대한 규칙(길이, 형식)은 여기서 각 값이 검사하고, 값 사이의 규칙은 {@link #submit}이 검사한다.
      *
-     * @param content   검증을 마친 의견 내용
+     * @param content   화면이 보낸 의견 내용
      * @param createdAt 받은 시각
+     * @throws IllegalArgumentException 값 하나의 규칙을 어긴 경우
      */
     private Feedback(FeedbackContent content, Instant createdAt) {
         this.type = content.type();
-        this.message = content.message();
-        this.contactEmail = content.contactEmail();
-        this.pageUrl = content.pageUrl();
-        this.userAgent = content.userAgent();
-        this.appVersion = content.appVersion();
+        this.message = FeedbackMessage.from(content.message()).orElse(null);
+        this.contactEmail = ContactEmail.from(content.contactEmail()).orElse(null);
+        this.pageUrl = requiredPageUrl(content.pageUrl());
+        this.userAgent = truncated(blankToNull(content.userAgent()), MAX_USER_AGENT_LENGTH);
+        this.appVersion = truncated(blankToNull(content.appVersion()), MAX_APP_VERSION_LENGTH);
         this.helpful = content.helpful();
         this.createdAt = createdAt;
     }
@@ -90,10 +89,10 @@ public class Feedback {
      * <ul>
      *   <li>PAGE가 아닌 의견은 내용이 있어야 한다.</li>
      *   <li>Yes/No 답(helpful)은 PAGE 의견에만 있을 수 있고, PAGE 의견에는 반드시 있어야 한다.</li>
-     *   <li>이메일은 적었다면 형식이 맞아야 한다.</li>
      *   <li>의견을 보낸 화면 주소(pageUrl)는 반드시 있어야 한다.</li>
-     *   <li>사용자가 쓴 값(내용, 이메일, 주소)이 상한을 넘으면 거부한다. 브라우저 정보(userAgent)는 잘라서 받는다.</li>
+     *   <li>주소가 상한을 넘으면 거부한다. 브라우저 정보(userAgent)는 잘라서 받는다.</li>
      * </ul>
+     * 내용과 이메일 각각의 길이·형식 규칙은 {@link FeedbackMessage}와 {@link ContactEmail}이 지킨다.
      *
      * @param content    화면이 보낸 의견 내용
      * @param receivedAt 받은 시각
@@ -105,22 +104,12 @@ public class Feedback {
         if (type == null) {
             throw new IllegalArgumentException("Feedback type is required");
         }
-        String message = limited(blankToNull(content.message()), MAX_MESSAGE_LENGTH, "Message");
-        if (type.requiresMessage() && message == null) {
+        Feedback feedback = new Feedback(content, receivedAt);
+        if (type.requiresMessage() && feedback.message == null) {
             throw new IllegalArgumentException("Please write a message");
         }
-        validateHelpful(type, content.helpful());
-
-        FeedbackContent normalized = new FeedbackContent(
-                type,
-                message,
-                validEmail(blankToNull(content.contactEmail())),
-                requiredPageUrl(content.pageUrl()),
-                truncated(blankToNull(content.userAgent()), MAX_USER_AGENT_LENGTH),
-                truncated(blankToNull(content.appVersion()), MAX_APP_VERSION_LENGTH),
-                content.helpful()
-        );
-        return new Feedback(normalized, receivedAt);
+        validateHelpful(type, feedback.helpful);
+        return feedback;
     }
 
     /**
@@ -165,13 +154,13 @@ public class Feedback {
                 .append("번호: ").append(id).append('\n')
                 .append("받은 시각: ").append(createdAt).append('\n')
                 .append("페이지: ").append(pageUrl).append('\n')
-                .append("연락처: ").append(orNone(contactEmail)).append('\n');
+                .append("연락처: ").append(orNone(contactEmailText())).append('\n');
         if (helpful != null) {
             body.append("도움이 됐나요: ").append(helpful ? "예" : "아니오").append('\n');
         }
         body.append("앱 버전: ").append(orNone(appVersion)).append('\n')
                 .append("브라우저: ").append(orNone(userAgent)).append("\n\n")
-                .append("내용:\n").append(orNone(message)).append('\n');
+                .append("내용:\n").append(orNone(messageText())).append('\n');
         return body.toString();
     }
 
@@ -187,6 +176,30 @@ public class Feedback {
             return DEFAULT_SUBJECT_PREFIX;
         }
         return value;
+    }
+
+    /**
+     * 내용 문자열을 돌려준다.
+     *
+     * @return 내용, 없으면 null
+     */
+    private String messageText() {
+        if (message == null) {
+            return null;
+        }
+        return message.value();
+    }
+
+    /**
+     * 답장 이메일 문자열을 돌려준다.
+     *
+     * @return 이메일, 적지 않았으면 null
+     */
+    private String contactEmailText() {
+        if (contactEmail == null) {
+            return null;
+        }
+        return contactEmail.value();
     }
 
     /**
@@ -225,23 +238,6 @@ public class Feedback {
         if (type != FeedbackType.PAGE && helpful != null) {
             throw new IllegalArgumentException("Only page feedback can have a yes or no answer");
         }
-    }
-
-    /**
-     * 답장 받을 이메일의 형식과 길이를 확인한다.
-     *
-     * @param email 공백을 정리한 이메일. 없으면 null
-     * @return 그대로의 이메일, 또는 null
-     * @throws IllegalArgumentException 형식이 맞지 않거나 너무 긴 경우
-     */
-    private static String validEmail(String email) {
-        if (email == null) {
-            return null;
-        }
-        if (email.length() > MAX_EMAIL_LENGTH || !EMAIL.matcher(email).matches()) {
-            throw new IllegalArgumentException("Please enter a valid email address");
-        }
-        return email;
     }
 
     /**
