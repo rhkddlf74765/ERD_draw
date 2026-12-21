@@ -26,9 +26,6 @@ import lombok.NoArgsConstructor;
 @Table(name = "feedback")
 public class Feedback {
 
-    static final int MAX_PAGE_URL_LENGTH = 2048;
-    static final int MAX_USER_AGENT_LENGTH = 512;
-    static final int MAX_APP_VERSION_LENGTH = 50;
     static final String DEFAULT_SUBJECT_PREFIX = "[erd-draw] feedback";
 
     @Id
@@ -47,14 +44,13 @@ public class Feedback {
     @Embedded
     private ContactEmail contactEmail;
 
-    @Column(name = "page_url", nullable = false, length = MAX_PAGE_URL_LENGTH)
-    private String pageUrl;
+    /** 의견을 보낸 화면 주소 */
+    @Embedded
+    private PageUrl pageUrl;
 
-    @Column(name = "user_agent", length = MAX_USER_AGENT_LENGTH)
-    private String userAgent;
-
-    @Column(name = "app_version", length = MAX_APP_VERSION_LENGTH)
-    private String appVersion;
+    /** 브라우저와 앱 버전. 둘 다 없으면 DB에서 읽을 때 null */
+    @Embedded
+    private ClientInfo clientInfo;
 
     private Boolean helpful;
 
@@ -76,9 +72,8 @@ public class Feedback {
         this.type = content.type();
         this.message = FeedbackMessage.from(content.message()).orElse(null);
         this.contactEmail = ContactEmail.from(content.contactEmail()).orElse(null);
-        this.pageUrl = requiredPageUrl(content.pageUrl());
-        this.userAgent = truncated(blankToNull(content.userAgent()), MAX_USER_AGENT_LENGTH);
-        this.appVersion = truncated(blankToNull(content.appVersion()), MAX_APP_VERSION_LENGTH);
+        this.pageUrl = PageUrl.from(content.pageUrl());
+        this.clientInfo = ClientInfo.of(content.userAgent(), content.appVersion());
         this.helpful = content.helpful();
         this.createdAt = createdAt;
     }
@@ -89,10 +84,9 @@ public class Feedback {
      * <ul>
      *   <li>PAGE가 아닌 의견은 내용이 있어야 한다.</li>
      *   <li>Yes/No 답(helpful)은 PAGE 의견에만 있을 수 있고, PAGE 의견에는 반드시 있어야 한다.</li>
-     *   <li>의견을 보낸 화면 주소(pageUrl)는 반드시 있어야 한다.</li>
-     *   <li>주소가 상한을 넘으면 거부한다. 브라우저 정보(userAgent)는 잘라서 받는다.</li>
      * </ul>
-     * 내용과 이메일 각각의 길이·형식 규칙은 {@link FeedbackMessage}와 {@link ContactEmail}이 지킨다.
+     * 값 하나의 규칙(필수 여부, 길이, 형식)은 {@link FeedbackMessage}, {@link ContactEmail}, {@link PageUrl},
+     * {@link ClientInfo}가 지킨다.
      *
      * @param content    화면이 보낸 의견 내용
      * @param receivedAt 받은 시각
@@ -153,13 +147,13 @@ public class Feedback {
                 .append("종류: ").append(type).append('\n')
                 .append("번호: ").append(id).append('\n')
                 .append("받은 시각: ").append(createdAt).append('\n')
-                .append("페이지: ").append(pageUrl).append('\n')
+                .append("페이지: ").append(pageUrl.value()).append('\n')
                 .append("연락처: ").append(orNone(contactEmailText())).append('\n');
         if (helpful != null) {
             body.append("도움이 됐나요: ").append(helpful ? "예" : "아니오").append('\n');
         }
-        body.append("앱 버전: ").append(orNone(appVersion)).append('\n')
-                .append("브라우저: ").append(orNone(userAgent)).append("\n\n")
+        body.append("앱 버전: ").append(orNone(appVersionText())).append('\n')
+                .append("브라우저: ").append(orNone(userAgentText())).append("\n\n")
                 .append("내용:\n").append(orNone(messageText())).append('\n');
         return body.toString();
     }
@@ -203,6 +197,30 @@ public class Feedback {
     }
 
     /**
+     * 앱 버전 문자열을 돌려준다.
+     *
+     * @return 앱 버전, 없으면 null
+     */
+    private String appVersionText() {
+        if (clientInfo == null) {
+            return null;
+        }
+        return clientInfo.appVersion();
+    }
+
+    /**
+     * 브라우저 정보 문자열을 돌려준다.
+     *
+     * @return 브라우저 정보, 없으면 null
+     */
+    private String userAgentText() {
+        if (clientInfo == null) {
+            return null;
+        }
+        return clientInfo.userAgent();
+    }
+
+    /**
      * 값이 없으면 본문에 "(없음)"을 쓴다.
      *
      * @param value 본문에 넣을 값. 없으면 null
@@ -238,51 +256,6 @@ public class Feedback {
         if (type != FeedbackType.PAGE && helpful != null) {
             throw new IllegalArgumentException("Only page feedback can have a yes or no answer");
         }
-    }
-
-    /**
-     * 의견을 보낸 화면 주소가 있는지와 길이를 확인한다.
-     *
-     * @param pageUrl 화면이 보낸 주소
-     * @return 공백을 정리한 주소
-     * @throws IllegalArgumentException 주소가 없거나 너무 긴 경우
-     */
-    private static String requiredPageUrl(String pageUrl) {
-        String value = blankToNull(pageUrl);
-        if (value == null) {
-            throw new IllegalArgumentException("Page URL is required");
-        }
-        return limited(value, MAX_PAGE_URL_LENGTH, "Page URL");
-    }
-
-    /**
-     * 사용자가 쓴 값이 상한을 넘으면 거부한다. 잘라서 받으면 사용자가 모르는 사이 내용이 사라지기 때문이다.
-     *
-     * @param value 확인할 값. 없으면 null
-     * @param max   최대 글자 수
-     * @param label 오류 문구에 쓸 항목 이름
-     * @return 그대로의 값, 또는 null
-     * @throws IllegalArgumentException 상한을 넘는 경우
-     */
-    private static String limited(String value, int max, String label) {
-        if (value != null && value.length() > max) {
-            throw new IllegalArgumentException(label + " must be at most " + max + " characters");
-        }
-        return value;
-    }
-
-    /**
-     * 브라우저가 자동으로 채운 값은 상한까지만 남긴다. 사용자가 고칠 수 없는 값이라 거부하지 않는다.
-     *
-     * @param value 자를 값. 없으면 null
-     * @param max   최대 글자 수
-     * @return 상한까지 자른 값, 또는 null
-     */
-    private static String truncated(String value, int max) {
-        if (value == null || value.length() <= max) {
-            return value;
-        }
-        return value.substring(0, max);
     }
 
     /**

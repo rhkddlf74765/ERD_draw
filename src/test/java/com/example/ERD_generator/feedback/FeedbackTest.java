@@ -93,32 +93,6 @@ class FeedbackTest {
             assertThatThrownBy(() -> Feedback.submit(content, NOW))
                     .isInstanceOf(IllegalArgumentException.class);
         }
-
-        @Test
-        @DisplayName("브라우저 정보가 512자를 넘으면 512자까지만 남긴다")
-        void truncatesLongUserAgent() {
-            // given
-            FeedbackContent content = new FeedbackContent(
-                    FeedbackType.BUG, "broken", null, "/docs", "u".repeat(600), null, null);
-
-            // when
-            Feedback feedback = Feedback.submit(content, NOW);
-
-            // then
-            assertThat(feedback.getUserAgent()).hasSize(512);
-        }
-
-        @Test
-        @DisplayName("의견을 보낸 화면 주소가 없으면 거부한다")
-        void rejectsMissingPageUrl() {
-            // given
-            FeedbackContent content = new FeedbackContent(
-                    FeedbackType.BUG, "broken", null, " ", null, null, null);
-
-            // when & then
-            assertThatThrownBy(() -> Feedback.submit(content, NOW))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
     }
 
     @Nested
