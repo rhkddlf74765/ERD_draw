@@ -2,6 +2,7 @@
  * 문서 페이지 아래의 "Was this page helpful?" 위젯을 움직인다.
  * Yes는 바로 보내고 감사 문구를 보인다. No는 한 줄 의견 칸을 열고, Send를 누르면 함께 보낸다.
  * 의견 칸의 X 버튼이나 입력 칸의 Esc는 아무것도 보내지 않고 처음 질문으로 되돌린다.
+ * 보내는 동안에는 Yes, No, Send를 막는다. 빠르게 여러 번 눌러 같은 의견이 여러 건 저장되지 않게 하기 위해서다.
  * 마크업은 templates/fragments/docs-parts.html의 pageFeedback 조각이다.
  */
 
@@ -22,6 +23,10 @@ export function initPageFeedback(doc, { send }) {
   const thanks = root.querySelector('[data-feedback-step="thanks"]');
   const error = root.querySelector('[data-feedback-error]');
   const input = form?.querySelector('input');
+  const yesButton = root.querySelector('[data-feedback-answer="yes"]');
+  const noButton = root.querySelector('[data-feedback-answer="no"]');
+  const sendButton = form?.querySelector('[type="submit"]');
+  let sending = false;
 
   const showOnly = (step) => {
     [ask, form, thanks].forEach((element) => {
@@ -31,7 +36,22 @@ export function initPageFeedback(doc, { send }) {
     });
   };
 
+  // 보내는 중인지 기록하고 버튼을 막거나 푼다
+  const setSending = (value) => {
+    sending = value;
+    [yesButton, noButton, sendButton].forEach((button) => {
+      if (button) {
+        button.disabled = value;
+      }
+    });
+  };
+
   const submit = async (answer) => {
+    // 막힌 버튼이 아니어도(Enter 키 등) 보내는 중이면 다시 보내지 않는다
+    if (sending) {
+      return;
+    }
+    setSending(true);
     if (error) {
       error.hidden = true;
     }
@@ -42,10 +62,10 @@ export function initPageFeedback(doc, { send }) {
       if (error) {
         error.hidden = false;
       }
+    } finally {
+      setSending(false);
     }
   };
-
-  const noButton = root.querySelector('[data-feedback-answer="no"]');
 
   // 의견 칸을 닫고 처음 질문으로 돌아간다. 쓰던 내용과 오류 문구도 지워 다시 열면 처음 상태다
   const cancel = () => {
@@ -59,7 +79,7 @@ export function initPageFeedback(doc, { send }) {
     noButton?.focus();
   };
 
-  root.querySelector('[data-feedback-answer="yes"]')?.addEventListener('click', () => submit({ helpful: true }));
+  yesButton?.addEventListener('click', () => submit({ helpful: true }));
   noButton?.addEventListener('click', () => {
     showOnly(form);
     input?.focus();
