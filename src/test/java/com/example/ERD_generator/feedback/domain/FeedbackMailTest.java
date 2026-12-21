@@ -15,6 +15,8 @@ class FeedbackMailTest {
 
     private static final Instant NOW = Instant.parse("2026-12-19T03:00:00Z");
     private static final String PREFIX = "[test] erd-draw feedback mail";
+    /** {@link #savedFeedback}가 만드는 의견을 보낸 회원 번호 */
+    private static final long MEMBER_ID = 42L;
 
     /**
      * 저장된 것처럼 번호를 붙인 의견을 만든다. 번호는 저장소가 정하므로, 저장소처럼 상태에 번호를 붙여 되살린다.
@@ -26,7 +28,7 @@ class FeedbackMailTest {
     private static Feedback savedFeedback(Long id, String message) {
         FeedbackSnapshot submitted = Feedback.submit(new FeedbackContent(
                 FeedbackType.BUG, message, "user@example.com", "/docs/quick-start", "Mozilla/5.0", null, null
-        ), NOW).snapshot();
+        ), FeedbackSender.from(MEMBER_ID), NOW).snapshot();
         return Feedback.restore(new FeedbackSnapshot(
                 id,
                 submitted.type(),
@@ -35,6 +37,7 @@ class FeedbackMailTest {
                 submitted.pageUrl(),
                 submitted.userAgent(),
                 submitted.appVersion(),
+                submitted.userId(),
                 submitted.helpful(),
                 submitted.createdAt(),
                 submitted.notifiedAt()
@@ -125,6 +128,36 @@ class FeedbackMailTest {
                     .contains("user@example.com")
                     .contains("/docs/quick-start");
         }
+
+        @Test
+        @DisplayName("회원이 보낸 의견은 본문에 회원 번호가 들어간다")
+        void containsMemberId() {
+            // given
+            Feedback feedback = savedFeedback(8L, "message");
+
+            // when
+            FeedbackMail mail = feedback.pendingMail(PREFIX).orElseThrow();
+
+            // then
+            assertThat(mail.body()).contains("보낸 사람: 회원 #42");
+        }
+
+        @Test
+        @DisplayName("비회원이 보낸 의견은 본문에 비회원으로 들어간다")
+        void marksGuest() {
+            // given
+            FeedbackSnapshot member = savedFeedback(10L, "message").snapshot();
+            Feedback guest = Feedback.restore(new FeedbackSnapshot(
+                    member.id(), member.type(), member.message(), member.contactEmail(), member.pageUrl(),
+                    member.userAgent(), member.appVersion(), null, member.helpful(), member.createdAt(),
+                    member.notifiedAt()));
+
+            // when
+            FeedbackMail mail = guest.pendingMail(PREFIX).orElseThrow();
+
+            // then
+            assertThat(mail.body()).contains("보낸 사람: 비회원");
+        }
     }
 
     @Nested
@@ -148,7 +181,7 @@ class FeedbackMailTest {
             // given
             Feedback feedback = Feedback.submit(new FeedbackContent(
                     FeedbackType.IDEA, "message", null, "/feedback", null, null, null
-            ), NOW);
+            ), FeedbackSender.from(null), NOW);
 
             // when & then
             assertThatThrownBy(() -> feedback.pendingMail(PREFIX))

@@ -5,6 +5,7 @@ import com.example.ERD_generator.feedback.application.port.out.FeedbackRateLimit
 import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
+import com.example.ERD_generator.feedback.domain.FeedbackSender;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,6 +29,7 @@ public class FeedbackService implements SubmitFeedbackUseCase {
      * 이벤트는 커밋 뒤에 처리되므로(알림 메일), 저장이 롤백되면 알림도 나가지 않는다.
      *
      * @param content  화면이 보낸 의견 내용
+     * @param sender   보낸 회원, 또는 비회원
      * @param clientIp 요청한 클라이언트 IP
      * @return 저장한 의견의 번호
      * @throws FeedbackRateLimitedException 같은 IP가 집계 기간 안에 한도만큼 보낸 경우
@@ -35,9 +37,9 @@ public class FeedbackService implements SubmitFeedbackUseCase {
      */
     @Override
     @Transactional
-    public Long submit(FeedbackContent content, String clientIp) {
+    public Long submit(FeedbackContent content, FeedbackSender sender, String clientIp) {
         rateLimit.recordSubmission(clientIp);
-        Long feedbackId = feedbackStore.save(Feedback.submit(content, Instant.now()));
+        Long feedbackId = feedbackStore.save(Feedback.submit(content, sender, Instant.now()));
         eventPublisher.publishEvent(new FeedbackSubmitted(feedbackId));
         return feedbackId;
     }

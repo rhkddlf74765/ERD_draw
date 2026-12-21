@@ -6,7 +6,7 @@ import lombok.Getter;
 
 /**
  * 사용자가 보낸 의견 하나. 다른 Aggregate와 잇지 않는 단독 Aggregate Root다.
- * 로그인하지 않아도 보낼 수 있어 사용자와 잇지 않고, 답장이 필요하면 사용자가 직접 적은 이메일만 남는다.
+ * 로그인하지 않아도 보낼 수 있다. 로그인한 회원이 보내면 회원 번호를 남기고, 답장이 필요하면 사용자가 직접 적은 이메일을 남긴다.
  * 생성 뒤에는 운영자에게 알렸다는 표시({@link #markNotified})만 바뀐다.
  * 저장 방식을 모른다. 저장소는 {@link #snapshot}으로 상태를 꺼내고 {@link #restore}로 되살린다.
  */
@@ -27,6 +27,8 @@ public class Feedback {
     private final PageUrl pageUrl;
     /** 브라우저와 앱 버전 */
     private final ClientInfo clientInfo;
+    /** 보낸 회원, 또는 비회원 */
+    private final FeedbackSender sender;
     /** 문서 페이지 의견의 Yes/No 답. PAGE가 아니면 null */
     private final Boolean helpful;
     private final Instant createdAt;
@@ -38,16 +40,18 @@ public class Feedback {
      * 값 하나에 대한 규칙(길이, 형식)은 여기서 각 값이 검사하고, 값 사이의 규칙은 {@link #submit}이 검사한다.
      *
      * @param content   화면이 보낸 의견 내용
+     * @param sender    보낸 사람
      * @param createdAt 받은 시각
      * @throws IllegalArgumentException 값 하나의 규칙을 어긴 경우
      */
-    private Feedback(FeedbackContent content, Instant createdAt) {
+    private Feedback(FeedbackContent content, FeedbackSender sender, Instant createdAt) {
         this.id = null;
         this.type = content.type();
         this.message = FeedbackMessage.from(content.message());
         this.contactEmail = ContactEmail.from(content.contactEmail());
         this.pageUrl = PageUrl.from(content.pageUrl());
         this.clientInfo = ClientInfo.of(content.userAgent(), content.appVersion());
+        this.sender = sender;
         this.helpful = content.helpful();
         this.createdAt = createdAt;
         this.notifiedAt = null;
@@ -66,6 +70,7 @@ public class Feedback {
         this.contactEmail = ContactEmail.restore(snapshot.contactEmail());
         this.pageUrl = PageUrl.restore(snapshot.pageUrl());
         this.clientInfo = ClientInfo.restore(snapshot.userAgent(), snapshot.appVersion());
+        this.sender = FeedbackSender.restore(snapshot.userId());
         this.helpful = snapshot.helpful();
         this.createdAt = snapshot.createdAt();
         this.notifiedAt = snapshot.notifiedAt();
@@ -82,16 +87,20 @@ public class Feedback {
      * {@link ClientInfo}가 지킨다.
      *
      * @param content    화면이 보낸 의견 내용
+     * @param sender     보낸 사람
      * @param receivedAt 받은 시각
      * @return 저장할 의견
      * @throws IllegalArgumentException 위 규칙을 어긴 경우
      */
-    public static Feedback submit(FeedbackContent content, Instant receivedAt) {
+    public static Feedback submit(FeedbackContent content, FeedbackSender sender, Instant receivedAt) {
         FeedbackType type = content.type();
         if (type == null) {
             throw new IllegalArgumentException("Feedback type is required");
         }
-        Feedback feedback = new Feedback(content, receivedAt);
+        if (sender == null) {
+            throw new IllegalArgumentException("Feedback sender is required");
+        }
+        Feedback feedback = new Feedback(content, sender, receivedAt);
         if (type.requiresMessage() && feedback.message.isEmpty()) {
             throw new IllegalArgumentException("Please write a message");
         }
@@ -123,6 +132,7 @@ public class Feedback {
                 pageUrl.value(),
                 clientInfo.userAgentOr(null),
                 clientInfo.appVersionOr(null),
+                sender.userIdOr(null),
                 helpful,
                 createdAt,
                 notifiedAt
@@ -168,6 +178,7 @@ public class Feedback {
                 .append("종류: ").append(type).append('\n')
                 .append("번호: ").append(id).append('\n')
                 .append("받은 시각: ").append(createdAt).append('\n')
+                .append("보낸 사람: ").append(sender.describe()).append('\n')
                 .append("페이지: ").append(pageUrl.value()).append('\n')
                 .append("연락처: ").append(contactEmail.valueOr(NONE_TEXT)).append('\n');
         if (helpful != null) {

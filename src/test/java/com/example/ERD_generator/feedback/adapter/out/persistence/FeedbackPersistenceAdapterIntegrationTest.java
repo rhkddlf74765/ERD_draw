@@ -8,11 +8,16 @@ import com.example.ERD_generator.feedback.domain.ContactEmail;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
 import com.example.ERD_generator.feedback.domain.FeedbackMessage;
+import com.example.ERD_generator.feedback.domain.FeedbackSender;
 import com.example.ERD_generator.feedback.domain.FeedbackSnapshot;
 import com.example.ERD_generator.feedback.domain.FeedbackType;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.user.Role;
+import com.example.ERD_generator.user.User;
+import com.example.ERD_generator.user.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,8 +29,67 @@ import org.springframework.beans.factory.annotation.Autowired;
 @DisplayName("의견 저장소 어댑터")
 class FeedbackPersistenceAdapterIntegrationTest extends AbstractIntegrationTest {
 
+    private static final FeedbackSender GUEST = FeedbackSender.from(null);
+
     @Autowired
     private FeedbackStore feedbackStore;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /**
+     * 의견을 보낼 회원을 만든다. 테스트끼리 이메일이 겹치지 않게 한다.
+     *
+     * @return 회원 번호
+     */
+    private Long newMember() {
+        return userRepository.save(User.builder()
+                .email("feedback-" + UUID.randomUUID() + "@example.com")
+                .password("password")
+                .name("feedback-test")
+                .role(Role.USER)
+                .build()).getId();
+    }
+
+    /**
+     * 회원이 보낸 버그 의견을 저장한다.
+     *
+     * @param userId 보낸 회원 번호
+     * @return 의견 번호
+     */
+    private Long saveMemberFeedback(Long userId) {
+        return feedbackStore.save(Feedback.submit(new FeedbackContent(
+                FeedbackType.BUG, "SQL tab is empty", null, "/index", null, null, null
+        ), FeedbackSender.from(userId), Instant.now()));
+    }
+
+    @Test
+    @DisplayName("회원이 보낸 의견은 다시 읽어도 보낸 회원 번호가 남는다")
+    void keepsSender() {
+        // given
+        Long userId = newMember();
+
+        // when
+        Feedback reloaded = feedbackStore.findById(saveMemberFeedback(userId)).orElseThrow();
+
+        // then
+        assertThat(reloaded.getSender()).isEqualTo(FeedbackSender.from(userId));
+    }
+
+    @Test
+    @DisplayName("보낸 회원이 탈퇴해도 의견은 남고 비회원이 보낸 것으로 읽힌다")
+    void keepsFeedbackWhenMemberLeaves() {
+        // given
+        Long userId = newMember();
+        Long feedbackId = saveMemberFeedback(userId);
+
+        // when
+        userRepository.deleteById(userId);
+
+        // then
+        assertThat(feedbackStore.findById(feedbackId)).isPresent()
+                .get().extracting(Feedback::getSender).isEqualTo(GUEST);
+    }
 
     /**
      * 값이 모두 있는 버그 의견을 만든다.
@@ -35,7 +99,7 @@ class FeedbackPersistenceAdapterIntegrationTest extends AbstractIntegrationTest 
     private static Feedback bugReport() {
         return Feedback.submit(new FeedbackContent(
                 FeedbackType.BUG, "SQL tab is empty", "user@example.com", "/index", "Mozilla/5.0", "0.3.0", null
-        ), Instant.now());
+        ), GUEST, Instant.now());
     }
 
     /** DB가 마이크로초까지 저장하므로 비교할 시각도 마이크로초로 맞춘다 */
@@ -64,7 +128,7 @@ class FeedbackPersistenceAdapterIntegrationTest extends AbstractIntegrationTest 
     @DisplayName("값이 채워진 정도와 상관없이 저장하고 다시 읽으면 같은 상태이고 모든 항목을 오류 없이 읽을 수 있다")
     void reloadsEveryFieldWithoutError(String name, FeedbackContent content) {
         // given
-        Feedback submitted = Feedback.submit(content, RECEIVED_AT);
+        Feedback submitted = Feedback.submit(content, GUEST, RECEIVED_AT);
         FeedbackSnapshot before = submitted.snapshot();
 
         // when
@@ -74,7 +138,7 @@ class FeedbackPersistenceAdapterIntegrationTest extends AbstractIntegrationTest 
         // then
         assertThat(reloaded.snapshot()).isEqualTo(new FeedbackSnapshot(
                 id, before.type(), before.message(), before.contactEmail(), before.pageUrl(),
-                before.userAgent(), before.appVersion(), before.helpful(), before.createdAt(), before.notifiedAt()));
+                before.userAgent(), before.appVersion(), before.userId(), before.helpful(), before.createdAt(), before.notifiedAt()));
         assertThatCode(() -> readEveryField(reloaded)).doesNotThrowAnyException();
     }
 
@@ -104,7 +168,7 @@ class FeedbackPersistenceAdapterIntegrationTest extends AbstractIntegrationTest 
         // given
         Long id = feedbackStore.save(Feedback.submit(new FeedbackContent(
                 FeedbackType.PAGE, " ", null, "/docs/quick-start", null, null, true
-        ), Instant.now()));
+        ), GUEST, Instant.now()));
 
         // when
         Feedback reloaded = feedbackStore.findById(id).orElseThrow();

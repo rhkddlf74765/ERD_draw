@@ -48,6 +48,10 @@ class FeedbackJpaEntity {
     @Column(name = "app_version", length = 50)
     private String appVersion;
 
+    /** 보낸 회원 번호. 회원 Aggregate를 번호로만 가리킨다 */
+    @Column(name = "user_id")
+    private Long userId;
+
     private Boolean helpful;
 
     @Column(name = "created_at", nullable = false)
@@ -68,6 +72,7 @@ class FeedbackJpaEntity {
         this.pageUrl = snapshot.pageUrl();
         this.userAgent = snapshot.userAgent();
         this.appVersion = snapshot.appVersion();
+        this.userId = snapshot.userId();
         this.helpful = snapshot.helpful();
         this.createdAt = snapshot.createdAt();
         this.notifiedAt = snapshot.notifiedAt();
@@ -90,6 +95,7 @@ class FeedbackJpaEntity {
      */
     FeedbackSnapshot toSnapshot() {
         return new FeedbackSnapshot(
-                id, type, message, contactEmail, pageUrl, userAgent, appVersion, helpful, createdAt, notifiedAt);
+                id, type, message, contactEmail, pageUrl, userAgent, appVersion, userId, helpful, createdAt,
+                notifiedAt);
     }
 }

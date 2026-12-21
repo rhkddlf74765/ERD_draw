@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.example.ERD_generator.feedback.adapter.out.persistence.FeedbackJpaRepository;
+import com.example.ERD_generator.auth.JwtProvider;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
+import com.example.ERD_generator.user.Role;
+import com.example.ERD_generator.user.User;
+import com.example.ERD_generator.user.UserRepository;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
@@ -18,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -44,6 +49,15 @@ class FeedbackApiIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private FeedbackJpaRepository feedbackRepository;
+
+    @Autowired
+    private JwtProvider jwtProvider;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private MockMvc mockMvc;
 
@@ -86,6 +100,50 @@ class FeedbackApiIntegrationTest extends AbstractIntegrationTest {
         // then
         assertThat(status).isEqualTo(204);
         assertThat(feedbackRepository.count()).isEqualTo(before + 1);
+    }
+
+    @Test
+    @DisplayName("로그인한 회원이 보낸 의견에는 보낸 회원 번호가 남는다")
+    void recordsMemberSender() throws Exception {
+        // given
+        Long userId = userRepository.save(User.builder()
+                .email("feedback-api-" + UUID.randomUUID() + "@example.com")
+                .password("password")
+                .name("feedback-api-test")
+                .role(Role.USER)
+                .build()).getId();
+        String message = "member feedback " + UUID.randomUUID();
+        String body = """
+                {"type":"bug","message":"%s","pageUrl":"/index"}
+                """.formatted(message);
+
+        // when
+        int status = mockMvc.perform(anonymousFeedback(body)
+                        .cookie(new Cookie("AUTH_TOKEN", jwtProvider.createAccessToken(userId, Role.USER))))
+                .andReturn().getResponse().getStatus();
+
+        // then
+        assertThat(status).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForObject(
+                "select user_id from feedback where message = ?", Long.class, message)).isEqualTo(userId);
+    }
+
+    @Test
+    @DisplayName("로그인하지 않고 보낸 의견에는 회원 번호가 없다")
+    void guestHasNoSender() throws Exception {
+        // given
+        String message = "guest feedback " + UUID.randomUUID();
+        String body = """
+                {"type":"bug","message":"%s","pageUrl":"/index"}
+                """.formatted(message);
+
+        // when
+        int status = mockMvc.perform(anonymousFeedback(body)).andReturn().getResponse().getStatus();
+
+        // then
+        assertThat(status).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForObject(
+                "select user_id from feedback where message = ?", Long.class, message)).isNull();
     }
 
     @Test

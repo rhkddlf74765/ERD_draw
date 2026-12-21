@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("의견")
 class FeedbackTest {
 
+    private static final FeedbackSender GUEST = FeedbackSender.from(null);
+
     private static final Instant NOW = Instant.parse("2026-12-09T03:00:00Z");
 
     /**
@@ -39,7 +41,7 @@ class FeedbackTest {
             FeedbackContent content = content(FeedbackType.BUG, "  SQL is empty  ", "   ", null);
 
             // when
-            Feedback feedback = Feedback.submit(content, NOW);
+            Feedback feedback = Feedback.submit(content, GUEST, NOW);
 
             // then
             assertThat(feedback.getMessage()).isEqualTo(FeedbackMessage.from("SQL is empty"));
@@ -55,7 +57,7 @@ class FeedbackTest {
             FeedbackContent content = content(FeedbackType.IDEA, " ", null, null);
 
             // when & then
-            assertThatThrownBy(() -> Feedback.submit(content, NOW))
+            assertThatThrownBy(() -> Feedback.submit(content, GUEST, NOW))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -66,7 +68,7 @@ class FeedbackTest {
             FeedbackContent content = content(FeedbackType.PAGE, null, null, true);
 
             // when
-            Feedback feedback = Feedback.submit(content, NOW);
+            Feedback feedback = Feedback.submit(content, GUEST, NOW);
 
             // then
             assertThat(feedback.getHelpful()).isTrue();
@@ -79,7 +81,7 @@ class FeedbackTest {
             FeedbackContent content = content(FeedbackType.PAGE, "nice", null, null);
 
             // when & then
-            assertThatThrownBy(() -> Feedback.submit(content, NOW))
+            assertThatThrownBy(() -> Feedback.submit(content, GUEST, NOW))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -90,7 +92,7 @@ class FeedbackTest {
             FeedbackContent content = content(FeedbackType.BUG, "broken", null, false);
 
             // when & then
-            assertThatThrownBy(() -> Feedback.submit(content, NOW))
+            assertThatThrownBy(() -> Feedback.submit(content, GUEST, NOW))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -103,7 +105,7 @@ class FeedbackTest {
         @DisplayName("이미 알린 의견은 처음 알린 시각을 유지한다")
         void keepsFirstNotifiedTime() {
             // given
-            Feedback feedback = Feedback.submit(content(FeedbackType.IDEA, "dark mode", null, null), NOW);
+            Feedback feedback = Feedback.submit(content(FeedbackType.IDEA, "dark mode", null, null), GUEST, NOW);
             feedback.markNotified(NOW.plusSeconds(10));
 
             // when

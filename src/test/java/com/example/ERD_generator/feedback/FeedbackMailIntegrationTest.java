@@ -12,6 +12,7 @@ import com.example.ERD_generator.feedback.application.port.in.SubmitFeedbackUseC
 import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
+import com.example.ERD_generator.feedback.domain.FeedbackSender;
 import com.example.ERD_generator.feedback.domain.FeedbackType;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import java.time.Duration;
@@ -77,7 +78,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
         FeedbackContent content = new FeedbackContent(
                 FeedbackType.BUG, "SQL panel is empty " + UUID.randomUUID(), null, "/index", null, null, null
         );
-        return submitFeedback.submit(content, "10.20." + UUID.randomUUID());
+        return submitFeedback.submit(content, FeedbackSender.from(null), "10.20." + UUID.randomUUID());
     }
 
     /**
