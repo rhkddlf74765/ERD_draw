@@ -85,6 +85,19 @@ class FeedbackMailTest {
         }
 
         @Test
+        @DisplayName("접두어를 설정하지 않으면 기본 접두어를 쓴다")
+        void usesDefaultPrefixWhenMissing() {
+            // given
+            Feedback feedback = savedFeedback(6L, "message");
+
+            // when
+            FeedbackMail mail = feedback.pendingMail(null).orElseThrow();
+
+            // then
+            assertThat(mail.subject()).isEqualTo("[erd-draw] feedback (BUG #6)");
+        }
+
+        @Test
         @DisplayName("줄바꿈이 있는 제목으로는 메일을 만들 수 없다")
         void rejectsMultilineSubject() {
             // when & then

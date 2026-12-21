@@ -13,7 +13,6 @@ import lombok.Getter;
 @Getter
 public class Feedback {
 
-    static final String DEFAULT_SUBJECT_PREFIX = "[erd-draw] feedback";
     /** 메일 본문에서 값이 없는 항목에 쓰는 표시 */
     private static final String NONE_TEXT = "(없음)";
 
@@ -143,8 +142,7 @@ public class Feedback {
 
     /**
      * 운영자에게 보낼 알림 메일을 만든다. 이미 알린 의견이면 보낼 메일이 없다.
-     * 제목은 "접두어 (종류 #번호)"로 만들고 사용자가 쓴 값을 넣지 않는다. 사용자가 쓴 값은 본문에만 넣는다.
-     * 접두어의 줄바꿈은 공백으로 바꾸고, 비었으면 기본 접두어를 쓴다.
+     * 제목에는 종류와 번호만 넘기고 사용자가 쓴 값은 본문에만 넣는다. 제목을 만드는 규칙은 {@link FeedbackMail}이 지킨다.
      *
      * @param subjectPrefix 제목 앞부분(운영과 시험 발송을 구분하는 설정값). 없으면 기본값
      * @return 보낼 메일. 이미 알린 의견이면 빈 값
@@ -157,8 +155,7 @@ public class Feedback {
         if (isNotified()) {
             return Optional.empty();
         }
-        String subject = singleLinePrefix(subjectPrefix) + " (" + type + " #" + id + ")";
-        return Optional.of(new FeedbackMail(subject, mailBody()));
+        return Optional.of(FeedbackMail.compose(subjectPrefix, type + " #" + id, mailBody()));
     }
 
     /**
@@ -180,20 +177,6 @@ public class Feedback {
                 .append("브라우저: ").append(clientInfo.userAgentOr(NONE_TEXT)).append("\n\n")
                 .append("내용:\n").append(message.valueOr(NONE_TEXT)).append('\n');
         return body.toString();
-    }
-
-    /**
-     * 제목 접두어를 한 줄로 만든다.
-     *
-     * @param prefix 설정한 접두어. 없으면 null
-     * @return 줄바꿈을 공백으로 바꾼 접두어, 비었으면 기본 접두어
-     */
-    private static String singleLinePrefix(String prefix) {
-        String value = blankToNull(prefix == null ? null : prefix.replaceAll("[\\r\\n]+", " "));
-        if (value == null) {
-            return DEFAULT_SUBJECT_PREFIX;
-        }
-        return value;
     }
 
     /**
@@ -219,22 +202,5 @@ public class Feedback {
         if (type != FeedbackType.PAGE && helpful != null) {
             throw new IllegalArgumentException("Only page feedback can have a yes or no answer");
         }
-    }
-
-    /**
-     * 앞뒤 공백을 지우고, 비었으면 null로 바꾼다.
-     *
-     * @param value 정리할 값
-     * @return 정리한 값, 또는 null
-     */
-    private static String blankToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.strip();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        return trimmed;
     }
 }
