@@ -1,73 +1,41 @@
 package com.example.ERD_generator.feedback.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PostLoad;
-import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
-import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 /**
  * 사용자가 보낸 의견 하나. 다른 Aggregate와 잇지 않는 단독 Aggregate Root다.
  * 로그인하지 않아도 보낼 수 있어 사용자와 잇지 않고, 답장이 필요하면 사용자가 직접 적은 이메일만 남는다.
  * 생성 뒤에는 운영자에게 알렸다는 표시({@link #markNotified})만 바뀐다.
+ * 저장 방식을 모른다. 저장소는 {@link #snapshot}으로 상태를 꺼내고 {@link #restore}로 되살린다.
  */
-@Entity
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "feedback")
 public class Feedback {
 
     static final String DEFAULT_SUBJECT_PREFIX = "[erd-draw] feedback";
     /** 메일 본문에서 값이 없는 항목에 쓰는 표시 */
     private static final String NONE_TEXT = "(없음)";
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private FeedbackType type;
-
+    /** 저장소가 정하는 번호. 저장 전에는 null */
+    private final Long id;
+    private final FeedbackType type;
     /** 내용. PAGE 의견만 내용이 없을 수 있다 */
-    @Convert(converter = FeedbackMessage.JpaConverter.class)
-    @Column(name = "message", length = FeedbackMessage.MAX_LENGTH)
-    private FeedbackMessage message;
-
+    private final FeedbackMessage message;
     /** 답장받을 이메일 */
-    @Convert(converter = ContactEmail.JpaConverter.class)
-    @Column(name = "contact_email", length = ContactEmail.MAX_LENGTH)
-    private ContactEmail contactEmail;
-
+    private final ContactEmail contactEmail;
     /** 의견을 보낸 화면 주소 */
-    @Embedded
-    private PageUrl pageUrl;
-
+    private final PageUrl pageUrl;
     /** 브라우저와 앱 버전 */
-    @Embedded
-    private ClientInfo clientInfo;
-
-    private Boolean helpful;
-
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
-
-    @Column(name = "notified_at")
+    private final ClientInfo clientInfo;
+    /** 문서 페이지 의견의 Yes/No 답. PAGE가 아니면 null */
+    private final Boolean helpful;
+    private final Instant createdAt;
+    /** 운영자에게 알린 시각. 알리지 않았으면 null */
     private Instant notifiedAt;
 
     /**
-     * 화면이 보낸 값을 각 값의 규칙대로 정리해 의견을 만든다. 외부에서는 {@link #submit}으로만 만든다.
+     * 화면이 보낸 값을 각 값의 규칙대로 정리해 새 의견을 만든다. 외부에서는 {@link #submit}으로만 만든다.
      * 값 하나에 대한 규칙(길이, 형식)은 여기서 각 값이 검사하고, 값 사이의 규칙은 {@link #submit}이 검사한다.
      *
      * @param content   화면이 보낸 의견 내용
@@ -75,6 +43,7 @@ public class Feedback {
      * @throws IllegalArgumentException 값 하나의 규칙을 어긴 경우
      */
     private Feedback(FeedbackContent content, Instant createdAt) {
+        this.id = null;
         this.type = content.type();
         this.message = FeedbackMessage.from(content.message());
         this.contactEmail = ContactEmail.from(content.contactEmail());
@@ -82,6 +51,25 @@ public class Feedback {
         this.clientInfo = ClientInfo.of(content.userAgent(), content.appVersion());
         this.helpful = content.helpful();
         this.createdAt = createdAt;
+        this.notifiedAt = null;
+    }
+
+    /**
+     * 저장된 상태로 의견을 되살린다. 외부에서는 {@link #restore}로만 만든다.
+     * 저장할 때 이미 규칙을 거쳤으므로 다시 검사하지 않는다. 규칙이 바뀌어도 예전 의견을 읽을 수 있어야 하기 때문이다.
+     *
+     * @param snapshot 저장된 상태
+     */
+    private Feedback(FeedbackSnapshot snapshot) {
+        this.id = snapshot.id();
+        this.type = snapshot.type();
+        this.message = FeedbackMessage.restore(snapshot.message());
+        this.contactEmail = ContactEmail.restore(snapshot.contactEmail());
+        this.pageUrl = PageUrl.restore(snapshot.pageUrl());
+        this.clientInfo = ClientInfo.restore(snapshot.userAgent(), snapshot.appVersion());
+        this.helpful = snapshot.helpful();
+        this.createdAt = snapshot.createdAt();
+        this.notifiedAt = snapshot.notifiedAt();
     }
 
     /**
@@ -110,6 +98,36 @@ public class Feedback {
         }
         validateHelpful(type, feedback.helpful);
         return feedback;
+    }
+
+    /**
+     * 저장소가 읽은 상태로 의견을 되살린다. 저장소 어댑터가 쓰는 유일한 입구다.
+     *
+     * @param snapshot 저장된 상태
+     * @return 되살린 의견
+     */
+    public static Feedback restore(FeedbackSnapshot snapshot) {
+        return new Feedback(snapshot);
+    }
+
+    /**
+     * 저장할 상태를 꺼낸다. 값이 없는 항목은 null로 담는다. 저장소 어댑터가 쓰는 유일한 출구다.
+     *
+     * @return 지금 상태
+     */
+    public FeedbackSnapshot snapshot() {
+        return new FeedbackSnapshot(
+                id,
+                type,
+                message.valueOr(null),
+                contactEmail.valueOr(null),
+                pageUrl.value(),
+                clientInfo.userAgentOr(null),
+                clientInfo.appVersionOr(null),
+                helpful,
+                createdAt,
+                notifiedAt
+        );
     }
 
     /**
@@ -176,14 +194,6 @@ public class Feedback {
             return DEFAULT_SUBJECT_PREFIX;
         }
         return value;
-    }
-
-    /**
-     * DB에서 읽은 뒤 환경 정보를 맞춘다. 판단은 {@link ClientInfo#loaded}가 한다.
-     */
-    @PostLoad
-    private void restoreClientInfo() {
-        clientInfo = ClientInfo.loaded(clientInfo);
     }
 
     /**

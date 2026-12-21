@@ -1,22 +1,15 @@
 package com.example.ERD_generator.feedback.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
-
 /**
  * 의견을 보낸 화면(또는 의견 대상 문서)의 주소. 모든 의견에 반드시 있고, 길이를 스스로 검사한다.
  */
-@Embeddable
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class PageUrl {
+public final class PageUrl {
 
     /** 브라우저가 다루는 주소 길이를 넉넉히 받는 상한 */
     static final int MAX_LENGTH = 2048;
 
-    @Column(name = "page_url", nullable = false, length = MAX_LENGTH)
-    private String value;
+    /** 공백을 정리한 주소 */
+    private final String value;
 
     /**
      * 검사를 마친 주소로 만든다. 외부에서는 {@link #from}으로만 만든다.
@@ -44,6 +37,17 @@ public class PageUrl {
             throw new IllegalArgumentException("Page URL must be at most " + MAX_LENGTH + " characters");
         }
         return new PageUrl(value);
+    }
+
+    /**
+     * 저장된 주소를 검사 없이 되살린다. {@link Feedback#restore}만 부른다.
+     * 저장할 때 이미 검사를 거쳤고, 규칙이 바뀌어도 예전 값을 읽을 수 있어야 하기 때문이다.
+     *
+     * @param stored 저장된 주소
+     * @return 주소
+     */
+    static PageUrl restore(String stored) {
+        return new PageUrl(stored);
     }
 
     /**

@@ -1,6 +1,5 @@
 package com.example.ERD_generator.feedback.domain;
 
-import jakarta.persistence.AttributeConverter;
 import java.util.Objects;
 
 /**
@@ -45,6 +44,20 @@ public final class FeedbackMessage {
             throw new IllegalArgumentException("Message must be at most " + MAX_LENGTH + " characters");
         }
         return new FeedbackMessage(value);
+    }
+
+    /**
+     * 저장된 내용을 검사 없이 되살린다. {@link Feedback#restore}만 부른다.
+     * 저장할 때 이미 검사를 거쳤고, 규칙이 바뀌어도 예전 값을 읽을 수 있어야 하기 때문이다.
+     *
+     * @param stored 저장된 내용. 없으면 null
+     * @return 내용, 또는 내용이 없는 상태
+     */
+    static FeedbackMessage restore(String stored) {
+        if (stored == null) {
+            return NONE;
+        }
+        return new FeedbackMessage(stored);
     }
 
     /**
@@ -94,40 +107,5 @@ public final class FeedbackMessage {
     @Override
     public int hashCode() {
         return Objects.hashCode(value);
-    }
-
-    /**
-     * DB 컬럼과 내용을 바꾼다. 없는 상태는 NULL로 저장하고, NULL은 없는 상태로 읽는다.
-     * DB의 값은 저장할 때 이미 검사를 거쳤으므로 읽을 때 다시 검사하지 않는다.
-     */
-    public static class JpaConverter implements AttributeConverter<FeedbackMessage, String> {
-
-        /**
-         * 내용을 컬럼 값으로 바꾼다.
-         *
-         * @param message 내용
-         * @return 내용 문자열, 없으면 null
-         */
-        @Override
-        public String convertToDatabaseColumn(FeedbackMessage message) {
-            if (message == null) {
-                return null;
-            }
-            return message.value;
-        }
-
-        /**
-         * 컬럼 값을 내용으로 바꾼다.
-         *
-         * @param column 저장된 내용. 없으면 null
-         * @return 내용, 또는 내용이 없는 상태
-         */
-        @Override
-        public FeedbackMessage convertToEntityAttribute(String column) {
-            if (column == null) {
-                return NONE;
-            }
-            return new FeedbackMessage(column);
-        }
     }
 }

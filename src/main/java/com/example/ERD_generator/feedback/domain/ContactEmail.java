@@ -1,6 +1,5 @@
 package com.example.ERD_generator.feedback.domain;
 
-import jakarta.persistence.AttributeConverter;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -50,6 +49,20 @@ public final class ContactEmail {
     }
 
     /**
+     * 저장된 주소를 검사 없이 되살린다. {@link Feedback#restore}만 부른다.
+     * 저장할 때 이미 검사를 거쳤고, 규칙이 바뀌어도 예전 값을 읽을 수 있어야 하기 때문이다.
+     *
+     * @param stored 저장된 주소. 적지 않았으면 null
+     * @return 이메일, 또는 적지 않은 상태
+     */
+    static ContactEmail restore(String stored) {
+        if (stored == null) {
+            return NONE;
+        }
+        return new ContactEmail(stored);
+    }
+
+    /**
      * 주소를 돌려주고, 적지 않았으면 대신 쓸 값을 돌려준다.
      *
      * @param fallback 적지 않았을 때 쓸 값
@@ -87,41 +100,5 @@ public final class ContactEmail {
     @Override
     public int hashCode() {
         return Objects.hashCode(value);
-    }
-
-    /**
-     * DB 컬럼과 이메일을 바꾼다. 적지 않은 상태는 NULL로 저장하고, NULL은 적지 않은 상태로 읽는다.
-     * DB의 값은 저장할 때 이미 검사를 거쳤으므로 읽을 때 다시 검사하지 않는다.
-     * 규칙이 바뀌어도 예전에 받은 의견을 읽을 수 있어야 하기 때문이다.
-     */
-    public static class JpaConverter implements AttributeConverter<ContactEmail, String> {
-
-        /**
-         * 이메일을 컬럼 값으로 바꾼다.
-         *
-         * @param email 이메일
-         * @return 주소, 적지 않았으면 null
-         */
-        @Override
-        public String convertToDatabaseColumn(ContactEmail email) {
-            if (email == null) {
-                return null;
-            }
-            return email.value;
-        }
-
-        /**
-         * 컬럼 값을 이메일로 바꾼다.
-         *
-         * @param column 저장된 주소. 없으면 null
-         * @return 이메일, 또는 적지 않은 상태
-         */
-        @Override
-        public ContactEmail convertToEntityAttribute(String column) {
-            if (column == null) {
-                return NONE;
-            }
-            return new ContactEmail(column);
-        }
     }
 }

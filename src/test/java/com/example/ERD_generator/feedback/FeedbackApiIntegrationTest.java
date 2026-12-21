@@ -3,6 +3,7 @@ package com.example.ERD_generator.feedback;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.example.ERD_generator.feedback.adapter.out.persistence.FeedbackJpaRepository;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
@@ -38,7 +39,7 @@ class FeedbackApiIntegrationTest extends AbstractIntegrationTest {
     private Filter securityFilterChain;
 
     @Autowired
-    private FeedbackRepository feedbackRepository;
+    private FeedbackJpaRepository feedbackRepository;
 
     private MockMvc mockMvc;
 

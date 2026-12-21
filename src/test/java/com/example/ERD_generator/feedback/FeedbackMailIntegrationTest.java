@@ -8,12 +8,14 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
 import com.example.ERD_generator.feedback.domain.FeedbackType;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,7 +51,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
     private FeedbackService feedbackService;
 
     @Autowired
-    private FeedbackRepository feedbackRepository;
+    private FeedbackStore feedbackStore;
 
     @Autowired
     private StringRedisTemplate redisTemplate;
@@ -87,7 +89,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
     private Instant awaitNotifiedAt(Long feedbackId) throws InterruptedException {
         Instant deadline = Instant.now().plus(Duration.ofMillis(WAIT_MILLIS));
         while (Instant.now().isBefore(deadline)) {
-            Instant notifiedAt = feedbackRepository.findById(feedbackId).orElseThrow().getNotifiedAt();
+            Instant notifiedAt = feedbackStore.findById(feedbackId).orElseThrow().getNotifiedAt();
             if (notifiedAt != null) {
                 return notifiedAt;
             }
@@ -127,14 +129,13 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("시간당 상한을 넘은 의견은 저장되지만 메일은 보내지 않는다")
     void skipsMailOverHourlyLimit() {
         // when
-        submitBugReport();
-        submitBugReport();
-        Long overLimit = submitBugReport();
+        List<Long> feedbackIds = List.of(submitBugReport(), submitBugReport(), submitBugReport());
 
         // then
+        // 메일은 다른 스레드에서 동시에 처리되므로 어느 의견이 상한에 걸릴지는 정해지지 않는다. 하나만 걸리면 된다
         verify(mailSender, after(QUIET_MILLIS).times(2)).send(any(SimpleMailMessage.class));
-        assertThat(feedbackRepository.findById(overLimit)).isPresent()
-                .get().extracting(Feedback::getNotifiedAt).isNull();
+        List<Feedback> saved = feedbackIds.stream().map(id -> feedbackStore.findById(id).orElseThrow()).toList();
+        assertThat(saved).filteredOn(feedback -> feedback.getNotifiedAt() == null).hasSize(1);
     }
 
     @Test
@@ -149,7 +150,7 @@ class FeedbackMailIntegrationTest extends AbstractIntegrationTest {
         // then
         verify(mailSender, timeout(WAIT_MILLIS).times(1)).send(any(SimpleMailMessage.class));
         verify(mailSender, after(QUIET_MILLIS).times(1)).send(any(SimpleMailMessage.class));
-        assertThat(feedbackRepository.findById(feedbackId)).isPresent()
+        assertThat(feedbackStore.findById(feedbackId)).isPresent()
                 .get().extracting(Feedback::getNotifiedAt).isNull();
     }
 }

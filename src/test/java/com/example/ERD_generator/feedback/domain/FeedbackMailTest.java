@@ -8,7 +8,6 @@ import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @UnitTest
 @DisplayName("의견 알림 메일")
@@ -18,18 +17,28 @@ class FeedbackMailTest {
     private static final String PREFIX = "[test] erd-draw feedback mail";
 
     /**
-     * 저장된 것처럼 번호를 붙인 의견을 만든다. 번호는 DB가 정하므로 테스트에서는 직접 넣는다.
+     * 저장된 것처럼 번호를 붙인 의견을 만든다. 번호는 저장소가 정하므로, 저장소처럼 상태에 번호를 붙여 되살린다.
      *
      * @param id      의견 번호
      * @param message 내용
      * @return 저장된 의견
      */
     private static Feedback savedFeedback(Long id, String message) {
-        Feedback feedback = Feedback.submit(new FeedbackContent(
+        FeedbackSnapshot submitted = Feedback.submit(new FeedbackContent(
                 FeedbackType.BUG, message, "user@example.com", "/docs/quick-start", "Mozilla/5.0", null, null
-        ), NOW);
-        ReflectionTestUtils.setField(feedback, "id", id);
-        return feedback;
+        ), NOW).snapshot();
+        return Feedback.restore(new FeedbackSnapshot(
+                id,
+                submitted.type(),
+                submitted.message(),
+                submitted.contactEmail(),
+                submitted.pageUrl(),
+                submitted.userAgent(),
+                submitted.appVersion(),
+                submitted.helpful(),
+                submitted.createdAt(),
+                submitted.notifiedAt()
+        ));
     }
 
     @Nested

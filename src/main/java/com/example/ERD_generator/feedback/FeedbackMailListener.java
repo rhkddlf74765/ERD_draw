@@ -1,5 +1,6 @@
 package com.example.ERD_generator.feedback;
 
+import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackMail;
 import java.time.Instant;
@@ -29,7 +30,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @ConditionalOnProperty(name = "app.feedback.mail.enabled", havingValue = "true")
 public class FeedbackMailListener {
 
-    private final FeedbackRepository feedbackRepository;
+    private final FeedbackStore feedbackStore;
     private final FeedbackService feedbackService;
     private final FeedbackRateLimiter rateLimiter;
     private final JavaMailSender mailSender;
@@ -40,7 +41,7 @@ public class FeedbackMailListener {
     /**
      * 받는 주소와 보내는 주소, 제목 접두어로 리스너를 만든다.
      *
-     * @param feedbackRepository 의견 저장소
+     * @param feedbackStore      의견 저장소
      * @param feedbackService    알린 시각을 기록하는 서비스
      * @param rateLimiter        시간당 메일 수 제한
      * @param mailSender         SMTP 발송기
@@ -50,7 +51,7 @@ public class FeedbackMailListener {
      * @throws IllegalStateException 메일을 켰는데 받는 주소나 보내는 주소가 없는 경우. 기동할 때 알 수 있게 한다
      */
     public FeedbackMailListener(
-            FeedbackRepository feedbackRepository,
+            FeedbackStore feedbackStore,
             FeedbackService feedbackService,
             FeedbackRateLimiter rateLimiter,
             JavaMailSender mailSender,
@@ -61,7 +62,7 @@ public class FeedbackMailListener {
         if (to.isBlank() || from.isBlank()) {
             throw new IllegalStateException("Feedback mail is enabled but FEEDBACK_MAIL_TO or MAIL_USERNAME is empty");
         }
-        this.feedbackRepository = feedbackRepository;
+        this.feedbackStore = feedbackStore;
         this.feedbackService = feedbackService;
         this.rateLimiter = rateLimiter;
         this.mailSender = mailSender;
@@ -80,7 +81,7 @@ public class FeedbackMailListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onSubmitted(FeedbackSubmitted event) {
-        Optional<Feedback> found = feedbackRepository.findById(event.feedbackId());
+        Optional<Feedback> found = feedbackStore.findById(event.feedbackId());
         if (found.isEmpty()) {
             return;
         }

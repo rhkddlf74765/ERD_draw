@@ -1,27 +1,20 @@
 package com.example.ERD_generator.feedback.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
-
 /**
  * 의견을 보낸 환경 정보(브라우저와 앱 버전). 사용자가 쓴 값이 아니라 화면이 자동으로 붙이는 값이다.
  * 사용자가 고칠 수 없는 값이라 거부하지 않고 상한까지만 남긴다.
  * 값이 없는 상태도 이 객체가 표현하므로 의견은 null을 다루지 않는다.
  */
-@Embeddable
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ClientInfo {
+public final class ClientInfo {
 
     static final int MAX_USER_AGENT_LENGTH = 512;
     static final int MAX_APP_VERSION_LENGTH = 50;
 
-    @Column(name = "user_agent", length = MAX_USER_AGENT_LENGTH)
-    private String userAgent;
+    /** 정리한 브라우저 정보. 없으면 null이며 이 클래스 밖으로 null을 내보내지 않는다 */
+    private final String userAgent;
 
-    @Column(name = "app_version", length = MAX_APP_VERSION_LENGTH)
-    private String appVersion;
+    /** 정리한 앱 버전. 없으면 null이며 이 클래스 밖으로 null을 내보내지 않는다 */
+    private final String appVersion;
 
     /**
      * 정리를 마친 값으로 만든다. 외부에서는 {@link #of}로만 만든다.
@@ -49,17 +42,15 @@ public class ClientInfo {
     }
 
     /**
-     * DB에서 읽은 환경 정보를 받는다. JPA는 두 컬럼이 모두 NULL이면 이 객체 대신 null을 넣으므로,
-     * 그때는 값이 없는 상태로 바꾼다. 한 컬럼짜리 값처럼 변환기를 쓸 수 없어 읽은 뒤에 맞춘다.
+     * 저장된 환경 정보를 그대로 되살린다. {@link Feedback#restore}만 부른다.
+     * 저장할 때 이미 정리했으므로 다시 자르지 않는다.
      *
-     * @param loaded JPA가 채운 값. 두 컬럼이 모두 NULL이었으면 null
-     * @return 환경 정보, 또는 값이 없는 상태
+     * @param userAgent  저장된 브라우저 정보. 없으면 null
+     * @param appVersion 저장된 앱 버전. 없으면 null
+     * @return 환경 정보
      */
-    static ClientInfo loaded(ClientInfo loaded) {
-        if (loaded == null) {
-            return new ClientInfo(null, null);
-        }
-        return loaded;
+    static ClientInfo restore(String userAgent, String appVersion) {
+        return new ClientInfo(userAgent, appVersion);
     }
 
     /**

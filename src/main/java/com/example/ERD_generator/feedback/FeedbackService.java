@@ -1,5 +1,6 @@
 package com.example.ERD_generator.feedback;
 
+import com.example.ERD_generator.feedback.application.port.out.FeedbackStore;
 import com.example.ERD_generator.feedback.domain.Feedback;
 import com.example.ERD_generator.feedback.domain.FeedbackContent;
 import java.time.Instant;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class FeedbackService {
 
-    private final FeedbackRepository feedbackRepository;
+    private final FeedbackStore feedbackStore;
     private final FeedbackRateLimiter rateLimiter;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -33,7 +34,7 @@ public class FeedbackService {
     @Transactional
     public Long submit(FeedbackContent content, String clientIp) {
         rateLimiter.record(clientIp);
-        Long feedbackId = feedbackRepository.save(Feedback.submit(content, Instant.now())).getId();
+        Long feedbackId = feedbackStore.save(Feedback.submit(content, Instant.now()));
         eventPublisher.publishEvent(new FeedbackSubmitted(feedbackId));
         return feedbackId;
     }
@@ -47,6 +48,9 @@ public class FeedbackService {
      */
     @Transactional
     public void markNotified(Long feedbackId, Instant at) {
-        feedbackRepository.findById(feedbackId).ifPresent(feedback -> feedback.markNotified(at));
+        feedbackStore.findById(feedbackId).ifPresent(feedback -> {
+            feedback.markNotified(at);
+            feedbackStore.recordNotified(feedback);
+        });
     }
 }
