@@ -21,6 +21,7 @@
 | `process.pid` | 숫자 | 프로세스 번호 |
 | `process.thread.name` | 문자열 | 스레드 이름 |
 | `service.name` | 문자열 | `spring.application.name` 값 |
+| `service.version` | 문자열 | 애플리케이션 버전(이미지 빌드 정보). 버전 정보가 없는 실행(테스트 등)에서는 없다 |
 | `message` | 문자열 | 로그 메시지 |
 | `ecs.version` | 문자열 | ECS 버전 |
 | `trace.id` | 문자열(16자 16진수) | 요청마다 발급한 traceId. 요청을 처리하는 스레드의 로그에만 붙는다. 응답 헤더 `X-Trace-Id`와 같은 값이다 |
@@ -64,6 +65,23 @@
 | `http.request.body.content` | 문자열 | 요청 본문(UTF-8). 최대 2,000자 |
 | `http.request.body.truncated` | 불리언 | 본문이 길이 제한(2,000자 또는 8KB)에 걸려 잘렸으면 `true`. ECS 표준이 아닌 이 프로젝트의 필드다 |
 
+본문을 남기는 API. 기준은 코드의 `@LogBodyOnFailure`이고, `LogBodyOnFailureTargetsTest`가 이 목록과 코드가 같은지 확인한다.
+
+| API | 메서드 |
+|---|---|
+| `POST /api/workspaces/{workspaceId}/lines` | 줄 입력 |
+| `DELETE /api/workspaces/{workspaceId}/lines` | 줄 삭제 |
+| `POST /api/workspaces` | 작업 공간 생성 |
+| `PUT /api/workspaces/{workspaceId}` | 작업 공간 수정 |
+| `PATCH /api/workspaces/{workspaceId}/diagrams/erd/nodes/{nodeId}/position` | ERD 노드 위치 |
+| `PATCH /api/workspaces/{workspaceId}/diagrams/erd/canvas/viewport` | ERD 화면 위치 |
+| `PATCH /api/workspaces/{workspaceId}/diagrams/relational/nodes/{nodeId}/position` | 관계형 노드 위치 |
+| `PATCH /api/workspaces/{workspaceId}/diagrams/relational/nodes/{nodeId}/style` | 관계형 노드 스타일 |
+| `PATCH /api/workspaces/{workspaceId}/diagrams/relational/canvas/viewport` | 관계형 화면 위치 |
+| `PATCH /api/workspaces/{workspaceId}/diagrams/erd/styles/types/{nodeType}` | ERD 타입 스타일 |
+| `POST /api/workspaces/{workspaceId}/diagrams/erd/styles/types/{nodeType}/favorites` | ERD 즐겨찾기 스타일 추가 |
+
+- 다이어그램 전체 저장(`PUT .../diagrams/erd`)은 본문이 커서 길이 제한에 잘리면 재현에 쓸 수 없어 넣지 않았다.
 - 보안 필터가 막아 컨트롤러까지 가지 못한 요청은 본문을 읽지 않으므로 이 필드가 없다.
 - JSON 형식이 틀려 실패한 요청은 본문을 읽은 뒤 실패하므로 남는다.
 
