@@ -26,16 +26,6 @@ describe('의견 본문', () => {
     expect(payload.message).toBe('missing example');
   });
 
-  it('첨부한 DSL이 있을 때만 dsl을 넣는다', () => {
-    // when
-    const withDsl = buildFeedbackPayload({ ...base, type: 'bug', message: 'x', dsl: 'Entity A' });
-    const withoutDsl = buildFeedbackPayload({ ...base, type: 'bug', message: 'x' });
-
-    // then
-    expect(withDsl.dsl).toBe('Entity A');
-    expect(withoutDsl).not.toHaveProperty('dsl');
-  });
-
   it('모르는 종류는 보내지 않는다', () => {
     // when & then
     expect(() => buildFeedbackPayload({ ...base, type: 'spam' })).toThrow();

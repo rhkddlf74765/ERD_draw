@@ -21,7 +21,8 @@ function fakeWidget() {
   const no = make();
   const input = make();
   const cancel = make();
-  form.querySelector = () => input;
+  const sendButton = make();
+  form.querySelector = (selector) => ({ input, '[type="submit"]': sendButton })[selector] ?? null;
   const root = {
     querySelector: (selector) => ({
       '[data-feedback-step="ask"]': ask,
@@ -34,7 +35,7 @@ function fakeWidget() {
     })[selector] ?? null,
   };
   const doc = { querySelector: () => root };
-  return { doc, ask, form, thanks, error, yes, no, input, cancel };
+  return { doc, ask, form, thanks, error, yes, no, input, cancel, sendButton };
 }
 
 describe('페이지 의견 위젯', () => {
@@ -158,5 +159,58 @@ describe('페이지 의견 위젯', () => {
       // then
       expect(widget.form.hidden).toBe(false);
     });
+  });
+
+  it('보내는 중에 Yes를 다시 눌러도 한 번만 보낸다', async () => {
+    // given
+    const widget = fakeWidget();
+    let finish;
+    const send = vi.fn(() => new Promise((resolve) => { finish = resolve; }));
+    initPageFeedback(widget.doc, { send });
+
+    // when
+    const first = widget.yes.fire('click');
+    widget.yes.fire('click');
+    widget.yes.fire('click');
+    finish({});
+    await first;
+
+    // then
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('보내는 동안 Yes, No, Send 버튼을 막고 끝나면 푼다', async () => {
+    // given
+    const widget = fakeWidget();
+    let finish;
+    const send = vi.fn(() => new Promise((resolve) => { finish = resolve; }));
+    initPageFeedback(widget.doc, { send });
+
+    // when
+    const sending = widget.yes.fire('click');
+    const disabledWhileSending = [widget.yes.disabled, widget.no.disabled, widget.sendButton.disabled];
+    finish({});
+    await sending;
+
+    // then
+    expect(disabledWhileSending).toEqual([true, true, true]);
+    expect([widget.yes.disabled, widget.no.disabled, widget.sendButton.disabled]).toEqual([false, false, false]);
+  });
+
+  it('보내기에 실패하면 버튼을 풀어 다시 보낼 수 있다', async () => {
+    // given
+    const widget = fakeWidget();
+    const send = vi.fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({});
+    initPageFeedback(widget.doc, { send });
+    await widget.yes.fire('click');
+
+    // when
+    await widget.yes.fire('click');
+
+    // then
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(widget.thanks.hidden).toBe(false);
   });
 });

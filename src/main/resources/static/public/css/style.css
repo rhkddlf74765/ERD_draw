@@ -2650,42 +2650,6 @@ textarea.feedback-input {
   font-weight: 400;
 }
 
-.feedback-attach {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: -8px 0 24px;
-  padding: 16px;
-  border: 1px solid var(--landing-line);
-  border-radius: 10px;
-  background: var(--landing-surface);
-  cursor: pointer;
-}
-
-.feedback-attach[hidden] {
-  display: none;
-}
-
-.feedback-attach input {
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  accent-color: var(--landing-accent);
-}
-
-.feedback-attach-title {
-  display: block;
-  color: var(--landing-text);
-}
-
-.feedback-attach-text {
-  display: block;
-  margin-top: 4px;
-  color: var(--landing-muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
 .feedback-extra {
   color: var(--landing-muted);
   font-size: 15px;

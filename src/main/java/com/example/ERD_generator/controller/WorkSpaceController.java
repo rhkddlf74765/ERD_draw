@@ -5,6 +5,7 @@ import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedRespon
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
+import com.example.ERD_generator.log.LogBodyOnFailure;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.WorkSpaceLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,6 +43,7 @@ public class WorkSpaceController {
      * @param request 생성할 워크스페이스 메타데이터
      * @return 생성된 워크스페이스 응답
      */
+    @LogBodyOnFailure
     @PostMapping
     @Transactional
     @Operation(summary = "Create workspace", description = "Creates a new workspace for the authenticated user.")
@@ -60,6 +62,7 @@ public class WorkSpaceController {
      * @param request 변경할 워크스페이스 메타데이터
      * @return 수정된 워크스페이스 응답
      */
+    @LogBodyOnFailure
     @PutMapping("/{workspaceId}")
     @Transactional
     @Operation(summary = "Update workspace", description = "Updates workspace metadata such as name and SQL dialect.")

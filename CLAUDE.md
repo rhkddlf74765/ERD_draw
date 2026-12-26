@@ -191,6 +191,17 @@ docs/work/
 - Domain: 비즈니스 규칙과 상태 변경을 담당한다.
 - 엔티티를 API 응답으로 직접 반환하지 않는다.
 
+**포트와 어댑터**
+- 적용 대상: `feedback`, `diagram` 패키지와 새로 만드는 기능. 다른 패키지는 위 계층 구조를 유지하고, 이 구조로 옮길 때는 계획에 이유를 적어 승인받는다.
+- 패키지: `domain`, `application`(`port/in` 유스케이스 인터페이스, `port/out` 저장·외부 시스템 인터페이스), `adapter/in`(web, event), `adapter/out`(persistence, redis, mail 등).
+- 의존 방향은 adapter → application → domain이다. domain과 application은 adapter를 import하지 않는다.
+- domain은 JPA를 import하지 않는다. 새로 만드는 domain 클래스는 Spring도 import하지 않는다.
+- 저장소와 domain은 복원용 값(스냅숏)으로만 상태를 주고받는다. 복원 메서드는 외부에서 함부로 부를 수 없게 공개 범위를 좁힌다.
+- application 서비스는 입력 포트를 구현하고 출력 포트만 부른다. 기술 예외(메일, Redis 등)는 포트의 예외로 감싸 application에 기술이 드러나지 않게 한다.
+- adapter/in은 입력 포트 인터페이스에만 의존한다. 서비스 구현 클래스를 직접 주입하지 않는다.
+- JPA 엔티티와 Spring Data 리포지토리는 adapter/out 안에서만 쓴다.
+- 출력 포트는 Aggregate Root 단위로 만든다(위 Repository 규칙과 같다).
+
 ### 2.3 테스트 명세는 한국어로
 - 모든 테스트 클래스와 테스트 메서드에 `@DisplayName`을 붙이고 한국어로 작성한다.
 - 명세는 구현이 아니라 동작과 결과를 설명한다.
