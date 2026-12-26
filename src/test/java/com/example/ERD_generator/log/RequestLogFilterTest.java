@@ -3,90 +3,230 @@ package com.example.ERD_generator.log;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.example.ERD_generator.support.UnitTest;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
-import com.example.ERD_generator.support.UnitTest;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
-import org.springframework.web.util.ContentCachingRequestWrapper;
 
 @UnitTest
 @DisplayName("요청 로그 필터")
 class RequestLogFilterTest {
 
-    private final RequestLogFilter filter = new RequestLogFilter();
+    private final RequestLogFilter filter = new RequestLogFilter(new FailedRequestBody());
+    private final Logger logger = (Logger) LoggerFactory.getLogger(RequestLogFilter.class);
+    private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
 
-    @Test
-    @DisplayName("요청마다 16자 traceId를 응답 헤더에 넣는다")
-    void addsTraceIdHeader() throws Exception {
-        // given
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        // when
-        filter.doFilter(new MockHttpServletRequest("GET", "/api/workspaces"), response, new MockFilterChain());
-
-        // then
-        assertThat(response.getHeader(RequestLogFilter.TRACE_ID_HEADER)).hasSize(16);
+    /**
+     * 필터가 남기는 로그 이벤트를 모으기 시작한다. 출력 형식과 상관없이 필드를 직접 검사하기 위해서다.
+     */
+    @BeforeEach
+    void startCapturing() {
+        appender.start();
+        logger.addAppender(appender);
     }
 
-    @Test
-    @DisplayName("요청을 처리하는 동안 같은 traceId를 MDC에서 읽을 수 있다")
-    void exposesTraceIdToMdcDuringRequest() throws Exception {
-        // given
-        AtomicReference<String> seen = new AtomicReference<>();
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-            @Override
-            protected void service(jakarta.servlet.http.HttpServletRequest req,
-                                   jakarta.servlet.http.HttpServletResponse res) {
-                seen.set(MDC.get(RequestLogFilter.TRACE_ID_KEY));
-            }
-        });
-
-        // when
-        filter.doFilter(new MockHttpServletRequest("GET", "/api/workspaces"), response, chain);
-
-        // then
-        assertThat(seen.get()).isEqualTo(response.getHeader(RequestLogFilter.TRACE_ID_HEADER));
-    }
-
-    @Test
-    @DisplayName("요청 처리 중 예외가 나도 끝나면 MDC의 traceId를 지운다")
-    void clearsMdcEvenWhenRequestFails() {
-        // given
-        MockFilterChain failingChain = new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-            @Override
-            protected void service(jakarta.servlet.http.HttpServletRequest req,
-                                   jakarta.servlet.http.HttpServletResponse res) throws ServletException {
-                throw new ServletException("boom");
-            }
-        });
-
-        // when
-        assertThatThrownBy(() -> filter.doFilter(
-                new MockHttpServletRequest("POST", "/api/feedback"), new MockHttpServletResponse(), failingChain))
-                .isInstanceOf(ServletException.class);
-
-        // then
-        assertThat(MDC.get(RequestLogFilter.TRACE_ID_KEY)).isNull();
+    /**
+     * 로그 이벤트 모으기를 멈춘다.
+     */
+    @AfterEach
+    void stopCapturing() {
+        logger.detachAppender(appender);
     }
 
     @Nested
-    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("traceId")
+    class TraceId {
+
+        @Test
+        @DisplayName("요청마다 16자 traceId를 응답 헤더에 넣는다")
+        void addsTraceIdHeader() throws Exception {
+            // given
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            // when
+            filter.doFilter(new MockHttpServletRequest("GET", "/api/workspaces"), response, new MockFilterChain());
+
+            // then
+            assertThat(response.getHeader(RequestLogFilter.TRACE_ID_HEADER)).hasSize(16);
+        }
+
+        @Test
+        @DisplayName("요청을 처리하는 동안 같은 traceId를 MDC에서 읽을 수 있다")
+        void exposesTraceIdToMdcDuringRequest() throws Exception {
+            // given
+            AtomicReference<String> seen = new AtomicReference<>();
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            // when
+            filter.doFilter(new MockHttpServletRequest("GET", "/api/workspaces"), response, chainRecordingMdc(seen));
+
+            // then
+            assertThat(seen.get()).isEqualTo(response.getHeader(RequestLogFilter.TRACE_ID_HEADER));
+        }
+
+        @Test
+        @DisplayName("요청 처리 중 예외가 나도 끝나면 MDC의 traceId를 지운다")
+        void clearsMdcEvenWhenRequestFails() {
+            // given
+            MockFilterChain failingChain = new MockFilterChain(new HttpServlet() {
+                @Override
+                protected void service(HttpServletRequest req, HttpServletResponse res) throws ServletException {
+                    throw new ServletException("boom");
+                }
+            });
+
+            // when
+            assertThatThrownBy(() -> filter.doFilter(
+                    new MockHttpServletRequest("POST", "/api/feedback"), new MockHttpServletResponse(), failingChain))
+                    .isInstanceOf(ServletException.class);
+
+            // then
+            assertThat(MDC.get(RequestLogFilter.TRACE_ID_KEY)).isNull();
+        }
+
+        @Test
+        @DisplayName("화면 파일 요청에는 traceId도 접근 로그도 남기지 않는다")
+        void skipsStaticFiles() throws Exception {
+            // given
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            // when
+            filter.doFilter(new MockHttpServletRequest("GET", "/dist/assets/workspace.js"), response, new MockFilterChain());
+
+            // then
+            assertThat(response.getHeader(RequestLogFilter.TRACE_ID_HEADER)).isNull();
+            assertThat(appender.list).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("접근 로그")
+    class AccessLog {
+
+        @Test
+        @DisplayName("값을 메시지에 섞지 않고 메서드, 경로 패턴, 상태 코드, 처리 시간을 필드로 남긴다")
+        void writesFieldsWithFixedMessage() throws Exception {
+            // given
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/workspaces/12/lines");
+
+            // when
+            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("notAllowed", 200));
+
+            // then
+            ILoggingEvent event = onlyEvent();
+            assertThat(event.getFormattedMessage()).isEqualTo(RequestLogFilter.MESSAGE);
+            assertThat(fieldsOf(event))
+                    .containsEntry(RequestLogFilter.METHOD, "GET")
+                    .containsEntry(RequestLogFilter.ROUTE, "/api/workspaces/{workspaceId}/lines")
+                    .containsEntry(RequestLogFilter.STATUS_CODE, 200)
+                    .containsKey(RequestLogFilter.DURATION);
+        }
+
+        @ParameterizedTest(name = "상태 {0} → {1}")
+        @CsvSource({"200, INFO", "302, INFO", "404, WARN", "500, ERROR"})
+        @DisplayName("레벨은 상태 코드로 정한다: 5xx는 ERROR, 4xx는 WARN, 그 밖에는 INFO")
+        void choosesLevelByStatus(int status, String level) throws Exception {
+            // given
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/workspaces");
+
+            // when
+            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("notAllowed", status));
+
+            // then
+            assertThat(onlyEvent().getLevel()).isEqualTo(Level.toLevel(level));
+        }
+
+        @Test
+        @DisplayName("보안 필터가 막아 컨트롤러까지 가지 못한 요청은 경로 패턴을 UNMATCHED로 남긴다")
+        void marksUnmatchedRoute() throws Exception {
+            // given
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            response.setStatus(401);
+
+            // when
+            filter.doFilter(new MockHttpServletRequest("GET", "/api/auth/me"), response, new MockFilterChain());
+
+            // then
+            assertThat(fieldsOf(onlyEvent())).containsEntry(RequestLogFilter.ROUTE, "UNMATCHED");
+        }
+
+        @Test
+        @DisplayName("예외가 필터 밖으로 나오면 상태 코드 500, ERROR로 남긴다")
+        void writesServerErrorWhenExceptionEscapes() {
+            // given
+            MockFilterChain failingChain = new MockFilterChain(new HttpServlet() {
+                @Override
+                protected void service(HttpServletRequest req, HttpServletResponse res) throws ServletException {
+                    throw new ServletException("boom");
+                }
+            });
+
+            // when
+            assertThatThrownBy(() -> filter.doFilter(
+                    new MockHttpServletRequest("POST", "/api/feedback"), new MockHttpServletResponse(), failingChain))
+                    .isInstanceOf(ServletException.class);
+
+            // then
+            ILoggingEvent event = onlyEvent();
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(fieldsOf(event)).containsEntry(RequestLogFilter.STATUS_CODE, 500);
+        }
+
+        @Test
+        @DisplayName("본문 기록을 허용한 메서드의 요청이 실패하면 실제 주소와 본문 필드를 함께 남긴다")
+        void addsBodyFieldsWhenAllowedRequestFails() throws Exception {
+            // given
+            MockHttpServletRequest request = jsonRequest("POST", "/api/workspaces/12/lines", "{\"content\":\"Entity A\"}");
+
+            // when
+            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 400));
+
+            // then
+            assertThat(fieldsOf(onlyEvent()))
+                    .containsEntry(FailedRequestBody.URL_PATH, "/api/workspaces/12/lines")
+                    .containsEntry(FailedRequestBody.BODY_CONTENT, "{\"content\":\"Entity A\"}");
+        }
+
+        @Test
+        @DisplayName("성공한 요청은 본문 기록을 허용한 메서드라도 본문 필드를 남기지 않는다")
+        void skipsBodyFieldsWhenRequestSucceeds() throws Exception {
+            // given
+            MockHttpServletRequest request = jsonRequest("POST", "/api/workspaces/12/lines", "{\"content\":\"Entity A\"}");
+
+            // when
+            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 200));
+
+            // then
+            assertThat(fieldsOf(onlyEvent())).doesNotContainKey(FailedRequestBody.BODY_CONTENT);
+        }
+    }
+
+    @Nested
     @DisplayName("오류 화면으로 다시 디스패치될 때")
     class ErrorDispatch {
 
@@ -108,8 +248,8 @@ class RequestLogFilterTest {
         }
 
         @Test
-        @DisplayName("결과 줄을 다시 남기지 않고, 끝나면 MDC를 비운다")
-        void doesNotWriteResultLineAgain(CapturedOutput output) throws Exception {
+        @DisplayName("접근 로그를 다시 남기지 않고, 끝나면 MDC를 비운다")
+        void doesNotWriteAccessLogAgain() throws Exception {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
             MockHttpServletResponse response = new MockHttpServletResponse();
@@ -121,7 +261,7 @@ class RequestLogFilterTest {
             filter.doFilter(request, response, new MockFilterChain());
 
             // then
-            assertThat(output.getOut().split("Request method=GET", -1)).hasSize(2);
+            assertThat(appender.list).hasSize(1);
             assertThat(MDC.get(RequestLogFilter.TRACE_ID_KEY)).isNull();
         }
 
@@ -135,156 +275,75 @@ class RequestLogFilterTest {
             request.setDispatcherType(DispatcherType.ERROR);
             request.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, request.getRequestURI());
         }
-
-        /**
-         * 다음 단계에서 MDC의 traceId를 읽어 두는 필터 체인을 만든다.
-         *
-         * @param seen 읽은 traceId를 담을 곳
-         * @return MDC를 읽는 필터 체인
-         */
-        private MockFilterChain chainRecordingMdc(AtomicReference<String> seen) {
-            return new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-                @Override
-                protected void service(jakarta.servlet.http.HttpServletRequest req,
-                                       jakarta.servlet.http.HttpServletResponse res) {
-                    seen.set(MDC.get(RequestLogFilter.TRACE_ID_KEY));
-                }
-            });
-        }
     }
 
-    @Nested
-    @ExtendWith(OutputCaptureExtension.class)
-    @DisplayName("실패한 요청의 본문 기록")
-    class FailureBody {
+    /**
+     * 필터가 남긴 로그 이벤트가 하나뿐인지 확인하고 그 이벤트를 돌려준다.
+     *
+     * @return 유일한 로그 이벤트
+     */
+    private ILoggingEvent onlyEvent() {
+        assertThat(appender.list).hasSize(1);
+        return appender.list.get(0);
+    }
 
-        @Test
-        @DisplayName("본문 기록을 허용한 메서드의 요청이 실패하면 실제 주소와 본문을 결과 줄에 남긴다")
-        void writesPathAndBodyWhenAllowedRequestFails(CapturedOutput output) throws Exception {
-            // given
-            MockHttpServletRequest request = jsonRequest("POST", "/api/workspaces/12/lines", "{\"content\":\"Entity A\"}");
+    /**
+     * 로그 이벤트의 필드를 이름으로 찾을 수 있게 모은다.
+     *
+     * @param event 로그 이벤트
+     * @return 필드 이름과 값
+     */
+    private Map<String, Object> fieldsOf(ILoggingEvent event) {
+        return event.getKeyValuePairs().stream().collect(Collectors.toMap(pair -> pair.key, pair -> pair.value));
+    }
 
-            // when
-            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 400, new AtomicReference<>()));
+    /**
+     * JSON 본문을 가진 요청을 만든다.
+     *
+     * @param method 요청 메서드
+     * @param uri    요청 주소
+     * @param body   본문
+     * @return 요청
+     */
+    private MockHttpServletRequest jsonRequest(String method, String uri, String body) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
+        request.setContentType("application/json");
+        request.setContent(body.getBytes(StandardCharsets.UTF_8));
+        return request;
+    }
 
-            // then
-            assertThat(output.getOut())
-                    .contains("status=400 ms=")
-                    .contains("path=/api/workspaces/12/lines body=\"{\\\"content\\\":\\\"Entity A\\\"}\"");
-        }
+    /**
+     * 다음 단계에서 MDC의 traceId를 읽어 두는 필터 체인을 만든다.
+     *
+     * @param seen 읽은 traceId를 담을 곳
+     * @return MDC를 읽는 필터 체인
+     */
+    private MockFilterChain chainRecordingMdc(AtomicReference<String> seen) {
+        return new MockFilterChain(new HttpServlet() {
+            @Override
+            protected void service(HttpServletRequest req, HttpServletResponse res) {
+                seen.set(MDC.get(RequestLogFilter.TRACE_ID_KEY));
+            }
+        });
+    }
 
-        @Test
-        @DisplayName("성공한 요청은 본문을 남기지 않는다")
-        void skipsBodyWhenRequestSucceeds(CapturedOutput output) throws Exception {
-            // given
-            MockHttpServletRequest request = jsonRequest("POST", "/api/workspaces/12/lines", "{\"content\":\"Entity A\"}");
-
-            // when
-            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 200, new AtomicReference<>()));
-
-            // then
-            assertThat(output.getOut()).contains("status=200").doesNotContain("body=");
-        }
-
-        @Test
-        @DisplayName("본문 기록을 허용하지 않은 메서드의 요청은 실패해도 본문을 남기지 않는다")
-        void skipsBodyWhenMethodIsNotAllowed(CapturedOutput output) throws Exception {
-            // given
-            MockHttpServletRequest request = jsonRequest("PUT", "/api/workspaces/12/diagrams/erd", "{\"nodes\":[]}");
-
-            // when
-            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("notAllowed", 400, new AtomicReference<>()));
-
-            // then
-            assertThat(output.getOut()).contains("status=400").doesNotContain("body=");
-        }
-
-        @Test
-        @DisplayName("작업 공간 밖 요청(가입, 의견)은 본문을 복사해 두지도 않는다")
-        void doesNotCacheBodyOutsideWorkspaces() throws Exception {
-            // given
-            MockHttpServletRequest request = jsonRequest("POST", "/api/auth/signup", "{\"password\":\"secret\"}");
-            AtomicReference<HttpServletRequest> seen = new AtomicReference<>();
-
-            // when
-            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 400, seen));
-
-            // then
-            assertThat(seen.get()).isNotInstanceOf(ContentCachingRequestWrapper.class);
-        }
-
-        @Test
-        @DisplayName("본문의 줄바꿈과 따옴표를 이스케이프해 가짜 로그 줄을 만들 수 없다")
-        void escapesLineBreaksAndQuotes(CapturedOutput output) throws Exception {
-            // given
-            String forged = "A\nRequest method=GET route=/ status=200 ms=1 \"";
-            MockHttpServletRequest request = jsonRequest("POST", "/api/workspaces/12/lines", forged);
-
-            // when
-            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 400, new AtomicReference<>()));
-
-            // then
-            assertThat(output.getOut())
-                    .contains("body=\"A\\nRequest method=GET route=/ status=200 ms=1 \\\"\"")
-                    .doesNotContain(System.lineSeparator() + "Request method=GET route=/ status=200");
-        }
-
-        @Test
-        @DisplayName("길이 제한을 넘는 본문은 잘라서 남긴다")
-        void truncatesLongBody(CapturedOutput output) throws Exception {
-            // given
-            MockHttpServletRequest request = jsonRequest("POST", "/api/workspaces/12/lines", "a".repeat(2100));
-
-            // when
-            filter.doFilter(request, new MockHttpServletResponse(), controllerChain("allowed", 400, new AtomicReference<>()));
-
-            // then
-            assertThat(output.getOut())
-                    .contains("a".repeat(2000) + "...(truncated)\"")
-                    .doesNotContain("a".repeat(2001));
-        }
-
-        /**
-         * JSON 본문을 가진 요청을 만든다.
-         *
-         * @param method 요청 메서드
-         * @param uri    요청 주소
-         * @param body   본문
-         * @return 요청
-         */
-        private MockHttpServletRequest jsonRequest(String method, String uri, String body) {
-            MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
-            request.setContentType("application/json");
-            request.setContent(body.getBytes(StandardCharsets.UTF_8));
-            return request;
-        }
-
-        /**
-         * 컨트롤러처럼 본문을 읽고, 처리한 메서드를 요청 속성에 남긴 뒤 상태 코드를 정하는 필터 체인을 만든다.
-         *
-         * @param handlerName {@link FakeController}의 메서드 이름
-         * @param status      응답 상태 코드
-         * @param seen        체인이 받은 요청을 담을 곳
-         * @return 필터 체인
-         */
-        private MockFilterChain controllerChain(String handlerName, int status, AtomicReference<HttpServletRequest> seen) {
-            return new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-                @Override
-                protected void service(HttpServletRequest req, jakarta.servlet.http.HttpServletResponse res)
-                        throws java.io.IOException {
-                    seen.set(req);
-                    req.getInputStream().readAllBytes();
-                    try {
-                        req.setAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
-                                new HandlerMethod(new FakeController(), FakeController.class.getMethod(handlerName)));
-                    } catch (NoSuchMethodException e) {
-                        throw new IllegalStateException(e);
-                    }
-                    req.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/workspaces/{workspaceId}/lines");
-                    res.setStatus(status);
-                }
-            });
-        }
+    /**
+     * 컨트롤러처럼 본문을 읽고, 처리한 메서드와 경로 패턴을 요청 속성에 남긴 뒤 상태 코드를 정하는 필터 체인을 만든다.
+     *
+     * @param handlerName {@link FakeController}의 메서드 이름
+     * @param status      응답 상태 코드
+     * @return 필터 체인
+     */
+    private MockFilterChain controllerChain(String handlerName, int status) {
+        return new MockFilterChain(new HttpServlet() {
+            @Override
+            protected void service(HttpServletRequest req, HttpServletResponse res) throws java.io.IOException {
+                req.getInputStream().readAllBytes();
+                req.setAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE, FakeController.handler(handlerName));
+                req.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/workspaces/{workspaceId}/lines");
+                res.setStatus(status);
+            }
+        });
     }
 
     /** 본문 기록을 허용한 메서드와 허용하지 않은 메서드를 가진 시험용 컨트롤러 */
@@ -298,18 +357,19 @@ class RequestLogFilterTest {
         /** 본문 기록을 허용하지 않은 메서드 */
         public void notAllowed() {
         }
-    }
 
-    @Test
-    @DisplayName("화면 파일 요청에는 traceId를 붙이지 않는다")
-    void skipsStaticFiles() throws Exception {
-        // given
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        // when
-        filter.doFilter(new MockHttpServletRequest("GET", "/dist/assets/workspace.js"), response, new MockFilterChain());
-
-        // then
-        assertThat(response.getHeader(RequestLogFilter.TRACE_ID_HEADER)).isNull();
+        /**
+         * 이름으로 이 컨트롤러의 메서드를 찾아 처리 메서드 정보로 만든다.
+         *
+         * @param name 메서드 이름
+         * @return 처리 메서드 정보
+         */
+        static HandlerMethod handler(String name) {
+            try {
+                return new HandlerMethod(new FakeController(), FakeController.class.getMethod(name));
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 }
