@@ -11,6 +11,7 @@ import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
 import com.example.ERD_generator.diagram.domain.relational.change.RelationalNodeStyleChange;
 import com.example.ERD_generator.diagram.domain.relational.view.RelationalDiagramView;
+import com.example.ERD_generator.log.LogBodyOnFailure;
 import com.example.ERD_generator.user.UserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -54,6 +55,7 @@ public class RelationalDiagramController {
         );
     }
 
+    @LogBodyOnFailure
     @PatchMapping("/nodes/{nodeId}/position")
     @Transactional
     @Operation(
@@ -78,6 +80,7 @@ public class RelationalDiagramController {
         );
     }
 
+    @LogBodyOnFailure
     @PatchMapping("/nodes/{nodeId}/style")
     @Transactional
     @Operation(
@@ -102,6 +105,7 @@ public class RelationalDiagramController {
         );
     }
 
+    @LogBodyOnFailure
     @PatchMapping("/canvas/viewport")
     @Transactional
     @Operation(

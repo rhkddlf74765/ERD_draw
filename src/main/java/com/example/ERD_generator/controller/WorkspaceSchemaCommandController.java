@@ -3,6 +3,7 @@ package com.example.ERD_generator.controller;
 import com.example.ERD_generator.application.dto.responseDTO.LineAndDiagramCommandResponse;
 import com.example.ERD_generator.applicationLayer.SchemaCommandOrchestrator;
 import com.example.ERD_generator.controller.workspace.WorkspaceAccessService;
+import com.example.ERD_generator.log.LogBodyOnFailure;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.DeleteLineRequest;
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
@@ -48,6 +49,7 @@ public class WorkspaceSchemaCommandController {
      * @return 다이어그램 command 응답
      * @throws ParseException DSL 파싱 실패 시 발생
      */
+    @LogBodyOnFailure
     @PostMapping("/lines")
     @Transactional
     @Operation(summary = "Create DSL line", description = "Parses a new DSL line, updates the ERD model, and returns the current diagram state.")
@@ -73,6 +75,7 @@ public class WorkspaceSchemaCommandController {
      * @param request 라인 삭제 요청
      * @return 다이어그램 command 응답
      */
+    @LogBodyOnFailure
     @DeleteMapping("/lines")
     @Transactional
     @Operation(summary = "Delete DSL line", description = "Deletes a DSL line and returns the updated diagram state.")
