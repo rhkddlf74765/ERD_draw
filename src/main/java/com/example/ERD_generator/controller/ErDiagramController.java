@@ -7,6 +7,7 @@ import com.example.ERD_generator.diagram.domain.common.change.NodePositionChange
 import com.example.ERD_generator.diagram.domain.common.node.DiagramNodeId;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramView;
 import com.example.ERD_generator.diagram.domain.common.view.DiagramViewportView;
+import com.example.ERD_generator.log.LogBodyOnFailure;
 import com.example.ERD_generator.user.UserDetails;
 import com.example.ERD_generator.user.workSpace.WorkSpaceLifecycleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -56,6 +57,7 @@ public class ErDiagramController {
         ));
     }
 
+    @LogBodyOnFailure
     @PatchMapping("/nodes/{nodeId}/position")
     @Transactional
     @Operation(
@@ -84,6 +86,7 @@ public class ErDiagramController {
         );
     }
 
+    @LogBodyOnFailure
     @PatchMapping("/canvas/viewport")
     @Transactional
     @Operation(

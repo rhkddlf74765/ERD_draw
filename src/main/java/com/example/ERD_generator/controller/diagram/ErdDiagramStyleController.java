@@ -1,6 +1,7 @@
 package com.example.ERD_generator.controller.diagram;
 
 import com.example.ERD_generator.diagram.domain.common.view.DiagramNodeStyleView;
+import com.example.ERD_generator.log.LogBodyOnFailure;
 import com.example.ERD_generator.user.UserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "auth-token-cookie")
 public class ErdDiagramStyleController {
 
+    @LogBodyOnFailure
     @PatchMapping("/types/{nodeType}")
     @Operation(
             summary = "Change ER diagram type style",
@@ -53,6 +55,7 @@ public class ErdDiagramStyleController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
+    @LogBodyOnFailure
     @PostMapping("/types/{nodeType}/favorites")
     @Operation(
             summary = "Create ER diagram favorite style",

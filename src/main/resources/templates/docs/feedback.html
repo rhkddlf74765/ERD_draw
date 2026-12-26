@@ -3,7 +3,7 @@
 <body>
   <!--/*
     의견 보내기 (/feedback) 본문. 제목과 사이드바는 문서 틀(docs.html)이 그린다.
-    주소로 미리 고를 수 있다: ?type=bug|question|idea|docs, ?page=<보고할 문서 주소>, ?from=editor(편집기에서 왔을 때만 DSL 첨부를 보인다)
+    주소로 미리 고를 수 있다: ?type=bug|question|idea|docs, ?page=<보고할 문서 주소>
     보내기는 feedback.entry.js → services/feedbackApi.js의 sendFeedback(POST /api/feedback)이 한다
   */-->
   <th:block th:fragment="content">
@@ -23,14 +23,6 @@
       <label class="feedback-label" for="feedback-message">Your message</label>
       <textarea id="feedback-message" class="feedback-input" rows="6" maxlength="5000" required
                 placeholder="What did you type, what did you expect, and what happened instead?"></textarea>
-
-      <label class="feedback-attach" id="feedback-attach" hidden>
-        <input type="checkbox" id="feedback-attach-dsl" />
-        <span>
-          <span class="feedback-attach-title">Attach the DSL lines of my current workspace</span>
-          <span class="feedback-attach-text">Shown only when you come from the editor. Used only to reproduce the bug, never published.</span>
-        </span>
-      </label>
 
       <label class="feedback-label" for="feedback-email">Email <span class="feedback-optional">(optional, if you want a reply)</span></label>
       <input type="email" id="feedback-email" class="feedback-input" placeholder="you@example.com" autocomplete="email" />
