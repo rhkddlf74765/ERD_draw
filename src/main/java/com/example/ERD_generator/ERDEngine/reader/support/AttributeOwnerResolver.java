@@ -21,13 +21,18 @@ public class AttributeOwnerResolver {
 
     /**
      * 주어진 Attribute가 연결되어야 할 owner id와 owner type을 반환한다.
+     * 최상위 소유 요소는 속성과 같은 작업 공간에서 찾는다.
+     *
+     * @param attribute 소유 요소를 찾을 속성
+     * @return 바로 위 소유 요소의 id와 종류
+     * @throws IllegalArgumentException 소유 요소가 없는 경우
      */
     public AttributeOwner resolve(Attribute attribute) {
         if (attribute.getParentAttribute() != null) {
             return new AttributeOwner(attribute.getParentAttribute().getId(), EntryType.ATTRIBUTE);
         }
 
-        SchemaElement owner = schemaElementReader.getAttributeOwner(attribute.getId());
+        SchemaElement owner = schemaElementReader.getAttributeOwner(attribute.getId(), attribute.getWorkspaceId());
         return new AttributeOwner(owner.getId(), owner.getEntryType());
     }
 }

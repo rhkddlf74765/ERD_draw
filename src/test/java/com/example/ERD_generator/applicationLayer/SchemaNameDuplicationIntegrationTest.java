@@ -3,7 +3,6 @@ package com.example.ERD_generator.applicationLayer;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.exception.BusinessException;
 import com.example.ERD_generator.exception.ErrorCode;
-import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
@@ -16,12 +15,9 @@ import jakarta.transaction.Transactional;
 import java.text.ParseException;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -47,11 +43,10 @@ class SchemaNameDuplicationIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private WorkSpaceLineEditor workSpaceLineEditor;
 
-    private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long workspaceId;
 
     /**
-     * 빈 작업 공간을 만들고, 현재 사용자와 작업 공간을 그 작업 공간으로 고정한다.
+     * 빈 작업 공간을 만든다.
      */
     @BeforeEach
     void setUp() {
@@ -69,19 +64,6 @@ class SchemaNameDuplicationIntegrationTest extends AbstractIntegrationTest {
 
         WorkSpace saved = workSpaceRepository.findById(workspace.getId()).orElseThrow();
         workspaceId = saved.getId();
-        Long userId = saved.getOwner().getId();
-
-        mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(userId);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
-    }
-
-    /**
-     * 정적 mock을 해제한다.
-     */
-    @AfterEach
-    void tearDown() {
-        mockedSecurityUtil.close();
     }
 
     /**

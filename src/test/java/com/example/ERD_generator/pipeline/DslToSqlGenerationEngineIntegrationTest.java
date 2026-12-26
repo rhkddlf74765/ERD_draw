@@ -13,7 +13,6 @@ import com.example.ERD_generator.parser.erdParser.SingleLineParser;
 import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.sql.domain.dialect.SqlDialect;
 import com.example.ERD_generator.sql.domain.generation.SqlGeneratedContent;
-import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
@@ -23,12 +22,9 @@ import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEdito
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -74,7 +70,6 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private SchemaElementRepository schemaElementRepository;
 
-    private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long mockedUserId;
     private Long workspaceId;
 
@@ -83,19 +78,11 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
         WorkSpace workspace = createWorkspace();
         mockedUserId = workspace.getOwner().getId();
         workspaceId = workspace.getId();
-        mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-    }
-
-    @AfterEach
-    void tearDown() {
-        mockedSecurityUtil.close();
     }
 
     @Test
     @DisplayName("DSL lines create schema elements, persist relational model, and generate SQL")
     void dslLinesCreateSchemaElementsPersistRelationalModelAndGenerateSql() throws ParseException {
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
 
         String[] inputs = {
                 "Entity User",
@@ -157,8 +144,6 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("3항 관계에서 ONE이 여럿이면 생성 SQL에 나머지 ONE의 복합 UNIQUE 제약이 나온다")
     void ternaryRelationshipWithSeveralOnesGeneratesCompositeUnique() throws ParseException {
         // given
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
         transformAll(
                 "Entity A",
                 "aid INT PK",
@@ -183,8 +168,6 @@ class DslToSqlGenerationEngineIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("줄을 입력한 뒤 관계 모델 다이어그램을 열지 않고 바로 SQL을 만들어도 현재 스키마가 반영된다")
     void sqlReflectsSchemaWithoutOpeningRelationalDiagram() throws ParseException {
         // given
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
         String[] inputs = {"Entity Member", "mid INT PK", "nick VARCHAR"};
         for (int i = 0; i < inputs.length; i++) {
             schemaCommandService.upsertLine(workspaceId, new UpsertLineRequest(i + 1, inputs[i]));

@@ -15,7 +15,6 @@ import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.domain.column.CompositeColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
-import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
@@ -25,12 +24,9 @@ import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineEdito
 import com.example.ERD_generator.user.workSpace.workSpaceLine.WorkSpaceLineQueryService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -80,23 +76,12 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
     @Autowired
     private SchemaElementRepository schemaElementRepository;
 
-    private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long workspaceId;
-    private Long mockedUserId;
 
     @BeforeEach
     void setUp() {
         WorkSpace workspace = createWorkspaceWithInitialLine();
         workspaceId = workspace.getId();
-        mockedUserId = workspace.getOwner().getId();
-        mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(mockedUserId);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
-    }
-
-    @AfterEach
-    void tearDown() {
-        mockedSecurityUtil.close();
     }
 
     @Test

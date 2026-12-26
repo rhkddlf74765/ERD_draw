@@ -63,7 +63,7 @@ public class WorkspaceSchemaCommandController {
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
             @RequestBody UpsertLineRequest request
     ) throws ParseException {
-        workspaceAccessService.ensureSelectedWorkspace(userDetails.getId(), workspaceId);
+        workspaceAccessService.ensureWorkspaceOwner(userDetails.getId(), workspaceId);
         return ResponseEntity.ok(schemaCommandOrchestrator.upsertLine(workspaceId, request));
     }
 
@@ -84,7 +84,7 @@ public class WorkspaceSchemaCommandController {
             @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId,
             @RequestBody DeleteLineRequest request
     ) {
-        workspaceAccessService.ensureSelectedWorkspace(userDetails.getId(), workspaceId);
+        workspaceAccessService.ensureWorkspaceOwner(userDetails.getId(), workspaceId);
         return ResponseEntity.ok(schemaCommandOrchestrator.deleteLine(workspaceId, request));
     }
 }

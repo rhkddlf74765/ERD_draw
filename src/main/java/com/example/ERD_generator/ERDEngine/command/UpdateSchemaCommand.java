@@ -25,11 +25,18 @@ public sealed interface UpdateSchemaCommand
     ParsedDTO parsedDTO();
 
     /**
+     * 수정할 요소가 속한 작업 공간 id를 반환한다.
+     * 사용자가 마지막으로 선택한 작업 공간이 아니라 요청 주소의 작업 공간이다. 두 탭에서 다른 작업 공간을 편집해도 섞이지 않게 한다.
+     */
+    Long workspaceId();
+
+    /**
      * EntityType 수정을 요청한다.
      */
     record UpdateEntityCommand(
             Long targetElementId,
-            ParsedEntityDTO parsedDTO
+            ParsedEntityDTO parsedDTO,
+            Long workspaceId
     ) implements UpdateSchemaCommand {
     }
 
@@ -38,7 +45,8 @@ public sealed interface UpdateSchemaCommand
      */
     record UpdateRelationshipCommand(
             Long targetElementId,
-            ParsedRelationshipDTO parsedDTO
+            ParsedRelationshipDTO parsedDTO,
+            Long workspaceId
     ) implements UpdateSchemaCommand {
     }
 
@@ -49,7 +57,8 @@ public sealed interface UpdateSchemaCommand
     record UpdateAttributeCommand(
             Long targetElementId,
             ParsedAttributeDTO parsedDTO,
-            Long ownerElementId
+            Long ownerElementId,
+            Long workspaceId
     ) implements UpdateSchemaCommand {
     }
 }

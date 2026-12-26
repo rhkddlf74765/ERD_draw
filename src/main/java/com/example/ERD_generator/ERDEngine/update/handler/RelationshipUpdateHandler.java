@@ -48,7 +48,7 @@ public class RelationshipUpdateHandler implements SchemaElementUpdateHandler<Rel
         requireAvailableName(existing, newName);
         existing.setName(newName);
         existing.setParticipants(relationshipCommand.parsedDTO().getParticipantDTOS().stream()
-                .map(this::createParticipant)
+                .map(dto -> createParticipant(dto, existing.getWorkspaceId()))
                 .toList());
 
         return new SchemaUpdateResult(
@@ -60,10 +60,15 @@ public class RelationshipUpdateHandler implements SchemaElementUpdateHandler<Rel
     }
 
     /**
-     * 참여자 DTO의 entityName을 실제 EntityType으로 해석해 관계 참여자를 만든다.
+     * 참여자 DTO의 entityName을 관계와 같은 작업 공간의 EntityType으로 해석해 관계 참여자를 만든다.
+     *
+     * @param dto         파싱한 참여자
+     * @param workspaceId 관계가 속한 작업 공간 id
+     * @return 관계 참여자
+     * @throws IllegalArgumentException 그 작업 공간에 이름이 같은 엔티티가 없는 경우
      */
-    private RelationshipParticipant createParticipant(ParsedParticipantDTO dto) {
-        EntityType entity = schemaElementReader.getEntityByName(dto.getEntityName());
+    private RelationshipParticipant createParticipant(ParsedParticipantDTO dto, Long workspaceId) {
+        EntityType entity = schemaElementReader.getEntityByName(dto.getEntityName(), workspaceId);
 
         return new RelationshipParticipant(
                 dto.getCardi(),

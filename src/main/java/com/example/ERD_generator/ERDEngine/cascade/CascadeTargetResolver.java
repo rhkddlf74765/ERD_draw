@@ -23,9 +23,14 @@ public class CascadeTargetResolver {
 
     /**
      * rootElementId를 시작점으로 cascade 삭제 대상 ID를 정렬된 목록으로 반환한다.
+     *
+     * @param rootElementId 지우려는 요소 id
+     * @param workspaceId   요소가 속한 작업 공간 id
+     * @return 지우는 순서대로 정렬한 요소 id 목록
+     * @throws IllegalArgumentException 그 작업 공간에 요소가 없는 경우
      */
-    public List<Long> resolve(Long rootElementId) {
-        SchemaElement root = schemaElementReader.getSchemaElement(rootElementId);
+    public List<Long> resolve(Long rootElementId, Long workspaceId) {
+        SchemaElement root = schemaElementReader.getSchemaElement(rootElementId, workspaceId);
         SchemaElement deletionRoot = resolveDeletionRoot(root);
 
         Set<Long> result = new LinkedHashSet<>();

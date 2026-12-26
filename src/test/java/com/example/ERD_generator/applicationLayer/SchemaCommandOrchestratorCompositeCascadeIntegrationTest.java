@@ -3,7 +3,6 @@ package com.example.ERD_generator.applicationLayer;
 import com.example.ERD_generator.support.AbstractIntegrationTest;
 import com.example.ERD_generator.application.dto.responseDTO.LineAndDiagramCommandResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
-import com.example.ERD_generator.security.SecurityUtil;
 import com.example.ERD_generator.user.Role;
 import com.example.ERD_generator.user.User;
 import com.example.ERD_generator.user.UserRepository;
@@ -16,12 +15,9 @@ import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.Delete
 import com.example.ERD_generator.user.workSpace.workSpaceLine.dto.request.UpsertLineRequest;
 import java.text.ParseException;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,24 +44,12 @@ class SchemaCommandOrchestratorCompositeCascadeIntegrationTest extends AbstractI
     @Autowired
     private WorkSpaceRepository workSpaceRepository;
 
-    private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long workspaceId;
-    private Long userId;
 
     @BeforeEach
     void setUp() {
         WorkSpace workspace = createWorkspaceWithInitialLine();
         workspaceId = workspace.getId();
-        userId = workspace.getOwner().getId();
-
-        mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(userId);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(workspaceId);
-    }
-
-    @AfterEach
-    void tearDown() {
-        mockedSecurityUtil.close();
     }
 
     @Test

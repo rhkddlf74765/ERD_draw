@@ -20,14 +20,10 @@ import com.example.ERD_generator.relationalModel.domain.SchemaTable;
 import com.example.ERD_generator.relationalModel.domain.column.ForeignKeyColumnGroup;
 import com.example.ERD_generator.relationalModel.domain.column.SchemaColumn;
 import com.example.ERD_generator.relationalModel.repository.SchemaTableRepository;
-import com.example.ERD_generator.security.SecurityUtil;
 import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,19 +53,11 @@ class EtoRTransformerIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private EntityManager em;
 
-    private MockedStatic<SecurityUtil> mockedSecurityUtil;
     private Long userId;
 
     @BeforeEach
     void setUp() {
         userId = TestWorkspaces.create(em);
-        mockedSecurityUtil = Mockito.mockStatic(SecurityUtil.class);
-        mockedSecurityUtil.when(SecurityUtil::getCurrentWorkspaceId).thenReturn(userId);
-    }
-
-    @AfterEach
-    void tearDown() {
-        mockedSecurityUtil.close();
     }
 
     @Test
