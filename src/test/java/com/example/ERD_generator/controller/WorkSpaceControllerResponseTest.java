@@ -20,7 +20,6 @@ class WorkSpaceControllerResponseTest {
     @DisplayName("workspace response returns workspace metadata and empty line payload")
     void workspaceResponse_returnsWorkspaceMetadataAndEmptyLinePayload() {
         WorkSpace workSpace = WorkSpace.create(new WorkSpaceUpsertRequest("Workspace A", null, List.of()));
-        workSpace.setSelected(true);
         ReflectionTestUtils.setField(workSpace, "createdAt", LocalDateTime.now());
         ReflectionTestUtils.setField(workSpace, "updatedAt", LocalDateTime.now());
 
@@ -28,7 +27,6 @@ class WorkSpaceControllerResponseTest {
 
         assertThat(response.name()).isEqualTo("Workspace A");
         assertThat(response.lines()).isEmpty();
-        assertThat(response.selected()).isTrue();
         assertThat(response.sqlDialect()).isEqualTo("POSTGRESQL");
     }
 }

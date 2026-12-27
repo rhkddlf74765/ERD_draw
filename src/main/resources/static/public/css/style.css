@@ -1457,17 +1457,6 @@ button {
   flex-wrap: wrap;
 }
 
-.workspace-selected-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: rgba(139, 124, 246, 0.1);
-  color: var(--accent-text);
-  font-weight: 700;
-}
-
 .workspace-select-item-action {
   color: var(--accent-text);
   font-weight: 700;

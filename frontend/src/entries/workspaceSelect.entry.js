@@ -130,7 +130,6 @@ function createWorkspaceCard(workspace) {
 
   const meta = document.createElement('div');
   meta.className = 'workspace-select-item-meta';
-  appendSelectedBadge(meta, workspace);
   appendUpdatedAt(meta, workspace);
 
   const action = document.createElement('div');
@@ -147,17 +146,6 @@ function createWorkspaceCard(workspace) {
 function openWorkspace(workspaceId) {
   setMessage('Opening workspace.', false);
   window.location.href = workspaceEditorUrl(workspaceId);
-}
-
-function appendSelectedBadge(root, workspace) {
-  if (!workspace.selected) {
-    return;
-  }
-
-  const badge = document.createElement('span');
-  badge.className = 'workspace-selected-badge';
-  badge.textContent = 'Selected';
-  root.appendChild(badge);
 }
 
 function appendUpdatedAt(root, workspace) {

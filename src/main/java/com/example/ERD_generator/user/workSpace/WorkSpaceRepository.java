@@ -24,7 +24,6 @@ public interface WorkSpaceRepository extends JpaRepository<WorkSpace, Long> {
             select new com.example.ERD_generator.controller.workspace.dto.WorkSpaceSummaryResponse(
                 workspace.id,
                 workspace.name,
-                workspace.selected,
                 workspace.sqlDialect,
                 workspace.createdAt,
                 workspace.updatedAt
