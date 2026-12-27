@@ -19,7 +19,6 @@ export function createWorkspace(raw = {}) {
   return {
     id: source.id,
     name: normalizeName(source.name),
-    selected: Boolean(source.selected),
     sqlDialect: normalizeSqlDialect(source.sqlDialect),
     isLoaded: Boolean(source.isLoaded) || detailsLoaded,
     settings: normalizeSettings(source.settings),
@@ -43,25 +42,6 @@ export function loadDetails(workspace, details = {}) {
     isLoaded: true,
     editorState: source.editorState ?? createEditorState(source),
     erdState: source.erdState ?? createErdState(source),
-  };
-}
-
-export function toggleSelect(workspace, selected) {
-  if (!workspace || typeof workspace !== 'object') {
-    return createWorkspace({ selected });
-  }
-
-  const nextSelected = Boolean(selected);
-
-  if (workspace.selected === nextSelected) {
-    return workspace;
-  }
-
-  return {
-    ...workspace,
-    selected: nextSelected,
-    editorState: workspace.editorState,
-    erdState: workspace.erdState,
   };
 }
 
@@ -129,7 +109,6 @@ function isNormalizedWorkspace(value) {
     typeof value === 'object' &&
     'id' in value &&
     'name' in value &&
-    'selected' in value &&
     'sqlDialect' in value &&
     'isLoaded' in value &&
     'settings' in value &&

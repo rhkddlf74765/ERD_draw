@@ -4,7 +4,6 @@ import {
   createWorkspace,
   loadDetails,
   resolveDialectChoices,
-  toggleSelect,
   updateSettings,
 } from '../workspace.js';
 
@@ -13,14 +12,12 @@ describe('workspace domain', () => {
     const workspace = createWorkspace({
       id: 'workspace-1',
       name: '  Project A  ',
-      selected: true,
       sqlDialect: 'postgresql',
     });
 
     expect(workspace).toEqual({
       id: 'workspace-1',
       name: 'Project A',
-      selected: true,
       sqlDialect: 'POSTGRESQL',
       isLoaded: false,
       settings: {},
@@ -85,7 +82,6 @@ describe('workspace domain', () => {
     const normalized = {
       id: 'workspace-1',
       name: 'Workspace',
-      selected: true,
       sqlDialect: 'MYSQL',
       isLoaded: true,
       settings,
@@ -124,7 +120,6 @@ describe('workspace domain', () => {
     expect(result).not.toBe(shell);
     expect(result.id).toBe(shell.id);
     expect(result.name).toBe(shell.name);
-    expect(result.selected).toBe(shell.selected);
     expect(result.sqlDialect).toBe(shell.sqlDialect);
     expect(result.isLoaded).toBe(true);
     expect(result.editorState).toEqual({
@@ -138,47 +133,6 @@ describe('workspace domain', () => {
     });
     expect(result.erdState.nodes).toBe(nodes);
     expect(result.erdState.edges).toBe(edges);
-  });
-
-  it('changes selected state while preserving heavy state references', () => {
-    const editorState = {
-      lines: [{ id: 'line-1', sortKey: 10, text: 'entity User' }],
-      lineMappings: [],
-    };
-    const erdState = {
-      nodes: [{ id: 'node-1', label: 'User' }],
-      edges: [],
-    };
-    const workspace = createWorkspace({
-      id: 'workspace-1',
-      name: 'Workspace',
-      selected: false,
-      isLoaded: true,
-      settings: {},
-      editorState,
-      erdState,
-    });
-
-    const result = toggleSelect(workspace, true);
-
-    expect(result).not.toBe(workspace);
-    expect(result.selected).toBe(true);
-    expect(result.editorState).toBe(workspace.editorState);
-    expect(result.erdState).toBe(workspace.erdState);
-  });
-
-  it('returns the original workspace reference when selected state is unchanged', () => {
-    const workspace = createWorkspace({
-      id: 'workspace-1',
-      name: 'Workspace',
-      selected: true,
-      isLoaded: true,
-      settings: {},
-      editorState: { lines: [], lineMappings: [] },
-      erdState: { nodes: [], edges: [] },
-    });
-
-    expect(toggleSelect(workspace, true)).toBe(workspace);
   });
 
   it('changes SQL dialect while preserving heavy state references', () => {
