@@ -8,7 +8,7 @@
 
 ## Runtime JS Structure
 - `frontend/src/services/authApi.js`: session, signup, logout
-- `frontend/src/services/workspaceApi.js`: workspace fetch/create/update/select/delete
+- `frontend/src/services/workspaceApi.js`: workspace fetch/create/update/delete, editor state
 - `frontend/src/services/lineApi.js`: line command requests
 - `frontend/src/services/erdDiagramApi.js`: ERD diagram persistence
 - `frontend/src/services/adapters`: backend DTO normalization
@@ -25,7 +25,7 @@
 - `GET /api/workspaces`
 - `POST /api/workspaces`
 - `PUT /api/workspaces/{workspaceId}`
-- `POST /api/workspaces/{workspaceId}/select`
+- `GET /api/workspaces/{workspaceId}/editor-state`
 - `DELETE /api/workspaces/{workspaceId}`
 - `PUT /api/workspaces/{workspaceId}/diagrams/erd`
 - `POST /api/workspaces/{workspaceId}/diagrams/relational`

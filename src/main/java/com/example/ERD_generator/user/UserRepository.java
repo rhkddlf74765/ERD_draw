@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    @EntityGraph(attributePaths = {"workSpaces", "selectedWorkSpace"})
+    @EntityGraph(attributePaths = {"workSpaces"})
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);

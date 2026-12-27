@@ -2,7 +2,6 @@ package com.example.ERD_generator.user;
 
 import com.example.ERD_generator.support.UnitTest;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest;
 import com.example.ERD_generator.user.workSpace.WorkSpace;
@@ -11,98 +10,62 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
-@DisplayName("사용자의 워크스페이스 선택")
+@DisplayName("사용자의 워크스페이스 목록")
 class UserWorkspaceTest {
 
     @Test
-    @DisplayName("adding first workspace does not select it automatically")
-    void addWorkSpace_firstWorkspace_doesNotSelectIt() {
-        User user = User.builder()
-                .email("tester@example.com")
-                .password("encoded-password")
-                .name("tester")
-                .role(Role.USER)
-                .build();
+    @DisplayName("워크스페이스를 추가하면 목록에 들어가고 그 사용자가 주인이 된다")
+    void addWorkSpace_setsOwner() {
+        // given
+        User user = user();
         WorkSpace workSpace = workspace("Workspace A");
 
+        // when
         user.addWorkSpace(workSpace);
 
+        // then
         assertThat(user.getWorkSpaces()).containsExactly(workSpace);
-        assertThat(user.getSelectedWorkSpace()).isNull();
-        assertThat(workSpace.isSelected()).isFalse();
         assertThat(workSpace.getOwner()).isSameAs(user);
     }
 
     @Test
-    @DisplayName("selecting another workspace clears previous selection")
-    void selectWorkSpace_switchesSelection() {
-        User user = User.builder()
-                .email("tester@example.com")
-                .password("encoded-password")
-                .name("tester")
-                .role(Role.USER)
-                .build();
+    @DisplayName("워크스페이스를 빼면 목록에서 사라지고 주인이 없어진다")
+    void removeWorkSpace_clearsOwner() {
+        // given
+        User user = user();
         WorkSpace first = workspace("Workspace A");
         WorkSpace second = workspace("Workspace B");
-
         user.addWorkSpace(first);
         user.addWorkSpace(second);
 
-        user.selectWorkSpace(second);
-
-        assertThat(user.getSelectedWorkSpace()).isSameAs(second);
-        assertThat(first.isSelected()).isFalse();
-        assertThat(second.isSelected()).isTrue();
-    }
-
-    @Test
-    @DisplayName("selecting a workspace owned by another user throws")
-    void selectWorkSpace_notOwned_throws() {
-        User owner = User.builder()
-                .email("owner@example.com")
-                .password("encoded-password")
-                .name("owner")
-                .role(Role.USER)
-                .build();
-        User stranger = User.builder()
-                .email("stranger@example.com")
-                .password("encoded-password")
-                .name("stranger")
-                .role(Role.USER)
-                .build();
-        WorkSpace foreignWorkspace = workspace("Workspace A");
-
-        owner.addWorkSpace(foreignWorkspace);
-
-        assertThatThrownBy(() -> stranger.selectWorkSpace(foreignWorkspace))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("workspace does not belong");
-    }
-
-    @Test
-    @DisplayName("removing selected workspace falls back to next workspace")
-    void removeWorkSpace_selectedWorkspace_fallsBackToNext() {
-        User user = User.builder()
-                .email("tester@example.com")
-                .password("encoded-password")
-                .name("tester")
-                .role(Role.USER)
-                .build();
-        WorkSpace first = workspace("Workspace A");
-        WorkSpace second = workspace("Workspace B");
-
-        user.addWorkSpace(first);
-        user.addWorkSpace(second);
-        user.selectWorkSpace(first);
-
+        // when
         user.removeWorkSpace(first);
 
+        // then
         assertThat(user.getWorkSpaces()).containsExactly(second);
-        assertThat(user.getSelectedWorkSpace()).isSameAs(second);
-        assertThat(second.isSelected()).isTrue();
         assertThat(first.getOwner()).isNull();
     }
 
+    /**
+     * 워크스페이스가 없는 사용자를 만든다.
+     *
+     * @return 새 사용자
+     */
+    private User user() {
+        return User.builder()
+                .email("tester@example.com")
+                .password("encoded-password")
+                .name("tester")
+                .role(Role.USER)
+                .build();
+    }
+
+    /**
+     * 이름만 정한 빈 워크스페이스를 만든다.
+     *
+     * @param name 워크스페이스 이름
+     * @return 새 워크스페이스
+     */
     private WorkSpace workspace(String name) {
         return WorkSpace.create(new WorkSpaceUpsertRequest(name, null, List.of()));
     }

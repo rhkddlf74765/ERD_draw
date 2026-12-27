@@ -24,7 +24,6 @@ public interface WorkSpaceRepository extends JpaRepository<WorkSpace, Long> {
             select new com.example.ERD_generator.controller.workspace.dto.WorkSpaceSummaryResponse(
                 workspace.id,
                 workspace.name,
-                workspace.selected,
                 workspace.sqlDialect,
                 workspace.createdAt,
                 workspace.updatedAt
@@ -51,21 +50,4 @@ public interface WorkSpaceRepository extends JpaRepository<WorkSpace, Long> {
      * @return 소유권이 확인된 워크스페이스
      */
     Optional<WorkSpace> findByIdAndOwnerId(Long id, Long ownerId);
-
-    /**
-     * 선택 화면에서 사용할 워크스페이스를 소유자 조건과 함께 조회한다.
-     *
-     * @param id 워크스페이스 id
-     * @param ownerId 소유 사용자 id
-     * @return 선택 대상 워크스페이스
-     */
-    Optional<WorkSpace> findSelectionViewByIdAndOwnerId(Long id, Long ownerId);
-
-    /**
-     * 사용자가 현재 선택한 워크스페이스를 조회한다.
-     *
-     * @param ownerId 소유 사용자 id
-     * @return 선택된 워크스페이스
-     */
-    Optional<WorkSpace> findByOwnerIdAndSelectedTrue(Long ownerId);
 }

@@ -6,7 +6,6 @@ export function normalizeWorkspace(rawWorkspace) {
   return {
     id: source.id,
     name: String(source.name ?? 'Untitled Workspace'),
-    selected: source.selected === true,
     sqlDialect: String(source.sqlDialect ?? ''),
     createdAt: source.createdAt ?? null,
     updatedAt: source.updatedAt ?? null,

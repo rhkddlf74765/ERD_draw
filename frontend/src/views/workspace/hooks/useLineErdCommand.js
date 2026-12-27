@@ -48,7 +48,7 @@ export function useLineErdCommand({
   }, []);
 
   const submitLine = useCallback((request, options = {}) => enqueueCommand(queueRef, async () => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     markPendingLine(setPendingLineIds, request?.lineId, true);
 
     try {
@@ -65,7 +65,7 @@ export function useLineErdCommand({
   }), [applyServerResponse, lineApi, onError, workspaceId]);
 
   const removeLine = useCallback((request, options = {}) => enqueueCommand(queueRef, async () => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     markPendingLine(setPendingLineIds, request?.lineId, true);
 
     try {
@@ -164,7 +164,7 @@ function markPendingLine(setPendingLineIds, lineId, pending) {
   });
 }
 
-function assertWorkspaceSelected(workspaceId) {
+function assertWorkspaceId(workspaceId) {
   if (workspaceId == null || String(workspaceId).trim().length === 0) {
     throw new Error('workspaceId is required');
   }

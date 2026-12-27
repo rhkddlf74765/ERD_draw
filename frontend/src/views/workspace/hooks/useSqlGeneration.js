@@ -17,7 +17,7 @@ export function useSqlGeneration({
   const [hasGenerated, setHasGenerated] = useState(false);
 
   const generate = useCallback(async () => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     setLoading(true);
 
     try {
@@ -54,7 +54,7 @@ export function useSqlGeneration({
   };
 }
 
-function assertWorkspaceSelected(workspaceId) {
+function assertWorkspaceId(workspaceId) {
   if (workspaceId == null || String(workspaceId).trim().length === 0) {
     throw new Error('workspaceId is required');
   }

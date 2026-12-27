@@ -34,7 +34,7 @@ export function useErdDiagram({
   }, [erdData, onDiagramChange]);
 
   const commitNodePosition = useCallback(async (nodeId, x, y) => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     setSaving(true);
 
     try {
@@ -51,7 +51,7 @@ export function useErdDiagram({
   }, [erdDiagramApi, onError, workspaceId]);
 
   const commitViewport = useCallback(async (viewport) => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     setSaving(true);
 
     try {
@@ -77,7 +77,7 @@ export function useErdDiagram({
   };
 }
 
-function assertWorkspaceSelected(workspaceId) {
+function assertWorkspaceId(workspaceId) {
   if (workspaceId == null || String(workspaceId).trim().length === 0) {
     throw new Error('workspaceId is required');
   }

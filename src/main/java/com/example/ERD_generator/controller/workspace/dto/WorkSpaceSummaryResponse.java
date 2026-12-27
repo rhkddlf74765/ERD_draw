@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
  *
  * @param id 워크스페이스 id
  * @param name 워크스페이스 이름
- * @param selected 현재 선택 여부
  * @param sqlDialect SQL 방언
  * @param createdAt 생성 시각
  * @param updatedAt 수정 시각
@@ -17,7 +16,6 @@ import java.time.LocalDateTime;
 public record WorkSpaceSummaryResponse(
         Long id,
         String name,
-        boolean selected,
         SqlDialect sqlDialect,
         LocalDateTime createdAt,
         LocalDateTime updatedAt

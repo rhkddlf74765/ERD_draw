@@ -27,7 +27,7 @@ export function useRelationalDiagram({
   const isValid = useMemo(() => validateRelationalDiagram(diagram), [diagram]);
 
   const generate = useCallback(async () => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     setLoading(true);
 
     try {
@@ -50,7 +50,7 @@ export function useRelationalDiagram({
   }, []);
 
   const commitNodePosition = useCallback(async (nodeId, x, y) => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     setSaving(true);
 
     try {
@@ -67,7 +67,7 @@ export function useRelationalDiagram({
   }, [onError, relationalDiagramApi, workspaceId]);
 
   const commitViewport = useCallback(async (viewport) => {
-    assertWorkspaceSelected(workspaceId);
+    assertWorkspaceId(workspaceId);
     setSaving(true);
 
     try {
@@ -96,7 +96,7 @@ export function useRelationalDiagram({
   };
 }
 
-function assertWorkspaceSelected(workspaceId) {
+function assertWorkspaceId(workspaceId) {
   if (workspaceId == null || String(workspaceId).trim().length === 0) {
     throw new Error('workspaceId is required');
   }

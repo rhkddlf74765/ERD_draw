@@ -58,8 +58,7 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
     private Long selectedWorkspaceId;
 
     /**
-     * 한 사용자에게 작업 공간 두 개를 만들고, 줄을 입력하지 않는 다른 작업 공간을 선택된 상태로 둔다.
-     * 다른 탭에서 그 작업 공간을 연 상황과 같다.
+     * 한 사용자에게 작업 공간 두 개를 만든다. 줄은 한쪽에만 입력하고, 다른 쪽은 다른 탭에서 연 작업 공간 역할을 한다.
      */
     @BeforeEach
     void setUp() {
@@ -73,7 +72,6 @@ class WorkspaceIdArgumentIntegrationTest extends AbstractIntegrationTest {
         WorkSpace selected = WorkSpace.create(new WorkSpaceUpsertRequest("selected", null, List.of()));
         user.addWorkSpace(editing);
         user.addWorkSpace(selected);
-        user.selectWorkSpace(selected);
         userRepository.saveAndFlush(user);
         workSpaceLineEditor.initializeLines(editing.getId());
 

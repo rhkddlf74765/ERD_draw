@@ -527,7 +527,6 @@ public class ComplexDslPipelineIntegrationTest extends AbstractIntegrationTest{
         WorkSpace workspace = WorkSpace.create(new com.example.ERD_generator.controller.workspace.dto.WorkSpaceUpsertRequest("complex-dsl-workspace", null, java.util.List.of()));
 
         user.addWorkSpace(workspace);
-        user.selectWorkSpace(workspace);
 
         userRepository.saveAndFlush(user);
         workSpaceLineEditor.initializeLines(workspace.getId());

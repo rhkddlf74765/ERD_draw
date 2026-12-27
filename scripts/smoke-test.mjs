@@ -126,11 +126,10 @@ async function main() {
  * @param created 만든 작업 공간 id를 기록할 객체. 중간 단계가 실패해도 호출한 쪽이 지울 수 있게 만든 즉시 기록한다
  */
 async function runWorkspaceFlow(created) {
-  const workspaceId = await step('작업 공간 생성·선택', async () => {
+  const workspaceId = await step('작업 공간 생성', async () => {
     // 이전 실행이 정리에 실패해 같은 이름이 남아 있어도 겹치지 않게 시각을 붙인다
     const workspace = await api('/api/workspaces', { body: { name: `smoke-${Date.now()}` } });
     created.workspaceId = workspace.id;
-    await api(`/api/workspaces/${workspace.id}/select`);
     return workspace.id;
   });
 

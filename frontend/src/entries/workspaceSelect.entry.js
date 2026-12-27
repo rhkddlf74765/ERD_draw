@@ -2,9 +2,9 @@ import { logout, requireSession } from '../services/authApi.js';
 import {
   createWorkspace,
   fetchWorkspaces,
-  selectWorkspace,
 } from '../services/workspaceApi.js';
 import { PRACTICE_START_URL } from '../domains/practice/startPractice.js';
+import { workspaceEditorUrl } from '../domains/workspace/workspaceAddress.js';
 import { formatUpdatedAt } from '../views/workspaceSelect/formatUpdatedAt.js';
 
 const listRoot = document.getElementById('workspace-select-list');
@@ -130,7 +130,6 @@ function createWorkspaceCard(workspace) {
 
   const meta = document.createElement('div');
   meta.className = 'workspace-select-item-meta';
-  appendSelectedBadge(meta, workspace);
   appendUpdatedAt(meta, workspace);
 
   const action = document.createElement('div');
@@ -144,26 +143,9 @@ function createWorkspaceCard(workspace) {
   return button;
 }
 
-async function openWorkspace(workspaceId) {
+function openWorkspace(workspaceId) {
   setMessage('Opening workspace.', false);
-
-  try {
-    await selectWorkspace(workspaceId);
-    window.location.href = '/index';
-  } catch (error) {
-    setMessage(error.message || 'Failed to select workspace.', true);
-  }
-}
-
-function appendSelectedBadge(root, workspace) {
-  if (!workspace.selected) {
-    return;
-  }
-
-  const badge = document.createElement('span');
-  badge.className = 'workspace-selected-badge';
-  badge.textContent = 'Selected';
-  root.appendChild(badge);
+  window.location.href = workspaceEditorUrl(workspaceId);
 }
 
 function appendUpdatedAt(root, workspace) {
