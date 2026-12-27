@@ -2,7 +2,6 @@ package com.example.ERD_generator.controller;
 
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedResponse;
-import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
 import com.example.ERD_generator.log.LogBodyOnFailure;
@@ -72,23 +71,6 @@ public class WorkSpaceController {
             @RequestBody WorkspaceUpdateRequest request
     ) {
         return ResponseEntity.ok(workSpaceLifecycleService.updateWorkspaceMeta(userDetails.getId(), workspaceId, request));
-    }
-
-    /**
-     * 인증된 사용자의 현재 선택 워크스페이스를 변경한다.
-     *
-     * @param userDetails 인증 사용자 정보
-     * @param workspaceId 선택할 워크스페이스 id
-     * @return 선택된 워크스페이스 응답
-     */
-    @PostMapping("/{workspaceId}/select")
-    @Transactional
-    @Operation(summary = "Select workspace", description = "Marks the target workspace as selected.")
-    public ResponseEntity<WorkspaceSelectedResponse> select(
-            @AuthenticationPrincipal UserDetails userDetails,
-            @Parameter(description = "Workspace id", required = true) @PathVariable Long workspaceId
-    ) {
-        return ResponseEntity.ok(workSpaceLifecycleService.selectWorkspace(userDetails.getId(), workspaceId));
     }
 
     /**

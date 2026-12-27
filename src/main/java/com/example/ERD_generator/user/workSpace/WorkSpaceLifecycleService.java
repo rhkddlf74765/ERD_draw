@@ -3,7 +3,6 @@ package com.example.ERD_generator.user.workSpace;
 import com.example.ERD_generator.controller.workspace.dto.WorkSpaceSummaryResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceCreatedResponse;
-import com.example.ERD_generator.controller.workspace.dto.WorkspaceSelectedResponse;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdateRequest;
 import com.example.ERD_generator.controller.workspace.dto.WorkspaceUpdatedResponse;
 import com.example.ERD_generator.diagram.application.port.out.ErDiagramRepository;
@@ -83,24 +82,6 @@ public class WorkSpaceLifecycleService {
         workSpace.update(request);
 
         return WorkspaceUpdatedResponse.from(workSpace);
-    }
-
-    /**
-     * 사용자의 현재 선택 워크스페이스를 변경한다.
-     *
-     * @param userId 인증된 사용자 id
-     * @param workspaceId 선택할 워크스페이스 id
-     * @return 선택된 워크스페이스의 기본 응답
-     */
-    @Transactional
-    public WorkspaceSelectedResponse selectWorkspace(Long userId, Long workspaceId) {
-        User user = getRequiredUser(userId);
-        WorkSpace workSpace = workSpaceRepository.findSelectionViewByIdAndOwnerId(workspaceId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("workspace not found"));
-
-        user.selectWorkSpace(workSpace);
-        userRepository.save(user);
-        return WorkspaceSelectedResponse.from(workSpace);
     }
 
     /**
