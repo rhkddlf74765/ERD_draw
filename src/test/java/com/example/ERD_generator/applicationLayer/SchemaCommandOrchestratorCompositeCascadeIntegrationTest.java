@@ -189,7 +189,6 @@ class SchemaCommandOrchestratorCompositeCascadeIntegrationTest extends AbstractI
         );
 
         user.addWorkSpace(workspace);
-        user.selectWorkSpace(workspace);
 
         userRepository.saveAndFlush(user);
         lineEditor.initializeLines(workspace.getId());

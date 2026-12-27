@@ -46,9 +46,6 @@ public class WorkSpace {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = false)
-    private boolean selected;
-
     /**
      * 워크스페이스에서 SQL을 생성할 때 사용할 방언이다.
      */
@@ -154,15 +151,6 @@ public class WorkSpace {
      */
     public void setName(String name) {
         this.name = name;
-    }
-
-    /**
-     * 사용자가 현재 선택한 워크스페이스인지 표시한다.
-     *
-     * @param selected 선택 여부
-     */
-    public void setSelected(boolean selected) {
-        this.selected = selected;
     }
 
     /**

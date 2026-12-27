@@ -58,7 +58,6 @@ class SchemaNameDuplicationIntegrationTest extends AbstractIntegrationTest {
                 .build();
         WorkSpace workspace = WorkSpace.create(new WorkSpaceUpsertRequest("name-dup", null, List.of()));
         user.addWorkSpace(workspace);
-        user.selectWorkSpace(workspace);
         userRepository.saveAndFlush(user);
         workSpaceLineEditor.initializeLines(workspace.getId());
 

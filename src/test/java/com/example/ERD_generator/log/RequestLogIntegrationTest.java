@@ -113,18 +113,13 @@ class RequestLogIntegrationTest extends AbstractIntegrationTest {
     }
 
     /**
-     * 사용자와 빈 줄 하나가 있는 작업 공간을 커밋해 저장하고, 화면에서 고른 것처럼 선택 상태로 둔다.
+     * 사용자와 빈 줄 하나가 있는 작업 공간을 커밋해 저장한다.
      * 커밋하는 이유는 실제 서버의 요청 스레드가 테스트 트랜잭션을 보지 못하기 때문이다.
      *
      * @return 저장된 작업 공간 id
      */
     private Long createWorkspace() {
-        Long workspaceId = transactionTemplate.execute(status -> {
-            Long id = TestWorkspaces.create(em);
-            WorkSpace workspace = em.find(WorkSpace.class, id);
-            workspace.getOwner().selectWorkSpace(workspace);
-            return id;
-        });
+        Long workspaceId = transactionTemplate.execute(status -> TestWorkspaces.create(em));
         workSpaceLineEditor.initializeLines(workspaceId);
         return workspaceId;
     }

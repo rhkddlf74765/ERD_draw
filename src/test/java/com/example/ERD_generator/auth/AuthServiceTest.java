@@ -85,7 +85,6 @@ class AuthServiceTest {
         assertThat(savedUser.getPassword()).isEqualTo("encoded-password");
         assertThat(savedUser.getRole()).isEqualTo(Role.USER);
         assertThat(savedUser.getWorkSpaces()).isEmpty();
-        assertThat(savedUser.getSelectedWorkSpace()).isNull();
 
         assertThat(response)
                 .extracting(AuthResponse::id, AuthResponse::name, AuthResponse::email, AuthResponse::role)

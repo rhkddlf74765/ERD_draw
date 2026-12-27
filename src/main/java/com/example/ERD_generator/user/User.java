@@ -6,12 +6,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
@@ -47,10 +44,6 @@ public class User {
     @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<WorkSpace> workSpaces = new ArrayList<>();
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "selected_workspace_id")
-    private WorkSpace selectedWorkSpace;
-
     @Builder
     public User(String email, String password, String name, Role role) {
         this.email = email;
@@ -59,33 +52,23 @@ public class User {
         this.role = role == null ? Role.USER : role;
     }
 
+    /**
+     * 작업 공간을 이 사용자의 것으로 추가한다.
+     *
+     * @param workSpace 추가할 작업 공간
+     */
     public void addWorkSpace(WorkSpace workSpace) {
         workSpaces.add(workSpace);
         workSpace.setOwner(this);
-        workSpace.setSelected(false);
     }
 
+    /**
+     * 작업 공간을 이 사용자의 목록에서 뺀다. 목록에서 빠진 작업 공간은 orphanRemoval로 삭제된다.
+     *
+     * @param workSpace 뺄 작업 공간
+     */
     public void removeWorkSpace(WorkSpace workSpace) {
         workSpaces.remove(workSpace);
         workSpace.setOwner(null);
-
-        if (selectedWorkSpace != null && selectedWorkSpace.equals(workSpace)) {
-            selectedWorkSpace = workSpaces.isEmpty() ? null : workSpaces.get(0);
-            if (selectedWorkSpace != null) {
-                selectedWorkSpace.setSelected(true);
-            }
-        }
-    }
-
-    public void selectWorkSpace(WorkSpace workSpace) {
-        if (workSpace == null || workSpace.getOwner() == null || !workSpace.getOwner().equals(this)) {
-            throw new IllegalArgumentException("workspace does not belong to this user");
-        }
-
-        if (selectedWorkSpace != null) {
-            selectedWorkSpace.setSelected(false);
-        }
-        selectedWorkSpace = workSpace;
-        workSpace.setSelected(true);
     }
 }
