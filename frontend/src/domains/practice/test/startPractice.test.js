@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   isPracticeWorkspace,
-  PRACTICE_EDITOR_URL,
   PRACTICE_WORKSPACE_NAME,
   isPracticeStartRequested,
   prepareEditorPractice,
@@ -164,7 +163,7 @@ describe('편집기에서 실습 바로 시작', () => {
     expect(requested).toEqual([true, false, false]);
   });
 
-  it('실습 작업 공간을 준비하면 주소를 실습 안내 주소로 바꾼다', async () => {
+  it('실습 작업 공간을 준비하면 주소를 그 작업 공간의 실습 안내 주소로 바꾼다', async () => {
     // given
     const api = fakeApi();
     const history = { replaceState: vi.fn() };
@@ -174,8 +173,7 @@ describe('편집기에서 실습 바로 시작', () => {
 
     // then
     expect(prepared).toBe(true);
-    expect(api.selectWorkspace).toHaveBeenCalledWith('new-1');
-    expect(history.replaceState).toHaveBeenCalledWith(null, '', PRACTICE_EDITOR_URL);
+    expect(history.replaceState).toHaveBeenCalledWith(null, '', '/index?workspace=new-1&practice=1');
   });
 
   it('준비에 실패하면 주소를 바꾸지 않고 실패를 알린다', async () => {

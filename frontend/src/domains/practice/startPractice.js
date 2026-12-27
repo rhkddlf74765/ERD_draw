@@ -1,8 +1,8 @@
 import { sortLines } from '../editor/editorState.js';
+import { workspaceEditorUrl } from '../workspace/workspaceAddress.js';
 
 export const PRACTICE_WORKSPACE_NAME = 'Tutorial - Practice';
-export const PRACTICE_EDITOR_URL = '/index?practice=1';
-// 실습 버튼이 가는 주소. 편집기가 실습 작업 공간을 준비한 뒤 주소를 PRACTICE_EDITOR_URL로 바꾼다
+// 실습 버튼이 가는 주소. 편집기가 실습 작업 공간을 준비한 뒤 주소를 그 작업 공간의 실습 안내 주소로 바꾼다
 export const PRACTICE_START_URL = '/index?practice=start';
 // 편집기에서 실습 준비에 실패하면 돌아가는 주소. 작업 공간 선택 화면이 안내를 띄우고 다시 시작할 버튼을 보여 준다
 export const PRACTICE_FAILED_URL = '/workspace/select?practice=failed';
@@ -34,20 +34,21 @@ export function isPracticeWorkspace(practiceWorkspaceId, workspaceId) {
 }
 
 /**
- * 편집기에서 실습 작업 공간을 준비하고, 주소를 실습 안내 주소로 바꾼다.
- * 주소를 바꿔 두는 이유: 새로 고치거나 뒤로 왔을 때 준비(줄 비우기)가 다시 돌지 않고 안내만 이어서 보이게 하기 위해서다.
+ * 편집기에서 실습 작업 공간을 준비하고, 주소를 그 작업 공간의 실습 안내 주소(?workspace=<id>&practice=1)로 바꾼다.
+ * 주소를 바꿔 두는 이유: 새로 고치거나 뒤로 왔을 때 준비(줄 비우기)가 다시 돌지 않고, 같은 작업 공간에서 안내만 이어서 보이게 하기 위해서다.
  *
  * @param {object} api startPractice와 같은 작업 공간·줄 API
  * @param {{replaceState: Function}} history 브라우저 방문 기록
  * @returns {Promise<boolean>} 준비했으면 true, 실패했으면 false
  */
 export async function prepareEditorPractice(api, history) {
+  let prepared;
   try {
-    await startPractice(api);
+    prepared = await startPractice(api);
   } catch {
     return false;
   }
-  history.replaceState(null, '', PRACTICE_EDITOR_URL);
+  history.replaceState(null, '', workspaceEditorUrl(prepared.workspaceId, { practice: true }));
   return true;
 }
 

@@ -5,6 +5,7 @@ import {
   selectWorkspace,
 } from '../services/workspaceApi.js';
 import { PRACTICE_START_URL } from '../domains/practice/startPractice.js';
+import { workspaceEditorUrl } from '../domains/workspace/workspaceAddress.js';
 import { formatUpdatedAt } from '../views/workspaceSelect/formatUpdatedAt.js';
 
 const listRoot = document.getElementById('workspace-select-list');
@@ -149,7 +150,7 @@ async function openWorkspace(workspaceId) {
 
   try {
     await selectWorkspace(workspaceId);
-    window.location.href = '/index';
+    window.location.href = workspaceEditorUrl(workspaceId);
   } catch (error) {
     setMessage(error.message || 'Failed to select workspace.', true);
   }
