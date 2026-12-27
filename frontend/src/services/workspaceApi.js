@@ -32,15 +32,6 @@ export async function updateWorkspace(workspaceId, request, options = {}) {
   return normalizeWorkspace(payload);
 }
 
-export async function selectWorkspace(workspaceId, options = {}) {
-  const payload = await requestJson(`/api/workspaces/${encodeURIComponent(workspaceId)}/select`, {
-    method: 'POST',
-    signal: options.signal,
-  });
-
-  return normalizeWorkspace(payload);
-}
-
 export async function fetchWorkspaceEditorState(workspaceId, options = {}) {
   const payload = await requestJson(`/api/workspaces/${encodeURIComponent(workspaceId)}/editor-state`, {
     signal: options.signal,

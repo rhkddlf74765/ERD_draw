@@ -2,7 +2,6 @@ import { logout, requireSession } from '../services/authApi.js';
 import {
   createWorkspace,
   fetchWorkspaces,
-  selectWorkspace,
 } from '../services/workspaceApi.js';
 import { PRACTICE_START_URL } from '../domains/practice/startPractice.js';
 import { workspaceEditorUrl } from '../domains/workspace/workspaceAddress.js';
@@ -145,15 +144,9 @@ function createWorkspaceCard(workspace) {
   return button;
 }
 
-async function openWorkspace(workspaceId) {
+function openWorkspace(workspaceId) {
   setMessage('Opening workspace.', false);
-
-  try {
-    await selectWorkspace(workspaceId);
-    window.location.href = workspaceEditorUrl(workspaceId);
-  } catch (error) {
-    setMessage(error.message || 'Failed to select workspace.', true);
-  }
+  window.location.href = workspaceEditorUrl(workspaceId);
 }
 
 function appendSelectedBadge(root, workspace) {

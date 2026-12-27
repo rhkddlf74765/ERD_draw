@@ -17,7 +17,6 @@ function fakeApi({ workspaces = [], lines = {}, removesWith = {}, failDelete = f
   return {
     fetchWorkspaces: vi.fn(async () => workspaces),
     createWorkspace: vi.fn(async ({ name }) => ({ id: 'new-1', name })),
-    selectWorkspace: vi.fn(async () => undefined),
     fetchWorkspaceEditorState: vi.fn(async (id) => ({ id, lines: store[id] ?? [] })),
     deleteLine: vi.fn(async (id, { lineId }) => {
       if (failDelete) {
@@ -37,7 +36,7 @@ function fakeApi({ workspaces = [], lines = {}, removesWith = {}, failDelete = f
 const PRACTICE = { id: 'w2', name: PRACTICE_WORKSPACE_NAME };
 
 describe('실습 시작', () => {
-  it('실습 작업 공간이 없으면 새로 만들어 선택한다', async () => {
+  it('실습 작업 공간이 없으면 새로 만든다', async () => {
     // given
     const api = fakeApi({ workspaces: [{ id: 'w1', name: 'My design' }] });
 
@@ -46,11 +45,10 @@ describe('실습 시작', () => {
 
     // then
     expect(api.createWorkspace).toHaveBeenCalledWith({ name: PRACTICE_WORKSPACE_NAME });
-    expect(api.selectWorkspace).toHaveBeenCalledWith('new-1');
     expect(result).toEqual({ workspaceId: 'new-1', created: true });
   });
 
-  it('실습 작업 공간이 이미 있으면 새로 만들지 않고 줄을 모두 지운 뒤 선택한다', async () => {
+  it('실습 작업 공간이 이미 있으면 새로 만들지 않고 줄을 모두 지운다', async () => {
     // given
     const api = fakeApi({
       workspaces: [PRACTICE],
@@ -67,7 +65,6 @@ describe('실습 시작', () => {
     // then
     expect(api.createWorkspace).not.toHaveBeenCalled();
     expect(api.store.w2.filter((line) => line.text)).toEqual([]);
-    expect(api.selectWorkspace).toHaveBeenCalledWith('w2');
     expect(result).toEqual({ workspaceId: 'w2', created: false });
   });
 
@@ -110,7 +107,7 @@ describe('실습 시작', () => {
     expect(result.created).toBe(false);
   });
 
-  it('지운 뒤에도 줄이 남으면 선택하지 않고 실패한다', async () => {
+  it('지운 뒤에도 줄이 남으면 실패한다', async () => {
     // given
     const api = fakeApi({
       workspaces: [PRACTICE],
@@ -123,7 +120,6 @@ describe('실습 시작', () => {
 
     // then
     await expect(attempt).rejects.toThrow('The practice workspace could not be cleared');
-    expect(api.selectWorkspace).not.toHaveBeenCalled();
   });
 
   it('이름이 조금이라도 다른 작업 공간은 실습 작업 공간으로 보지 않는다', async () => {

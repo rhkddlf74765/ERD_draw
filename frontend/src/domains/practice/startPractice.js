@@ -54,17 +54,16 @@ export async function prepareEditorPractice(api, history) {
 
 /**
  * 단계별 실습을 빈 작업 공간에서 시작할 준비를 한다.
- * 실습용 작업 공간이 없으면 새로 만들고, 있으면 그 안의 줄을 모두 지워 비운 뒤 선택한다.
+ * 실습용 작업 공간이 없으면 새로 만들고, 있으면 그 안의 줄을 모두 지워 비운다. 열 작업 공간은 돌려준 id로 주소에 넣는다.
  * 실습은 시작할 때마다 첫 단계, 빈 작업 공간에서 시작해야 하기 때문이다.
  * 작업 공간을 지우고 새로 만들지 않는 이유는, 작업 공간을 지워도 딸린 데이터가 남는 문제 때문에 누를 때마다 데이터가 쌓이기 때문이다.
  *
  * @param {object} api 작업 공간·줄 API
  * @param {Function} api.fetchWorkspaces 작업 공간 목록
  * @param {Function} api.createWorkspace 작업 공간 만들기
- * @param {Function} api.selectWorkspace 작업 공간 선택
  * @param {Function} api.fetchWorkspaceEditorState 작업 공간의 줄 목록
  * @param {Function} api.deleteLine 줄 지우기
- * @returns {Promise<{workspaceId: string|number, created: boolean}>} 선택한 작업 공간과 새로 만들었는지
+ * @returns {Promise<{workspaceId: string|number, created: boolean}>} 실습 작업 공간과 새로 만들었는지
  * @throws {Error} 줄을 다 지우지 못해 빈 작업 공간을 만들 수 없는 경우
  */
 export async function startPractice(api) {
@@ -73,12 +72,10 @@ export async function startPractice(api) {
 
   if (!existing) {
     const created = await api.createWorkspace({ name: PRACTICE_WORKSPACE_NAME });
-    await api.selectWorkspace(created.id);
     return { workspaceId: created.id, created: true };
   }
 
   await clearLines(api, existing.id);
-  await api.selectWorkspace(existing.id);
   return { workspaceId: existing.id, created: false };
 }
 

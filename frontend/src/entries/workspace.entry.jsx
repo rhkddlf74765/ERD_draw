@@ -6,7 +6,6 @@ import {
   deleteWorkspace,
   fetchWorkspaceEditorState,
   fetchWorkspaces,
-  selectWorkspace,
   updateWorkspace,
 } from '../services/workspaceApi.js';
 import { deleteLine } from '../services/lineApi.js';
@@ -16,6 +15,13 @@ import {
   isPracticeWorkspace,
   prepareEditorPractice,
 } from '../domains/practice/startPractice.js';
+import {
+  WORKSPACE_SELECT_URL,
+  isWorkspaceUnavailable,
+  listenWorkspaceAddress,
+  readWorkspaceId,
+  showWorkspaceInAddress,
+} from '../domains/workspace/workspaceAddress.js';
 import { WorkspaceView } from '../views/workspace/WorkspaceView.jsx';
 
 const rootElement = document.getElementById('workspace-root');
@@ -48,14 +54,8 @@ function WorkspaceEditorApp({
   const [practiceWorkspaceId] = React.useState(() => (
     isPracticeRequested() ? initialState?.activeWorkspace?.id ?? null : null
   ));
-  const activeWorkspaceId = activeWorkspace?.id;
-
-  // 실습 작업 공간을 떠나면 주소의 practice 표시를 지운다. 서버의 선택 작업 공간이 바뀌었으므로, 남겨 두면 새로 고칠 때 옮긴 작업 공간에서 실습이 뜬다
-  React.useEffect(() => {
-    if (practiceWorkspaceId != null && !isPracticeWorkspace(practiceWorkspaceId, activeWorkspaceId)) {
-      removePracticeQuery();
-    }
-  }, [activeWorkspaceId, practiceWorkspaceId]);
+  // 마지막으로 요청한 작업 공간. 앞서 보낸 요청의 응답이 늦게 와서 나중에 고른 작업 공간을 덮어쓰지 않게 한다
+  const latestRequestRef = React.useRef(0);
 
   const handleError = React.useCallback((error) => {
     reportError(error);
@@ -67,21 +67,53 @@ function WorkspaceEditorApp({
     return nextWorkspaces;
   }, []);
 
-  const openWorkspace = React.useCallback(async (workspaceId) => {
+  /**
+   * 작업 공간을 불러와 편집기에 띄우고, 주소에 반영한다.
+   * 주소에 있는 작업 공간을 다시 여는 경우(뒤로·앞으로 가기)에는 주소를 건드리지 않는다.
+   * 열 수 없는 작업 공간이면(없거나 다른 사람의 작업 공간, 다른 탭에서 지움) 선택 화면으로 보낸다.
+   *
+   * @param {string|number} workspaceId 열 작업 공간 id
+   * @param {{address?: 'push'|'replace'|'keep'}} [options] 주소 처리. push: 기록을 쌓음, replace: 바꿔치기, keep: 그대로 둠
+   */
+  const openWorkspace = React.useCallback(async (workspaceId, { address = 'push' } = {}) => {
+    const request = latestRequestRef.current + 1;
+    latestRequestRef.current = request;
     setBusy(true);
 
     try {
-      await selectWorkspace(workspaceId);
       const editorState = await fetchWorkspaceEditorState(workspaceId);
+      if (request !== latestRequestRef.current) {
+        return;
+      }
+      if (address !== 'keep') {
+        const practice = isPracticeWorkspace(practiceWorkspaceId, workspaceId);
+        showWorkspaceInAddress(window.history, workspaceId, { practice, replace: address === 'replace' });
+      }
       setActiveWorkspace(editorState);
       setWorkspaceModalOpen(false);
       await refreshWorkspaceList();
     } catch (error) {
+      if (isWorkspaceUnavailable(error)) {
+        window.location.replace(WORKSPACE_SELECT_URL);
+        return;
+      }
       handleError(error);
     } finally {
-      setBusy(false);
+      if (request === latestRequestRef.current) {
+        setBusy(false);
+      }
     }
-  }, [handleError, refreshWorkspaceList]);
+  }, [handleError, practiceWorkspaceId, refreshWorkspaceList]);
+
+  // 뒤로·앞으로 가기로 주소가 바뀌면 주소의 작업 공간을 다시 연다. 열 수 있는 id가 없는 주소면 선택 화면으로 보낸다
+  React.useEffect(() => listenWorkspaceAddress(window, window.location, (workspaceId) => {
+    if (workspaceId == null) {
+      window.location.replace(WORKSPACE_SELECT_URL);
+      return;
+    }
+    setWorkspaceModalOpen(false);
+    openWorkspace(workspaceId, { address: 'keep' });
+  }), [openWorkspace]);
 
   const handleCreateWorkspace = React.useCallback(async (name) => {
     setBusy(true);
@@ -134,19 +166,18 @@ function WorkspaceEditorApp({
       const nextWorkspace = nextWorkspaces[0];
 
       if (!nextWorkspace) {
-        window.location.href = '/workspace/select';
+        window.location.replace(WORKSPACE_SELECT_URL);
         return;
       }
 
-      await selectWorkspace(nextWorkspace.id);
-      const editorState = await fetchWorkspaceEditorState(nextWorkspace.id);
-      setActiveWorkspace(editorState);
+      // 지운 작업 공간의 주소를 다음 작업 공간 주소로 바꿔치기한다. 뒤로 가기가 지운 작업 공간을 가리키지 않게 하기 위해서다
+      await openWorkspace(nextWorkspace.id, { address: 'replace' });
     } catch (error) {
       handleError(error);
     } finally {
       setBusy(false);
     }
-  }, [activeWorkspace?.id, handleError, refreshWorkspaceList]);
+  }, [activeWorkspace?.id, handleError, openWorkspace, refreshWorkspaceList]);
 
   if (!activeWorkspace) {
     return null;
@@ -187,7 +218,7 @@ async function preparePracticeIfRequested() {
   if (!isPracticeStartRequested(window.location.search)) {
     return true;
   }
-  const api = { fetchWorkspaces, createWorkspace, selectWorkspace, fetchWorkspaceEditorState, deleteLine };
+  const api = { fetchWorkspaces, createWorkspace, fetchWorkspaceEditorState, deleteLine };
   if (await prepareEditorPractice(api, window.history)) {
     return true;
   }
@@ -195,22 +226,35 @@ async function preparePracticeIfRequested() {
   return false;
 }
 
+/**
+ * 주소의 작업 공간 id로 편집기의 첫 상태를 불러온다.
+ * 어느 작업 공간을 열지는 서버에 저장하지 않고 주소로 정한다. 그래서 탭마다 다른 작업 공간을 열 수 있고, 새로 고쳐도 같은 작업 공간이 열린다.
+ * id가 없거나 열 수 없는 작업 공간이면 선택 화면으로 보낸다.
+ *
+ * @returns {Promise<{workspaces: Array, activeWorkspace: object}|null>} 첫 상태. 다른 화면으로 보냈으면 null
+ * @throws {Error} 작업 공간을 열 수 없다는 뜻이 아닌 오류(서버 오류, 연결 끊김)
+ */
 async function loadInitialWorkspaceState() {
-  const workspaces = await fetchWorkspaces();
+  const workspaceId = readWorkspaceId(window.location.search);
 
-  if (workspaces.length === 0) {
-    window.location.href = '/workspace/select';
+  if (workspaceId == null) {
+    window.location.replace(WORKSPACE_SELECT_URL);
     return null;
   }
 
-  const selected = workspaces.find((workspace) => workspace.selected) ?? workspaces[0];
-  await selectWorkspace(selected.id);
-  const activeWorkspace = await fetchWorkspaceEditorState(selected.id);
-
-  return {
-    workspaces,
-    activeWorkspace,
-  };
+  try {
+    const [workspaces, activeWorkspace] = await Promise.all([
+      fetchWorkspaces(),
+      fetchWorkspaceEditorState(workspaceId),
+    ]);
+    return { workspaces, activeWorkspace };
+  } catch (error) {
+    if (isWorkspaceUnavailable(error)) {
+      window.location.replace(WORKSPACE_SELECT_URL);
+      return null;
+    }
+    throw error;
+  }
 }
 
 function replaceWorkspaceSummary(workspaces, updatedWorkspace) {
@@ -226,20 +270,6 @@ function replaceWorkspaceSummary(workspaces, updatedWorkspace) {
  */
 function isPracticeRequested() {
   return new URLSearchParams(window.location.search).get('practice') === '1';
-}
-
-/**
- * 주소에서 practice 표시를 지운다. 방문 기록은 늘리지 않는다.
- */
-function removePracticeQuery() {
-  const url = new URL(window.location.href);
-
-  if (!url.searchParams.has('practice')) {
-    return;
-  }
-
-  url.searchParams.delete('practice');
-  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 function reportError(error) {
